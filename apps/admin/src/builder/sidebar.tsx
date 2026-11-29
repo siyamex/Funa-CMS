@@ -1,0 +1,193 @@
+import { useDraggable } from '@dnd-kit/core'
+import { type AstDoc, type AstNode, designOf, isHiddenOn } from '@funa-cms/shared'
+import { DEVICE_NAMES, excerptOf, labelOf, useBuilder } from './context'
+import { type ElementKind, idOf, isContainer } from './model'
+import { PluginPalette } from './plugin-blocks'
+
+/** What the palette offers, in the order people reach for them. */
+export const PALETTE: readonly { kind: ElementKind; label: string; hint: string }[] = [
+  { kind: 'section', label: 'Section', hint: 'A band across the page' },
+  { kind: 'columns-2', label: 'Two columns', hint: 'Side by side, stacked on phones' },
+  { kind: 'columns-3', label: 'Three columns', hint: 'Side by side, stacked on phones' },
+  { kind: 'heading', label: 'Heading', hint: 'A title for what follows' },
+  { kind: 'paragraph', label: 'Text', hint: 'A paragraph' },
+  { kind: 'list', label: 'List', hint: 'Points, one per line' },
+  { kind: 'quote', label: 'Quote', hint: 'Someone’s words' },
+  { kind: 'image', label: 'Image', hint: 'From the media library' },
+  { kind: 'gallery', label: 'Gallery', hint: 'Images in a grid' },
+  { kind: 'buttons', label: 'Button', hint: 'A link that stands out' },
+  { kind: 'video', label: 'Video', hint: 'From YouTube or Vimeo' },
+  { kind: 'spacer', label: 'Space', hint: 'Room between things' },
+  { kind: 'divider', label: 'Divider', hint: 'A line across' },
+  { kind: 'tabs', label: 'Tabs', hint: 'Content in tabs' },
+  { kind: 'accordion', label: 'Accordion', hint: 'Questions that open' },
+  { kind: 'slider', label: 'Slider', hint: 'Images one at a time' },
+  { kind: 'icon', label: 'Icon', hint: 'A small picture' },
+  { kind: 'social', label: 'Social links', hint: 'Your other places' },
+  { kind: 'map', label: 'Map', hint: 'Where to find you' },
+  { kind: 'audio', label: 'Audio', hint: 'A sound or recording' },
+  { kind: 'search', label: 'Search box', hint: 'Search the site' },
+  { kind: 'form', label: 'Form', hint: 'Questions people answer' },
+]
+
+/** Code of the site's own, for those who may add it. */
+export const CODE_PALETTE: readonly { kind: ElementKind; label: string; hint: string }[] = [
+  { kind: 'html', label: 'HTML', hint: 'Code of your own' },
+]
+
+/** For a blog post's template: what it shows of the post. */
+export const POST_PALETTE: readonly { kind: ElementKind; label: string; hint: string }[] = [
+  { kind: 'post-title', label: 'Title', hint: 'The post’s title' },
+  { kind: 'post-meta', label: 'Details', hint: 'Date, author, reading time' },
+  { kind: 'post-image', label: 'Featured image', hint: 'The post’s picture' },
+  { kind: 'post-content', label: 'Content', hint: 'What the post says' },
+  { kind: 'post-terms', label: 'Categories and tags', hint: 'Links to them' },
+  { kind: 'toc', label: 'Table of contents', hint: 'Links to its headings' },
+  { kind: 'share', label: 'Share links', hint: 'Share on other sites' },
+  { kind: 'related-posts', label: 'Related posts', hint: 'Like this one' },
+]
+
+/** For a list template: what it shows of the list. */
+export const LIST_PALETTE: readonly { kind: ElementKind; label: string; hint: string }[] = [
+  { kind: 'archive-title', label: 'List title', hint: 'Category, author or search' },
+  { kind: 'post-grid', label: 'The posts', hint: 'As cards or a list' },
+  { kind: 'pagination', label: 'Page links', hint: 'Newer and older' },
+]
+
+/** For a header or footer: what it shows of the site itself. */
+export const SITE_PALETTE: readonly { kind: ElementKind; label: string; hint: string }[] = [
+  { kind: 'site-title', label: 'Site title', hint: 'Links to the home page' },
+  { kind: 'menu', label: 'Menu', hint: 'One of the site’s menus' },
+  { kind: 'copyright', label: 'Copyright', hint: '© this year and the site' },
+  { kind: 'recent-posts', label: 'Recent posts', hint: 'The latest few' },
+]
+
+export const paletteDragId = (kind: ElementKind) => `new:${kind}`
+
+function PaletteItem({
+  kind,
+  label,
+  hint,
+  onAdd,
+}: {
+  kind: ElementKind
+  label: string
+  hint: string
+  onAdd: (kind: ElementKind) => void
+}) {
+  const { editable } = useBuilder()
+  const draggable = useDraggable({ id: paletteDragId(kind), data: { kind }, disabled: !editable })
+  return (
+    <button
+      ref={draggable.setNodeRef}
+      type="button"
+      className="builder-palette-item"
+      title={`${hint}. Drag onto the page, or click to add after what’s selected.`}
+      disabled={!editable}
+      {...draggable.attributes}
+      {...draggable.listeners}
+      // Clicking adds; dragging moves at least a few pixels first, so the two never mix.
+      onClick={() => onAdd(kind)}
+    >
+      <span className="font-medium">{label}</span>
+      <span className="text-xs opacity-60">{hint}</span>
+    </button>
+  )
+}
+
+export function Palette({ onAdd }: { onAdd: (kind: ElementKind) => void }) {
+  const { site, template, canWriteCode } = useBuilder()
+  const group = template === 'single' ? POST_PALETTE : template === 'archive' ? LIST_PALETTE : null
+  return (
+    <section aria-label="Elements" className="flex flex-col gap-2">
+      <h2 className="text-sm font-semibold">Elements</h2>
+      {group ? (
+        <>
+          <h3 className="text-xs font-medium opacity-70">
+            {template === 'single' ? 'The post' : 'The list'}
+          </h3>
+          <div className="grid grid-cols-2 gap-1.5">
+            {group.map((item) => (
+              <PaletteItem key={item.kind} {...item} onAdd={onAdd} />
+            ))}
+          </div>
+        </>
+      ) : null}
+      {site ? (
+        <>
+          <h3 className="text-xs font-medium opacity-70">The site</h3>
+          <div className="grid grid-cols-2 gap-1.5">
+            {SITE_PALETTE.map((item) => (
+              <PaletteItem key={item.kind} {...item} onAdd={onAdd} />
+            ))}
+          </div>
+          <h3 className="text-xs font-medium opacity-70">Content</h3>
+        </>
+      ) : null}
+      <div className="grid grid-cols-2 gap-1.5">
+        {PALETTE.map((item) => (
+          <PaletteItem key={item.kind} {...item} onAdd={onAdd} />
+        ))}
+        {canWriteCode
+          ? CODE_PALETTE.map((item) => <PaletteItem key={item.kind} {...item} onAdd={onAdd} />)
+          : null}
+      </div>
+      <PluginPalette />
+    </section>
+  )
+}
+
+function OutlineItems({ nodes, depth }: { nodes: readonly AstNode[]; depth: number }) {
+  const { selectedIds, select, device } = useBuilder()
+  return (
+    <ul className={depth > 0 ? 'ms-3 border-s border-base-300 ps-1' : ''}>
+      {nodes.map((node) => {
+        const id = idOf(node)
+        const excerpt = excerptOf(node)
+        const nested = isContainer(node.type)
+        const selected = selectedIds.includes(id)
+        const hidden = isHiddenOn(designOf(node.attrs), device)
+        const name = excerpt ? `${labelOf(node)}: ${excerpt}` : labelOf(node)
+        return (
+          <li key={id}>
+            <button
+              type="button"
+              className={`builder-outline-item${selected ? ' is-selected' : ''}${hidden ? ' is-hidden-here' : ''}`}
+              aria-label={hidden ? `${name} (hidden on ${DEVICE_NAMES[device]})` : name}
+              aria-pressed={selected}
+              title="Click to pick. Shift- or Ctrl-click to pick more than one."
+              onClick={(event) =>
+                select(id, { add: event.shiftKey || event.ctrlKey || event.metaKey })
+              }
+            >
+              <span>{labelOf(node)}</span>
+              {excerpt ? <span className="truncate opacity-60">{excerpt}</span> : null}
+              {hidden ? (
+                <span className="ms-auto shrink-0 text-xs opacity-60" aria-hidden="true">
+                  hidden
+                </span>
+              ) : null}
+            </button>
+            {nested && node.content && node.content.length > 0 ? (
+              <OutlineItems nodes={node.content} depth={depth + 1} />
+            ) : null}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** Every block on the page as a list, for picking one that's hard to click, or by keyboard. */
+export function Outline({ doc }: { doc: AstDoc }) {
+  return (
+    <nav aria-label="Page outline" className="flex flex-col gap-2">
+      <h2 className="text-sm font-semibold">Outline</h2>
+      {doc.content.length === 0 ? (
+        <p className="text-xs opacity-60">The page is empty.</p>
+      ) : (
+        <OutlineItems nodes={doc.content} depth={0} />
+      )}
+    </nav>
+  )
+}

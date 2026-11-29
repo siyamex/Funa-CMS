@@ -1,0 +1,84 @@
+---
+import {
+  formatDate,
+  pageLanguage,
+  type RenderableRoute,
+  type TemplateProps,
+} from '@funa-cms/core-sdk'
+import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
+import Picture from '@funa-cms/theme-kit/Picture.astro'
+import Layout from '../components/Layout.astro'
+
+/** One post, page or other entry. Pages leave out the date, author and terms. */
+type Props = TemplateProps<Extract<RenderableRoute, { kind: 'post' }>>
+
+const { page, route } = Astro.props
+const { site } = page
+const { post } = route
+const isPage = post.type === 'page'
+// The post's own language and direction, set on the article only when they differ from the site's.
+const own = pageLanguage(page)
+const lang = own.lang !== site.locale ? own.lang : undefined
+const dir = own.dir !== site.direction ? own.dir : undefined
+const termGroups = new Map<string, typeof post.terms>()
+for (const term of post.terms) {
+  termGroups.set(term.taxonomyName, [...(termGroups.get(term.taxonomyName) ?? []), term])
+}
+---
+
+<Layout page={page} wide={post.designed}>
+  {
+    post.designed ? (
+      <article class={`designed designed-${post.type}`} lang={lang} dir={dir}>
+        {/* A designed page's sections are its look, so the title is there for screen readers and search engines. */}
+        {!post.templated && <h1 class="visually-hidden">{post.title || 'Untitled'}</h1>}
+        <div class="designed-content" set:html={post.contentHtml} />
+      </article>
+    ) : (
+  <article class={`entry entry-${post.type}`} lang={lang} dir={dir}>
+    <header class="entry-header">
+      <h1>{post.title || 'Untitled'}</h1>
+      {
+        !isPage && (
+          <p class="byline">
+            {post.publishedAt && (
+              <time datetime={post.publishedAt}>{formatDate(post.publishedAt, site.locale, site.timezone)}</time>
+            )}
+            {post.author && <a href={post.author.path}>{post.author.name}</a>}
+          </p>
+        )
+      }
+    </header>
+    {
+      post.featuredImage && (
+        <Picture class="entry-image" image={post.featuredImage} sizes="(min-width: 48rem) 44rem, 100vw" eager />
+      )
+    }
+    <div class="entry-content" set:html={post.contentHtml} />
+    {
+      !isPage && termGroups.size > 0 && (
+        <footer class="entry-footer">
+          {[...termGroups].map(([name, terms]) => (
+            <p class="entry-terms">
+              <span class="entry-terms-label">{name}:</span>
+              {terms.map((term) => (
+                <a href={term.path} rel="tag">
+                  {term.name}
+                </a>
+              ))}
+            </p>
+          ))}
+        </footer>
+      )
+    }
+  </article>
+    )
+  }
+  {
+    route.comments && (
+      <div class={post.designed ? 'wrap designed-comments' : undefined}>
+        <Comments discussion={route.comments} post={post} site={site} />
+      </div>
+    )
+  }
+</Layout>

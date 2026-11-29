@@ -1,0 +1,18 @@
+{
+  "name": "@funa-cms/theme-default",
+  "version": "1.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@funa-cms/core-sdk": "workspace:*",
+    "@funa-cms/shared": "workspace:*",
+    "@funa-cms/theme-kit": "workspace:*"
+  },
+  "peerDependencies": {
+    "astro": "^7.4.7"
+  }
+}

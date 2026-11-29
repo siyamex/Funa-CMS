@@ -1,0 +1,46 @@
+---
+import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
+import Layout from '../components/Layout.astro'
+import Listing from '../components/Listing.astro'
+
+/** Any list of posts: the home page, a category or tag, an author, or a post type's archive. */
+type Props = TemplateProps<Exclude<RenderableRoute, { kind: 'post' } | { kind: 'notFound' }>>
+
+const { page, route } = Astro.props
+const { site } = page
+const { listing } = route
+
+const heading =
+  route.kind === 'search'
+    ? route.query
+      ? `Search results for “${route.query}”`
+      : 'Search'
+    : route.kind === 'term'
+      ? route.term.name
+      : route.kind === 'author'
+        ? route.author.name
+        : route.kind === 'archive'
+          ? route.postType.plural
+          : site.title
+const kicker =
+  route.kind === 'term' ? route.taxonomy.name : route.kind === 'author' ? 'Posts by' : null
+const description = route.kind === 'term' ? route.term.description : null
+const later = listing.page > 1 ? `Page ${listing.page}` : null
+const empty =
+  route.kind === 'search'
+    ? route.query
+      ? 'Nothing matched. Try other words.'
+      : 'What are you looking for?'
+    : 'Nothing has been published here yet.'
+---
+
+<Layout page={page}>
+  <header class={route.kind === 'home' ? 'page-header visually-hidden' : 'page-header'}>
+    {kicker && <p class="kicker">{kicker}</p>}
+    <h1>{heading}{later && <span class="page-number">{later}</span>}</h1>
+    {description && <p class="page-description">{description}</p>}
+  </header>
+  {route.kind === 'search' && <SearchForm query={route.query} />}
+  <Listing listing={listing} site={site} empty={empty} />
+</Layout>

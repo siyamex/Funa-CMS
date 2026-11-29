@@ -1,0 +1,31 @@
+---
+import type { ThemeMenuItem } from '@funa-cms/core-sdk'
+
+interface Props {
+  items: ThemeMenuItem[]
+  /** Set on the lists inside the first, which show beneath their parent item. */
+  nested?: boolean
+}
+
+const { items, nested = false } = Astro.props
+// Both are percent-encoded, so they compare as written.
+const here = Astro.url.pathname
+---
+
+<ul class={nested ? 'submenu' : undefined}>
+  {
+    items.map((item) => (
+      <li>
+        <a
+          href={item.href}
+          aria-current={item.href === here ? 'page' : undefined}
+          target={item.openInNewTab ? '_blank' : undefined}
+          rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
+        >
+          {item.label}
+        </a>
+        {item.children.length > 0 && <Astro.self items={item.children} nested />}
+      </li>
+    ))
+  }
+</ul>

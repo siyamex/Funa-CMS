@@ -1,0 +1,62 @@
+---
+import { API_URL } from 'astro:env/server'
+import { resolveTemplate, type ThemePage } from '@funa-cms/core-sdk'
+import { MAX_SEARCH_LENGTH, PREVIEW_PARAM, STYLE_PREVIEW_PARAM, searchPath } from '@funa-cms/shared'
+import { apiFetch } from '@site/api-fetch'
+import { loadPage, SiteUnavailableError } from '../lib/api'
+import { unavailable } from '../lib/responses'
+import { activeTheme } from '../themes'
+
+/** `?cpage=2` asks for the second page of a post's comments. Anything else means the first. */
+const commentPageOf = (url: URL) => {
+  const raw = url.searchParams.get('cpage') ?? ''
+  return /^[1-9]\d{0,3}$/.test(raw) ? Number(raw) : 1
+}
+
+/** A query value, or undefined when it's missing or far too long to be a real one. */
+const paramOf = (url: URL, name: string, max: number) => {
+  const value = url.searchParams.get(name)
+  return value !== null && value.length <= max ? value : undefined
+}
+
+// A search box sends `?q=`; the search itself has an address of its own, which can be shared and paged.
+if (Astro.url.pathname === '/search' && Astro.url.searchParams.has('q')) {
+  const query = (Astro.url.searchParams.get('q') ?? '').trim().slice(0, MAX_SEARCH_LENGTH)
+  return Astro.redirect(searchPath(query), 302)
+}
+
+const preview = paramOf(Astro.url, PREVIEW_PARAM, 200)
+const stylePreview = paramOf(Astro.url, STYLE_PREVIEW_PARAM, 2048)
+if (preview !== undefined || stylePreview !== undefined) {
+  // A preview shows what isn't public: never kept by a cache, never indexed, never sent elsewhere.
+  Astro.response.headers.set('cache-control', 'private, no-store')
+  Astro.response.headers.set('x-robots-tag', 'noindex, nofollow')
+  Astro.response.headers.set('referrer-policy', 'no-referrer')
+}
+
+// Every address goes through the API, which says what's there; the theme decides how it looks.
+let page: ThemePage
+try {
+  page = await loadPage(API_URL, Astro.url.pathname, {
+    commentPage: commentPageOf(Astro.url),
+    preview,
+    stylePreview,
+    fetch: apiFetch,
+  })
+} catch (error) {
+  if (!(error instanceof SiteUnavailableError)) throw error
+  console.error(`[site] ${error.message}`, error.cause ?? '')
+  return unavailable()
+}
+
+const { route } = page
+if (route.kind === 'redirect') {
+  // Permanent, so links and search engines move to the canonical address. The query string is kept.
+  return Astro.redirect(`${route.location}${Astro.url.search}`, 301)
+}
+if (route.kind === 'notFound') Astro.response.status = 404
+
+const { template: Template } = resolveTemplate(activeTheme(page.theme.slug), route)
+---
+
+<Template page={page} route={route} />

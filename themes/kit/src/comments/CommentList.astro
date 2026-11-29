@@ -1,0 +1,66 @@
+---
+import { formatDate, type ThemeComment, type ThemeSite } from '@funa-cms/core-sdk'
+
+interface Props {
+  comments: ThemeComment[]
+  site: ThemeSite
+  /** Whether replies may be written: the post takes comments. */
+  replyable: boolean
+  /** The query string this page of comments has, kept on reply links, such as `cpage=2&`. */
+  pageQuery: string
+}
+
+const { comments, site, replyable, pageQuery } = Astro.props
+/** Blank lines separate paragraphs; single line breaks stay line breaks. */
+const paragraphsOf = (text: string) =>
+  text
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.trim())
+    .filter((paragraph) => paragraph !== '')
+    .map((paragraph) => paragraph.split('\n'))
+---
+
+<ol class="comment-list">
+  {
+    comments.map((comment) => (
+      <li id={`comment-${comment.id}`} class="comment">
+        <article class="comment-body">
+          <header class="comment-meta">
+            <span class="comment-author">
+              {comment.authorUrl ? (
+                <a href={comment.authorUrl} rel="nofollow ugc noopener">
+                  {comment.authorName}
+                </a>
+              ) : (
+                comment.authorName
+              )}
+            </span>
+            <a class="comment-permalink" href={`#comment-${comment.id}`}>
+              <time datetime={comment.createdAt}>{formatDate(comment.createdAt, site.locale, site.timezone)}</time>
+            </a>
+          </header>
+          <div class="comment-content" dir="auto">
+            {paragraphsOf(comment.content).map((lines) => (
+              <p>
+                {lines.map((line, index) => (
+                  <Fragment>
+                    {index > 0 && <br />}
+                    {line}
+                  </Fragment>
+                ))}
+              </p>
+            ))}
+          </div>
+          {replyable && comment.canReply && (
+            <a class="comment-reply" href={`?${pageQuery}replyto=${comment.id}#respond`}>
+              Reply<span class="visually-hidden"> to {comment.authorName}</span>
+            </a>
+          )}
+        </article>
+        {comment.replies.length > 0 && (
+          <Astro.self comments={comment.replies} site={site} replyable={replyable} pageQuery={pageQuery} />
+        )}
+      </li>
+    ))
+  }
+</ol>

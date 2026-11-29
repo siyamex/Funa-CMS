@@ -1,0 +1,57 @@
+---
+import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
+import Layout from '../components/Layout.astro'
+import Tile from '../components/Tile.astro'
+
+/** Every list of work as a wall of tiles. The home page lets the work speak without a heading. */
+type Props = TemplateProps<Exclude<RenderableRoute, { kind: 'post' } | { kind: 'notFound' }>>
+
+const { page, route } = Astro.props
+const { site } = page
+const { listing } = route
+
+const heading =
+  route.kind === 'search'
+    ? route.query
+      ? `Search results for “${route.query}”`
+      : 'Search'
+    : route.kind === 'term'
+      ? route.term.name
+      : route.kind === 'author'
+        ? route.author.name
+        : route.kind === 'archive'
+          ? route.postType.plural
+          : site.title
+const description = route.kind === 'term' ? route.term.description : null
+const later = listing.page > 1 ? `Page ${listing.page}` : null
+const empty =
+  route.kind === 'search'
+    ? route.query
+      ? 'Nothing matched. Try other words.'
+      : 'What are you looking for?'
+    : 'Nothing has been published here yet.'
+---
+
+<Layout page={page}>
+  <header class={route.kind === 'home' && !later ? 'fo-page-header visually-hidden' : 'fo-page-header'}>
+    <h1>{heading}{later && <span class="fo-page-number">{later}</span>}</h1>
+    {description && <p class="fo-description">{description}</p>}
+  </header>
+  {route.kind === 'search' && <SearchForm query={route.query} />}
+  {
+    listing.items.length === 0 ? (
+      <p class="fo-empty">{empty}</p>
+    ) : (
+      <div class="fo-tiles">
+        {listing.items.map((item, index) => (
+          <Tile item={item} site={site} eager={index < 2 && listing.page === 1} />
+        ))}
+      </div>
+    )
+  }
+  <div class="fo-pagination">
+    <Pagination listing={listing} />
+  </div>
+</Layout>

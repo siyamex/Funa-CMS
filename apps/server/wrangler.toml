@@ -1,0 +1,59 @@
+name = "funa-cms"
+main = "src/platform/worker.ts"
+compatibility_date = "2026-01-01"
+# Provides node:async_hooks, which Better-Auth and the hook engine's recursion guard both use.
+compatibility_flags = ["nodejs_compat"]
+
+# Create the database with `wrangler d1 create funa-cms`, then paste its id here.
+[[d1_databases]]
+binding = "DB"
+database_name = "funa-cms"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "../../packages/db/drizzle/sqlite"
+
+# The admin, built by `vite build` in apps/admin into dist/admin, so it's served under /admin/. The
+# Worker runs first for every request, so the API keeps working and the admin gets its security
+# headers. Build the admin before deploying: `bun run deploy:worker` does both.
+[assets]
+directory = "../admin/dist"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "none"
+not_found_handling = "none"
+
+# Uploads. Create the bucket with `wrangler r2 bucket create funa-cms-media`. To serve files from
+# the bucket's own public domain instead of through this Worker, set MEDIA_PUBLIC_URL to it.
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "funa-cms-media"
+
+# Makes the resized WebP and AVIF copies of uploaded images. Without it, images are stored as uploaded.
+# Cloudflare bills transformations past the monthly free allowance, one per copy.
+[images]
+binding = "IMAGES"
+
+# Optional: a cache shared by every isolate and location. Without it, each isolate caches in its own
+# memory, which is just as correct but warms up separately. KV bills writes (one per cache miss), and
+# the free plan allows 1,000 a day. Create it with `wrangler kv namespace create CACHE`, then uncomment:
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "<namespace id>"
+
+# The website (apps/site), as its own Worker. Readers' requests for everything that isn't the API, the
+# admin or media go there. The two Workers bind to each other, so deploy this one first with these lines
+# commented out, then the website (`bun run deploy:worker` in apps/site), then uncomment them and deploy
+# this one again. Without the binding, only the API and the admin answer.
+# [[services]]
+# binding = "SITE"
+# service = "funa-cms-site"
+
+# Publishes scheduled posts. Every minute is the shortest Cloudflare allows.
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+BASE_URL = "http://localhost:8787"
+
+# Set these as secrets with `wrangler secret put <NAME>`, or in .dev.vars for local work:
+#   AUTH_SECRET    at least 32 random characters
+#   SETUP_TOKEN    required once, to create the first admin account

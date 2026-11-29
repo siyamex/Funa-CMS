@@ -1,0 +1,35 @@
+---
+import { formatDate, type ThemeListItem, type ThemeSite } from '@funa-cms/core-sdk'
+import Picture from '@funa-cms/theme-kit/Picture.astro'
+
+interface Props {
+  item: ThemeListItem
+  site: ThemeSite
+  /** Loads the image at once, for the first summary on the page. */
+  eager?: boolean
+}
+
+const { item, site, eager = false } = Astro.props
+---
+
+<article class="summary">
+  {
+    item.featuredImage && item.path && (
+      <a class="summary-image" href={item.path} tabindex="-1" aria-hidden="true">
+        <Picture image={item.featuredImage} sizes="(min-width: 48rem) 44rem, 100vw" eager={eager} />
+      </a>
+    )
+  }
+  <h2 class="summary-title">
+    {item.path ? <a href={item.path}>{item.title || 'Untitled'}</a> : item.title || 'Untitled'}
+  </h2>
+  <p class="byline">
+    {
+      item.publishedAt && (
+        <time datetime={item.publishedAt}>{formatDate(item.publishedAt, site.locale, site.timezone)}</time>
+      )
+    }
+    {item.author && <a href={item.author.path}>{item.author.name}</a>}
+  </p>
+  {item.excerpt && <p class="summary-excerpt">{item.excerpt}</p>}
+</article>

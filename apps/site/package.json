@@ -1,0 +1,34 @@
+{
+  "name": "@funa-cms/site",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host 127.0.0.1 --port 4321",
+    "build": "astro build",
+    "start": "bun ./dist/server/entry.mjs",
+    "typecheck": "astro check && tsc --noEmit",
+    "test": "bun test --timeout 30000",
+    "build:worker": "SITE_TARGET=cloudflare astro build",
+    "deploy:worker": "bun run build:worker && wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.1.11",
+    "astro": "^7.4.7",
+    "@funa-cms/core-sdk": "workspace:*",
+    "@funa-cms/shared": "workspace:*",
+    "@funa-cms/theme-default": "workspace:*",
+    "@funa-cms/theme-folio": "workspace:*",
+    "@funa-cms/theme-gazette": "workspace:*",
+    "@funa-cms/theme-harbor": "workspace:*"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@astrojs/cloudflare": "14.4.6",
+    "@types/bun": "^1.4.4",
+    "happy-dom": "^21",
+    "typescript": "^6",
+    "wrangler": "^4.158.0"
+  }
+}

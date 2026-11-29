@@ -1,0 +1,15 @@
+---
+import type { TemplateProps } from '@funa-cms/core-sdk'
+import Archive from './Archive.astro'
+import NotFound from './NotFound.astro'
+import Single from './Single.astro'
+
+/** Renders any route: the home page, and anything without a more specific template. */
+type Props = TemplateProps
+
+const { page, route } = Astro.props
+---
+
+{route.kind === 'post' && <Single page={page} route={route} />}
+{route.kind === 'notFound' && <NotFound page={page} route={route} />}
+{route.kind !== 'post' && route.kind !== 'notFound' && <Archive page={page} route={route} />}

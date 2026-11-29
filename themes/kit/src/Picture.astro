@@ -1,0 +1,28 @@
+---
+import { imageSources, type ThemeImage } from '@funa-cms/core-sdk'
+
+interface Props {
+  image: ThemeImage
+  /** How wide the image shows, for the browser to pick a copy. */
+  sizes: string
+  /** For the first image on the page, which should load at once. */
+  eager?: boolean
+  class?: string
+}
+
+const { image, sizes, eager = false, class: className } = Astro.props
+const sources = imageSources(image)
+---
+
+<picture class={className}>
+  {sources.map((source) => <source type={source.type} srcset={source.srcset} sizes={sizes} />)}
+  <img
+    src={image.url}
+    alt={image.alt}
+    width={image.width ?? undefined}
+    height={image.height ?? undefined}
+    loading={eager ? 'eager' : 'lazy'}
+    fetchpriority={eager ? 'high' : undefined}
+    decoding="async"
+  />
+</picture>

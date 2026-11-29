@@ -1,0 +1,182 @@
+import { z } from 'zod'
+import { siteCssSchema } from './code'
+import {
+  identifierSchema,
+  idSchema,
+  localeSchema,
+  safeUrlSchema,
+  textDirectionSchema,
+} from './common'
+import { formNotifySchema } from './forms'
+import { imageVariantSettingsSchema } from './media'
+
+const MAX_MENU_DEPTH = 8
+
+export type NavItem = {
+  id: string
+  label: string
+  target: { kind: 'url'; url: string } | { kind: 'post'; postId: string }
+  openInNewTab: boolean
+  children: NavItem[]
+}
+
+const navItemSchema: z.ZodType<NavItem> = z.strictObject({
+  id: z.string().min(1).max(64),
+  label: z.string().trim().min(1).max(200),
+  target: z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('url'), url: safeUrlSchema }),
+    z.strictObject({ kind: z.literal('post'), postId: idSchema }),
+  ]),
+  openInNewTab: z.boolean(),
+  children: z.array(z.lazy(() => navItemSchema)),
+})
+
+function menuDepth(items: readonly NavItem[]): number {
+  let depth = 0
+  for (const item of items) depth = Math.max(depth, 1 + menuDepth(item.children))
+  return depth
+}
+
+export const navMenusSchema = z.record(
+  identifierSchema,
+  z.array(navItemSchema).refine((items) => menuDepth(items) <= MAX_MENU_DEPTH, {
+    message: `Menus can nest at most ${MAX_MENU_DEPTH} levels`,
+  }),
+)
+
+/**
+ * The look a site chose for its theme: one of the theme's palettes and font pairings, and an accent
+ * colour of its own. Kept in `theme.active.options`. Anything else there is left for the theme, and a
+ * value that doesn't fit is ignored rather than refused, since a theme can change its palettes.
+ */
+export const themeStyleChoiceSchema = z.object({
+  palette: identifierSchema.optional().catch(undefined),
+  font: identifierSchema.optional().catch(undefined),
+  accent: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .optional()
+    .catch(undefined),
+})
+export type ThemeStyleChoice = z.output<typeof themeStyleChoiceSchema>
+
+/** The choice in a stored `theme.active.options`, with anything unusable left out. */
+export function themeStyleChoiceOf(options: unknown): ThemeStyleChoice {
+  const parsed = themeStyleChoiceSchema.safeParse(options)
+  if (!parsed.success) return {}
+  return Object.fromEntries(
+    Object.entries(parsed.data).filter(([, value]) => value !== undefined),
+  ) as ThemeStyleChoice
+}
+
+const pluginRefSchema = z.strictObject({
+  slug: identifierSchema,
+  options: z.record(z.string(), z.unknown()),
+})
+
+/** Core settings keys and their schemas. Everything else must be namespaced (`plugin.<slug>.*`). */
+export const settingsSchemas = {
+  'site.general': z.strictObject({
+    title: z.string().trim().min(1).max(200),
+    tagline: z.string().max(500),
+    url: z.url({ protocol: /^https?$/ }),
+    locale: localeSchema,
+    direction: textDirectionSchema,
+    timezone: z.string().min(1).max(64),
+    postsPerPage: z.number().int().min(1).max(100),
+    /**
+     * Asks search engines to stay away, for a site that isn't ready: robots.txt disallows everything,
+     * every page says noindex, and there is no sitemap. Missing from settings saved before it existed.
+     */
+    discourageSearchEngines: z.boolean().default(false),
+  }),
+  /**
+   * What the site's front address shows. `homePage` is a page shown at `/` in place of the latest
+   * posts, and `postsPage` a page whose address lists them instead. Either can be null; a page that
+   * isn't published, or has gone, leaves things as they'd be without it.
+   */
+  'site.reading': z
+    .strictObject({
+      homePage: idSchema.nullable(),
+      postsPage: idSchema.nullable(),
+    })
+    .refine((value) => value.homePage === null || value.homePage !== value.postsPage, {
+      message: 'The home page and the posts page must be different pages',
+      path: ['postsPage'],
+    }),
+  'theme.active': z.strictObject({
+    slug: identifierSchema,
+    options: z.record(z.string(), z.unknown()),
+  }),
+  'plugins.active': z.array(pluginRefSchema),
+  'nav.menus': navMenusSchema,
+  'comments.policy': z.strictObject({
+    /** Turn guest comments off, leaving only signed-in users. */
+    requireSignIn: z.boolean(),
+    /** Hold new comments until a moderator approves them. Moderators' own always go straight up. */
+    holdForModeration: z.boolean(),
+  }),
+  'media.images': imageVariantSettingsSchema,
+  /** Email notices of what's sent with the site's forms. */
+  'forms.notify': formNotifySchema,
+  /** The site's own CSS, on every page after the theme's. Only those who hold `code.manage` set it. */
+  'site.css': siteCssSchema,
+  /**
+   * The site's icon, shown in browser tabs and bookmarks: an image from the media library, ideally
+   * square. Null for none. An image that's gone since leaves the site without one.
+   */
+  'site.icon': z.strictObject({ mediaId: idSchema.nullable() }),
+} as const
+
+export type SettingsKey = keyof typeof settingsSchemas
+export type SettingsValue<K extends SettingsKey> = z.output<(typeof settingsSchemas)[K]>
+
+export const settingsDefaults: { [K in SettingsKey]: SettingsValue<K> } = {
+  'site.general': {
+    title: 'My Site',
+    tagline: '',
+    url: 'http://localhost:4321',
+    locale: 'en',
+    direction: 'ltr',
+    timezone: 'UTC',
+    postsPerPage: 10,
+    discourageSearchEngines: false,
+  },
+  'site.reading': { homePage: null, postsPage: null },
+  'theme.active': { slug: 'default', options: {} },
+  'plugins.active': [],
+  'nav.menus': { primary: [] },
+  'comments.policy': { requireSignIn: false, holdForModeration: true },
+  // Covers phones up to large desktop screens. AVIF is about a fifth smaller than WebP at the same
+  // quality, and the WebP copy serves the browsers that can't show AVIF.
+  'media.images': { widths: [320, 640, 1280, 1920], formats: ['webp', 'avif'], quality: 75 },
+  'forms.notify': { email: null },
+  'site.css': { css: '' },
+  'site.icon': { mediaId: null },
+}
+
+/** The kinds of image a site icon may be, which browsers all show in a tab. */
+export const siteIconTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const
+
+/** Settings loaded on every request, so they must stay small. */
+export const autoloadSettingsKeys: readonly SettingsKey[] = [
+  'site.general',
+  'site.reading',
+  'theme.active',
+  'plugins.active',
+  'nav.menus',
+  'comments.policy',
+]
+
+export const settingsKeySchema = z
+  .string()
+  .max(191)
+  .regex(/^[a-z][a-z0-9_-]*(?:\.[a-z0-9_-]+)+$/, 'Must be a dotted, namespaced key')
+
+export const isCoreSettingsKey = (key: string): key is SettingsKey =>
+  Object.hasOwn(settingsSchemas, key)
+
+/** Validates a core setting against its schema. Throws a `ZodError` on invalid input. */
+export function parseSetting<K extends SettingsKey>(key: K, value: unknown): SettingsValue<K> {
+  return settingsSchemas[key].parse(value) as SettingsValue<K>
+}

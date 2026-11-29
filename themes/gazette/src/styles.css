@@ -1,0 +1,452 @@
+/*
+ * Gazette: a magazine theme. Colours and fonts come from the site's chosen palette and pairing, as
+ * --theme-* and --of-color-* variables on :root. Logical properties throughout, for right-to-left.
+ */
+:root {
+  color-scheme: light dark;
+  --gz-text: var(--theme-text, #121212);
+  --gz-muted: var(--theme-muted, #5f5f5f);
+  --gz-border: var(--theme-border, #dcdcdc);
+  --gz-background: var(--of-color-background, #ffffff);
+  --gz-surface: var(--of-color-surface, #f3f1ec);
+  --gz-accent: var(--of-color-accent, #b3121d);
+  --gz-heading: var(--theme-font-heading, "Times New Roman", serif);
+  --gz-body: var(--theme-font-body, Georgia, serif);
+  --gz-ui:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", sans-serif;
+  --gz-width: 70rem;
+  --gz-measure: 38rem;
+  --gz-gutter: clamp(1rem, 4vw, 2rem);
+  --of-radius: 0.125rem;
+  --of-button-radius: 0.125rem;
+  --of-content-width: 70rem;
+  --of-wide-width: 84rem;
+  --of-gutter: var(--gz-gutter);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--gz-background);
+  color: var(--gz-text);
+  font-family: var(--gz-body);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--gz-heading);
+  font-weight: 700;
+  line-height: 1.12;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: color-mix(in srgb, currentcolor 35%, transparent);
+  text-underline-offset: 0.18em;
+}
+
+a:hover {
+  color: var(--gz-accent);
+}
+
+img,
+video,
+iframe {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+picture {
+  display: block;
+}
+
+.gz-wrap {
+  inline-size: 100%;
+  max-inline-size: calc(var(--gz-width) + 2 * var(--gz-gutter));
+  margin-inline: auto;
+  padding-inline: var(--gz-gutter);
+}
+
+main:focus {
+  outline: none;
+}
+
+.gz-main {
+  padding-block: 2rem 4rem;
+}
+
+.gz-canvas {
+  padding-block: 0;
+}
+
+/* Masthead */
+
+.gz-masthead {
+  text-align: center;
+}
+
+.gz-masthead > .gz-wrap {
+  padding-block: clamp(1rem, 3vw, 2rem) clamp(1rem, 3vw, 1.5rem);
+}
+
+.gz-dateline {
+  margin: 0 0 0.5rem;
+  color: var(--gz-muted);
+  font-family: var(--gz-ui);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.gz-title {
+  display: inline-block;
+  font-family: var(--gz-heading);
+  font-size: clamp(2.25rem, 8vw, 4.75rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.gz-title:hover {
+  color: inherit;
+}
+
+.gz-tagline {
+  margin: 0.5rem 0 0;
+  color: var(--gz-muted);
+  font-style: italic;
+}
+
+.gz-sections {
+  border-block: 1px solid var(--gz-text);
+  box-shadow: 0 3px 0 -2px var(--gz-text);
+}
+
+.gz-sections ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.75rem;
+  margin: 0;
+  padding: 0.6rem 0;
+  list-style: none;
+  font-family: var(--gz-ui);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gz-sections a {
+  text-decoration: none;
+}
+
+.gz-sections a[aria-current="page"] {
+  color: var(--gz-accent);
+}
+
+/* Sections bar items stay in one line; their submenus aren't shown in the bar. */
+.gz-sections .submenu {
+  display: none;
+}
+
+/* Section headings and stories */
+
+.gz-section-head {
+  margin-block-end: 1.5rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 3px double var(--gz-text);
+}
+
+.gz-section-head h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+.gz-page-number {
+  margin-inline-start: 0.75rem;
+  color: var(--gz-muted);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.gz-section-description,
+.gz-empty {
+  color: var(--gz-muted);
+}
+
+.gz-story {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.gz-story-image img {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.gz-headline {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+.gz-headline a {
+  text-decoration: none;
+}
+
+.gz-standfirst {
+  margin: 0;
+  color: var(--gz-muted);
+}
+
+.gz-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin: 0;
+  color: var(--gz-muted);
+  font-family: var(--gz-ui);
+  font-size: 0.8125rem;
+}
+
+.gz-byline a {
+  font-weight: 600;
+}
+
+/* The lead: picture and words side by side where there's room. */
+.gz-lead {
+  margin-block-end: 2rem;
+  padding-block-end: 2rem;
+  border-block-end: 1px solid var(--gz-border);
+}
+
+.gz-lead .gz-headline {
+  font-size: clamp(1.75rem, 4.5vw, 2.75rem);
+}
+
+.gz-lead .gz-standfirst {
+  font-size: 1.1875rem;
+}
+
+@media (min-width: 52rem) {
+  .gz-lead {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    align-items: center;
+    gap: 2rem;
+  }
+}
+
+.gz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+  gap: 2rem;
+}
+
+.gz-grid .gz-story {
+  padding-inline-start: 1rem;
+  border-inline-start: 1px solid var(--gz-border);
+}
+
+.gz-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.gz-list .gz-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 1.25rem;
+  border-block-end: 1px solid var(--gz-border);
+}
+
+@media (min-width: 40rem) {
+  .gz-list .gz-story:has(.gz-story-image) {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+/* One story */
+
+.gz-article-header,
+.gz-body,
+.gz-topics,
+.gz-comments {
+  max-inline-size: var(--gz-measure);
+  margin-inline: auto;
+}
+
+.gz-article-header {
+  padding-block-end: 1.25rem;
+}
+
+.gz-kicker {
+  margin: 0 0 0.5rem;
+  font-family: var(--gz-ui);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gz-kicker a {
+  color: var(--gz-accent);
+  text-decoration: none;
+}
+
+.gz-article-header h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5.5vw, 3.25rem);
+}
+
+.gz-article-standfirst {
+  margin-block: 0.75rem;
+  color: var(--gz-muted);
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+.gz-article-figure {
+  max-inline-size: 56rem;
+  margin: 0 auto 2rem;
+}
+
+.gz-article-figure img {
+  display: block;
+  inline-size: 100%;
+}
+
+.gz-article-figure figcaption {
+  margin-block-start: 0.5rem;
+  color: var(--gz-muted);
+  font-family: var(--gz-ui);
+  font-size: 0.8125rem;
+}
+
+.gz-body {
+  font-size: 1.1875rem;
+  line-height: 1.7;
+}
+
+.gz-body > * {
+  margin-block: 0 1.2em;
+}
+
+/* A drop capital on a story's first paragraph, as newspapers set them. */
+.gz-body-story > p:first-child::first-letter {
+  float: inline-start;
+  margin-inline-end: 0.08em;
+  font-family: var(--gz-heading);
+  font-size: 3.6em;
+  font-weight: 700;
+  line-height: 0.85;
+}
+
+.gz-body h2 {
+  margin-block-start: 1.75em;
+  font-size: 1.5rem;
+}
+
+.gz-body blockquote {
+  margin-inline: 0;
+  padding-block: 0.25rem;
+  padding-inline-start: 1.25rem;
+  border-inline-start: 3px solid var(--gz-accent);
+  font-family: var(--gz-heading);
+  font-size: 1.375rem;
+  font-style: italic;
+}
+
+.gz-body pre {
+  overflow-x: auto;
+  padding: 1rem;
+  background: var(--gz-surface);
+  font-size: 0.9375rem;
+}
+
+.gz-body table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-family: var(--gz-ui);
+  font-size: 0.9375rem;
+}
+
+.gz-body th,
+.gz-body td {
+  padding: 0.5rem;
+  border-block-end: 1px solid var(--gz-border);
+  text-align: start;
+}
+
+.gz-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--gz-border);
+  font-family: var(--gz-ui);
+  font-size: 0.875rem;
+}
+
+.gz-designed-content .of-flow {
+  padding-block: 2rem;
+}
+
+.gz-canvas .gz-comments {
+  padding-block: 2rem;
+}
+
+/* Footer */
+
+.gz-footer {
+  padding-block: 2.5rem;
+  border-block-start: 3px double var(--gz-text);
+  font-family: var(--gz-ui);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.gz-footer-title {
+  font-family: var(--gz-heading);
+  font-size: 1.5rem;
+  font-weight: 900;
+  text-decoration: none;
+}
+
+.gz-footer-menu ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gz-footer-menu .submenu {
+  display: none;
+}
+
+.gz-copyright {
+  margin: 0;
+  color: var(--gz-muted);
+}

@@ -1,0 +1,61 @@
+---
+import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
+import Layout from '../components/Layout.astro'
+import Story from '../components/Story.astro'
+
+/**
+ * The front page leads with its newest story, large, then the rest in a grid. Sections, authors and
+ * later pages are plain lists under a ruled heading.
+ */
+type Props = TemplateProps<Exclude<RenderableRoute, { kind: 'post' } | { kind: 'notFound' }>>
+
+const { page, route } = Astro.props
+const { site } = page
+const { listing } = route
+const front = route.kind === 'home' && listing.page === 1
+const lead = front ? listing.items[0] : undefined
+const rest = front ? listing.items.slice(1) : listing.items
+
+const heading =
+  route.kind === 'search'
+    ? route.query
+      ? `Search results for “${route.query}”`
+      : 'Search'
+    : route.kind === 'term'
+      ? route.term.name
+      : route.kind === 'author'
+        ? route.author.name
+        : route.kind === 'archive'
+          ? route.postType.plural
+          : 'Latest'
+const description = route.kind === 'term' ? route.term.description : null
+const later = listing.page > 1 ? `Page ${listing.page}` : null
+const empty =
+  route.kind === 'search'
+    ? route.query
+      ? 'Nothing matched. Try other words.'
+      : 'What are you looking for?'
+    : 'Nothing has been published here yet.'
+---
+
+<Layout page={page}>
+  <header class={front ? 'gz-section-head visually-hidden' : 'gz-section-head'}>
+    <h1>{heading}{later && <span class="gz-page-number">{later}</span>}</h1>
+    {description && <p class="gz-section-description">{description}</p>}
+  </header>
+  {route.kind === 'search' && <SearchForm query={route.query} />}
+  {listing.items.length === 0 && <p class="gz-empty">{empty}</p>}
+  {lead && <Story item={lead} site={site} lead eager />}
+  {
+    rest.length > 0 && (
+      <div class={front ? 'gz-grid' : 'gz-list'}>
+        {rest.map((item, index) => (
+          <Story item={item} site={site} eager={!front && index === 0} />
+        ))}
+      </div>
+    )
+  }
+  <Pagination listing={listing} />
+</Layout>

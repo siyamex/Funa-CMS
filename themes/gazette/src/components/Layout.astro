@@ -1,0 +1,107 @@
+---
+import { formatDate, type ThemePage } from '@funa-cms/core-sdk'
+import BlockScripts from '@funa-cms/theme-kit/BlockScripts.astro'
+import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
+import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
+import Menu from '@funa-cms/theme-kit/Menu.astro'
+import PreviewBar from '@funa-cms/theme-kit/PreviewBar.astro'
+import SitePart from '@funa-cms/theme-kit/SitePart.astro'
+import ThemeStyle from '@funa-cms/theme-kit/ThemeStyle.astro'
+import '@funa-cms/core-sdk/blocks.css'
+import '@funa-cms/theme-kit/kit.css'
+import '../styles.css'
+import { style } from '../style'
+
+interface Props {
+  page: ThemePage
+  /** The page's whole width, for a page laid out in sections, which set their own widths. */
+  wide?: boolean
+}
+
+const { page, wide = false } = Astro.props
+// A list of posts the site built a template for fills the page, in place of the theme's own.
+const built = page.parts.main
+const fullWidth = wide || built !== null
+const { site } = page
+const primary = page.menus['primary'] ?? []
+const footer = page.menus['footer'] ?? []
+const now = new Date()
+// Today in the site's own time zone and language, as a newspaper dates its front page.
+const today = formatDate(now.toISOString(), site.locale, site.timezone)
+/** The same day as `YYYY-MM-DD`, for machines. UTC's if the site's time zone isn't one there is. */
+function isoDay(at: Date, timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(at)
+  } catch {
+    return at.toISOString().slice(0, 10)
+  }
+}
+---
+
+<!doctype html>
+<html lang={site.locale} dir={site.direction}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <HeadTags tags={page.head} fallbackTitle={site.title} />
+    <ThemeStyle style={style} page={page} />
+    <meta name="generator" content="Funa CMS" />
+  </head>
+  <body class="gazette">
+    <CustomCss page={page} />
+    <PreviewBar page={page} />
+    <a class="skip-link" href="#content">Skip to content</a>
+    {
+      page.parts.header ? (
+        <SitePart part="header" html={page.parts.header} />
+      ) : (
+        <header class="gz-masthead">
+          <div class="gz-wrap">
+            <p class="gz-dateline">
+              <time datetime={isoDay(now, site.timezone)}>{today}</time>
+            </p>
+            <a class="gz-title" href="/" rel="home">{site.title}</a>
+            {site.tagline && <p class="gz-tagline">{site.tagline}</p>}
+          </div>
+          {
+            primary.length > 0 && (
+              <nav class="gz-sections" aria-label="Sections">
+                <div class="gz-wrap">
+                  <Menu items={primary} />
+                </div>
+              </nav>
+            )
+          }
+        </header>
+      )
+    }
+    <main id="content" class={fullWidth ? 'gz-main gz-canvas' : 'gz-main gz-wrap'} tabindex="-1">
+      {built !== null ? <Fragment set:html={built} /> : <slot />}
+    </main>
+    {
+      page.parts.footer ? (
+        <SitePart part="footer" html={page.parts.footer} />
+      ) : (
+        <footer class="gz-footer">
+          <div class="gz-wrap">
+            <a class="gz-footer-title" href="/" rel="home">{site.title}</a>
+            {
+              footer.length > 0 && (
+                <nav class="gz-footer-menu" aria-label="Footer">
+                  <Menu items={footer} />
+                </nav>
+              )
+            }
+            <p class="gz-copyright">© {now.getUTCFullYear()} {site.title}</p>
+          </div>
+        </footer>
+      )
+    }
+    <BlockScripts />
+  </body>
+</html>

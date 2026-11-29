@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "types": ["bun", "astro/client"],
+    "jsx": "preserve",
+    "allowJs": true,
+    "paths": { "@site/api-fetch": ["./src/lib/api-fetch.node.ts"] }
+  },
+  "include": [".astro/types.d.ts", "astro.config.ts", "src", "test", "../../themes/*/src"],
+  "exclude": ["dist"]
+}

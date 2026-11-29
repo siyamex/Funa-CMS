@@ -1,0 +1,19 @@
+# What the image builds from: the source and the lockfile. Everything made or kept locally stays out,
+# above all .env, which holds secrets, and data/, which holds a site.
+.git
+**/node_modules
+**/dist
+**/dist-worker
+**/.turbo
+**/.astro
+**/.wrangler
+**/.mf
+data
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example
+.dev.vars
+*.log

@@ -1,0 +1,14 @@
+# Every text file is stored and checked out with LF line endings, as Biome expects, whatever a
+# machine's core.autocrlf says.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

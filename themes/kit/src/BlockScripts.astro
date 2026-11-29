@@ -1,0 +1,13 @@
+---
+/**
+ * The layout blocks' behaviour: tabs, accordions that keep one item open, slider buttons and the
+ * gallery lightbox. Put it once in a layout. Astro bundles it, and loads it after the page, so content
+ * shows at once and works before it arrives, or without it.
+ */
+---
+
+<script>
+  import { enhanceBlocks } from '@funa-cms/core-sdk/blocks-client'
+
+  enhanceBlocks(document)
+</script>

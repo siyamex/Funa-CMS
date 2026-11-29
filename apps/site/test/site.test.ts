@@ -1,0 +1,1005 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import type {
+  ThemeComment,
+  ThemeDiscussion,
+  ThemeListItem,
+  ThemeMetaTag,
+  ThemePage,
+  ThemePost,
+  ThemeRoute,
+} from '@funa-cms/core-sdk'
+
+/**
+ * Builds the site, runs it as it runs in production, and reads pages from it. The API is a stub that
+ * answers with fixed data; the server's own tests and a compile-time check keep that data honest.
+ */
+const root = join(import.meta.dir, '..')
+const entry = join(root, 'dist', 'server', 'entry.mjs')
+
+const site = {
+  title: 'Field Notes',
+  tagline: 'Small things, written down',
+  url: 'https://notes.example',
+  locale: 'en',
+  direction: 'ltr' as const,
+  timezone: 'UTC',
+}
+
+const item = (n: number, fields: Partial<ThemeListItem> = {}): ThemeListItem => ({
+  id: `01J00000000000000000000${String(n).padStart(3, '0')}`,
+  type: 'post',
+  title: `Post ${n}`,
+  excerpt: `About ${n}`,
+  path: `/2025/03/post-${n}`,
+  publishedAt: '2025-03-15T23:30:00.000Z',
+  author: {
+    id: '01J0000000000000000000000Z',
+    name: 'Ada',
+    path: '/author/01J0000000000000000000000Z',
+  },
+  featuredImage: null,
+  ...fields,
+})
+
+const post: ThemePost = {
+  ...item(1),
+  slug: 'post-1',
+  title: 'Hello <world>',
+  contentHtml: '<p>First <strong>post</strong>.</p>',
+  designed: false,
+  templated: false,
+  updatedAt: '2025-03-15T23:30:00.000Z',
+  locale: 'ar',
+  direction: 'rtl',
+  commentsOpen: true,
+  terms: [
+    {
+      taxonomy: 'category',
+      taxonomyName: 'Categories',
+      name: 'Travel',
+      slug: 'travel',
+      path: '/category/travel',
+    },
+    { taxonomy: 'tag', taxonomyName: 'Tags', name: 'Boats', slug: 'boats', path: '/tag/boats' },
+  ],
+  seo: null,
+  featuredImage: {
+    url: '/media/cover.png',
+    width: 1600,
+    height: 800,
+    alt: 'A harbour',
+    variants: [
+      { format: 'webp', width: 640, height: 320, url: '/media/cover-640w.webp' },
+      { format: 'avif', width: 640, height: 320, url: '/media/cover-640w.avif' },
+    ],
+  },
+}
+
+const menus = {
+  primary: [
+    {
+      label: 'About',
+      href: '/about',
+      openInNewTab: false,
+      children: [{ label: 'Team', href: '/about/team', openInNewTab: false, children: [] }],
+    },
+    { label: 'Shop', href: 'https://shop.example', openInNewTab: true, children: [] },
+  ],
+}
+
+const comment = (n: number, fields: Partial<ThemeComment> = {}): ThemeComment => ({
+  id: `01J0000000000000000000C${String(n).padStart(3, '0')}`,
+  authorName: `Reader ${n}`,
+  authorUrl: null,
+  content: `Comment ${n}`,
+  createdAt: '2025-03-16T09:00:00.000Z',
+  canReply: true,
+  replies: [],
+  ...fields,
+})
+
+const discussion: ThemeDiscussion = {
+  total: 3,
+  page: 1,
+  totalPages: 2,
+  truncated: false,
+  open: true,
+  requireSignIn: false,
+  threads: [
+    comment(1, {
+      authorName: 'Grace <script>',
+      authorUrl: 'https://grace.example',
+      content: 'First line\nsecond line\n\nNew paragraph <b>not bold</b>',
+      replies: [comment(2, { authorName: 'Linus', canReply: false })],
+    }),
+    comment(3),
+  ],
+}
+
+let pageFor: (path: string) => ThemePage | 'error' = () => 'error'
+const asked: string[] = []
+const askedQueries: string[] = []
+/** The server works out the head; these stand in for what it would send. */
+const titled = (text: string): ThemeMetaTag[] => [{ kind: 'title', text }]
+
+const pageWith = (route: ThemeRoute, overrides: Partial<ThemePage> = {}): ThemePage => ({
+  site,
+  head: titled('Field Notes'),
+  menus,
+  theme: { slug: 'default', options: {} },
+  parts: { header: null, footer: null, main: null },
+  preview: null,
+  customCss: null,
+  route,
+  ...overrides,
+})
+
+/** Each new theme, the palette and pairing the site chose, and what its pages are known by. */
+const THEMES = [
+  {
+    slug: 'harbor',
+    options: { palette: 'sunrise', font: 'editorial' },
+    accent: '#c2410c',
+    body: 'class="harbor"',
+    canvas: 'hb-main hb-canvas',
+    listingPart: 'hb-card',
+    css: '.hb-card',
+  },
+  {
+    slug: 'folio',
+    options: { palette: 'clay', font: 'mono' },
+    accent: '#b4532a',
+    body: 'class="folio"',
+    canvas: 'fo-main fo-canvas',
+    listingPart: 'fo-tile',
+    css: '.fo-tile',
+  },
+  {
+    slug: 'gazette',
+    options: { palette: 'navy', font: 'modern', accent: '#00AA55' },
+    accent: '#00aa55',
+    body: 'class="gazette"',
+    canvas: 'gz-main gz-canvas',
+    listingPart: 'gz-lead',
+    css: '.gz-masthead',
+  },
+] as const
+
+const themedPages = Object.fromEntries(
+  THEMES.flatMap(({ slug, options }) => {
+    const theme = { slug, options: { ...options } }
+    return [
+      [
+        `/t/${slug}/home`,
+        pageWith(
+          {
+            kind: 'home',
+            listing: {
+              items: [item(1), item(2, { featuredImage: null }), item(3)],
+              page: 1,
+              totalPages: 2,
+              totalItems: 6,
+              basePath: '/',
+            },
+          },
+          { theme },
+        ),
+      ],
+      [`/t/${slug}/post`, pageWith({ kind: 'post', post, comments: discussion }, { theme })],
+      [
+        `/t/${slug}/designed`,
+        pageWith(
+          {
+            kind: 'post',
+            post: {
+              ...post,
+              type: 'page',
+              title: 'Built',
+              designed: true,
+              featuredImage: null,
+              contentHtml:
+                '<section class="of-section of-section--full of-pad-large of-bg-accent"><div class="of-section__inner"><h2>Built here</h2></div></section>',
+            },
+            comments: null,
+          },
+          { theme },
+        ),
+      ],
+      [`/t/${slug}/missing`, pageWith({ kind: 'notFound' }, { theme })],
+      [
+        `/t/${slug}/rtl`,
+        pageWith(
+          { kind: 'notFound' },
+          { theme, site: { ...site, locale: 'ar', direction: 'rtl' } },
+        ),
+      ],
+    ]
+  }),
+) as Record<string, ThemePage>
+
+const BUILT_LIST =
+  '<section class="of-section of-section--contained of-pad-medium"><div class="of-section__inner"><header class="of-archive-title"><h1>Travel</h1></header></div></section>'
+const TEMPLATED_POST =
+  '<section class="of-section of-section--contained of-pad-medium"><div class="of-section__inner"><h1 class="of-post-title">Hello from the template</h1></div></section>'
+
+const templatePages = Object.fromEntries(
+  ['default', 'harbor', 'folio', 'gazette'].flatMap((slug) => {
+    const theme = { slug, options: {} }
+    const listing = {
+      items: [item(1)],
+      page: 1,
+      totalPages: 1,
+      totalItems: 1,
+      basePath: '/search/garden',
+    }
+    return [
+      [
+        `/t/${slug}/built-list`,
+        pageWith(
+          {
+            kind: 'term',
+            taxonomy: { slug: 'category', name: 'Categories', hierarchical: true },
+            term: {
+              id: '01J0000000000000000000000T',
+              name: 'Travel',
+              slug: 'travel',
+              description: null,
+              path: '/category/travel',
+            },
+            listing: { ...listing, basePath: '/category/travel' },
+          },
+          { theme, parts: { header: null, footer: null, main: BUILT_LIST } },
+        ),
+      ],
+      [
+        `/t/${slug}/templated`,
+        pageWith(
+          {
+            kind: 'post',
+            post: {
+              ...post,
+              title: 'Hello',
+              designed: true,
+              templated: true,
+              contentHtml: TEMPLATED_POST,
+            },
+            comments: discussion,
+          },
+          { theme },
+        ),
+      ],
+      [`/t/${slug}/search`, pageWith({ kind: 'search', query: 'garden', listing }, { theme })],
+      [
+        `/t/${slug}/search-empty`,
+        pageWith(
+          { kind: 'search', query: 'nothing', listing: { ...listing, items: [], totalItems: 0 } },
+          { theme },
+        ),
+      ],
+    ]
+  }),
+) as Record<string, ThemePage>
+
+/** What each theme's own header and footer are known by, to see them give way to the site's. */
+const OWN_PARTS = [
+  { slug: 'default', header: 'class="site-header"', footer: 'class="site-footer"' },
+  { slug: 'harbor', header: 'class="hb-header"', footer: 'class="hb-footer"' },
+  { slug: 'folio', header: 'class="fo-header"', footer: 'class="fo-footer"' },
+  { slug: 'gazette', header: 'class="gz-masthead"', footer: 'class="gz-footer"' },
+] as const
+
+const BUILT_HEADER =
+  '<section class="of-section of-section--wide"><div class="of-section__inner"><div class="of-site-title"><a class="of-site-title__name" href="/" rel="home">Field Notes</a></div></div></section>'
+const BUILT_FOOTER =
+  '<section class="of-section of-section--wide"><div class="of-section__inner"><p class="of-copyright">© 2026 Field Notes</p></div></section>'
+
+/** As the server sends it: the site's CSS then the page's, with every `<` already escaped. */
+const CUSTOM_CSS = 'body { --brand: teal }\n.of-section::after { content: "\\3c /style>" }'
+
+const builtPages = Object.fromEntries(
+  OWN_PARTS.flatMap(({ slug }) => [
+    [
+      `/t/${slug}/built`,
+      pageWith(
+        { kind: 'notFound' },
+        {
+          theme: { slug, options: {} },
+          parts: { header: BUILT_HEADER, footer: BUILT_FOOTER, main: null },
+        },
+      ),
+    ],
+    [
+      `/t/${slug}/half`,
+      pageWith(
+        { kind: 'notFound' },
+        { theme: { slug, options: {} }, parts: { header: null, footer: BUILT_FOOTER, main: null } },
+      ),
+    ],
+    [
+      `/t/${slug}/styled`,
+      pageWith({ kind: 'notFound' }, { theme: { slug, options: {} }, customCss: CUSTOM_CSS }),
+    ],
+    [
+      `/t/${slug}/previewed`,
+      pageWith(
+        { kind: 'post', post, comments: null },
+        {
+          theme: { slug, options: {} },
+          preview: { kind: 'draft' },
+        },
+      ),
+    ],
+  ]),
+) as Record<string, ThemePage>
+
+const routes: Record<string, ThemePage> = {
+  ...themedPages,
+  '/': pageWith({
+    kind: 'home',
+    listing: { items: [item(1), item(2)], page: 1, totalPages: 3, totalItems: 6, basePath: '/' },
+  }),
+  '/2025/03/post-1': pageWith(
+    { kind: 'post', post, comments: discussion },
+    {
+      head: [
+        { kind: 'title', text: 'An early title' },
+        { kind: 'meta', attribute: 'name', key: 'description', content: 'A "quoted" summary' },
+        { kind: 'link', rel: 'canonical', href: 'https://notes.example/2025/03/post-1' },
+        { kind: 'meta', attribute: 'property', key: 'og:title', content: 'Hello <world>' },
+        {
+          kind: 'link',
+          rel: 'alternate',
+          type: 'application/rss+xml',
+          href: 'https://notes.example/feed',
+        },
+        {
+          kind: 'jsonld',
+          data: { '@type': 'BlogPosting', headline: '</script><script>alert(1)</script>' },
+        },
+        // A plugin's title, added after the server's, is the one used.
+        { kind: 'title', text: 'Hello <world> – Field Notes' },
+      ],
+    },
+  ),
+  '/2025/03/closed': pageWith({
+    kind: 'post',
+    post: { ...post, path: '/2025/03/closed', commentsOpen: false },
+    comments: { ...discussion, open: false, totalPages: 1 },
+  }),
+  '/2025/03/quiet': pageWith({
+    kind: 'post',
+    post: { ...post, path: '/2025/03/quiet', commentsOpen: false },
+    comments: { ...discussion, open: false, total: 0, totalPages: 1, threads: [] },
+  }),
+  '/2025/03/members': pageWith({
+    kind: 'post',
+    post: { ...post, path: '/2025/03/members' },
+    comments: { ...discussion, requireSignIn: true, totalPages: 1 },
+  }),
+  '/old-address': pageWith({ kind: 'redirect', location: '/2025/03/post-1' }),
+  '/category/travel': pageWith({
+    kind: 'term',
+    taxonomy: { slug: 'category', name: 'Categories', hierarchical: true },
+    term: {
+      id: 'T',
+      name: 'Travel',
+      slug: 'travel',
+      description: 'Going places',
+      path: '/category/travel',
+    },
+    listing: {
+      items: [item(3)],
+      page: 1,
+      totalPages: 1,
+      totalItems: 1,
+      basePath: '/category/travel',
+    },
+  }),
+  '/about': pageWith({
+    kind: 'post',
+    post: {
+      ...post,
+      type: 'page',
+      slug: 'about',
+      title: 'About us',
+      path: '/about',
+      locale: null,
+      direction: null,
+    },
+    comments: null,
+  }),
+  '/welcome': pageWith({
+    kind: 'post',
+    post: {
+      ...post,
+      type: 'page',
+      slug: 'welcome',
+      title: 'Welcome',
+      path: '/welcome',
+      locale: null,
+      direction: null,
+      featuredImage: null,
+      designed: true,
+      contentHtml:
+        '<section class="of-section of-section--full of-pad-large of-bg-accent"><div class="of-section__inner"><h2 class="of-align-center">Hello</h2></div></section>',
+    },
+    comments: null,
+  }),
+  '/caf%C3%A9': pageWith(
+    { kind: 'notFound' },
+    { site: { ...site, locale: 'he', direction: 'rtl' } },
+  ),
+  '/themed': pageWith({ kind: 'notFound' }, { theme: { slug: 'not-installed', options: {} } }),
+  ...builtPages,
+  ...templatePages,
+}
+
+let api: ReturnType<typeof Bun.serve> | undefined
+let siteProcess: ReturnType<typeof Bun.spawn> | undefined
+let base = ''
+
+const get = (path: string, init: RequestInit = {}) =>
+  fetch(`${base}${path}`, { redirect: 'manual', ...init })
+
+beforeAll(async () => {
+  api = Bun.serve({
+    port: 0,
+    hostname: '127.0.0.1',
+    fetch(request) {
+      const url = new URL(request.url)
+      if (url.pathname !== '/api/site/page') return new Response('Not found', { status: 404 })
+      const path = url.searchParams.get('path') ?? ''
+      asked.push(path)
+      askedQueries.push(url.search)
+      const page = pageFor(path)
+      if (page === 'error') return Response.json({ error: { code: 'internal' } }, { status: 500 })
+      return Response.json(page)
+    },
+  })
+
+  const build = Bun.spawnSync([process.execPath, 'x', 'astro', 'build'], {
+    cwd: root,
+    env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
+  if (build.exitCode !== 0 || !existsSync(entry)) {
+    throw new Error(`astro build failed:\n${build.stdout.toString()}\n${build.stderr.toString()}`)
+  }
+
+  const port = 20_000 + Math.floor(Math.random() * 20_000)
+  siteProcess = Bun.spawn([process.execPath, entry], {
+    cwd: root,
+    env: {
+      ...process.env,
+      ASTRO_TELEMETRY_DISABLED: '1',
+      HOST: '127.0.0.1',
+      PORT: String(port),
+      API_URL: `http://127.0.0.1:${api.port}`,
+    },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
+  base = `http://127.0.0.1:${port}`
+  const deadline = Date.now() + 20_000
+  for (;;) {
+    try {
+      await fetch(`${base}/_ready-check`, { redirect: 'manual' })
+      break
+    } catch {
+      if (Date.now() > deadline || siteProcess.exitCode !== null) {
+        throw new Error(
+          `The site did not start: ${await new Response(siteProcess.stderr as ReadableStream).text()}`,
+        )
+      }
+      await Bun.sleep(100)
+    }
+  }
+  routes['/category/travel'] = {
+    ...(routes['/category/travel'] as ThemePage),
+    head: titled('Travel – Field Notes'),
+  }
+  pageFor = (path) =>
+    routes[path] ??
+    pageWith(
+      { kind: 'notFound' },
+      {
+        head: [
+          ...titled('Page not found – Field Notes'),
+          { kind: 'meta', attribute: 'name', key: 'robots', content: 'noindex' },
+        ],
+      },
+    )
+}, 180_000)
+
+afterAll(async () => {
+  siteProcess?.kill()
+  await siteProcess?.exited
+  api?.stop(true)
+})
+
+describe('the default theme', () => {
+  test('the home page lists posts, in the site’s language, with its menus and pages', async () => {
+    const response = await get('/')
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toBe('text/html; charset=utf-8')
+    const html = await response.text()
+    expect(html).toContain('<html lang="en" dir="ltr">')
+    expect(html).toContain('<title>Field Notes</title>')
+    expect(html).toContain('<a href="/2025/03/post-1">Post 1</a>')
+    expect(html).toContain('<a href="/2025/03/post-2">Post 2</a>')
+    // Dates in the site's time zone and language.
+    expect(html).toContain('<time datetime="2025-03-15T23:30:00.000Z">March 15, 2025</time>')
+    expect(html).toContain('<a href="/author/01J0000000000000000000000Z">Ada</a>')
+    // Nested menus, and links that open elsewhere say so safely.
+    expect(html).toMatch(
+      /<a href="\/about"[^>]*>\s*About\s*<\/a>\s*<ul class="submenu">\s*<li>\s*<a href="\/about\/team"/,
+    )
+    expect(html).toMatch(
+      /<a href="https:\/\/shop\.example" target="_blank" rel="noopener noreferrer"/,
+    )
+    // Three pages: links to the others, and "older" goes to page 2.
+    expect(html).toContain('<a class="pagination-step" href="/page/2" rel="next">')
+    expect(html).toContain('aria-current="page" aria-label="Page 1"')
+  })
+
+  test('the stylesheet is served, and is the theme’s', async () => {
+    const html = await (await get('/')).text()
+    const href = /<link rel="stylesheet" href="([^"]+)"/.exec(html)?.[1]
+    expect(href).toBeDefined()
+    const css = await get(href as string)
+    expect(css.status).toBe(200)
+    expect(css.headers.get('content-type')).toContain('text/css')
+    expect(await css.text()).toContain('margin-inline')
+  })
+
+  test('a post shows its content, image copies, terms, and its own language', async () => {
+    const response = await get('/2025/03/post-1')
+    expect(response.status).toBe(200)
+    const html = await response.text()
+    expect(html).toContain('<title>Hello &lt;world&gt; – Field Notes</title>')
+    expect(html).toContain('<h1>Hello &lt;world&gt;</h1>')
+    expect(html).toContain('<div class="entry-content"><p>First <strong>post</strong>.</p></div>')
+    // The page is the site's language; the article is the post's.
+    expect(html).toContain('<html lang="en" dir="ltr">')
+    expect(html).toMatch(/<article class="entry entry-post" lang="ar" dir="rtl">/)
+    expect(html).toContain('<source type="image/avif" srcset="/media/cover-640w.avif 640w"')
+    expect(html).toContain('<source type="image/webp" srcset="/media/cover-640w.webp 640w"')
+    expect(html).toMatch(
+      /<img src="\/media\/cover\.png" alt="A harbour" width="1600" height="800" loading="eager"/,
+    )
+    expect(html).toContain('<a href="/category/travel" rel="tag">Travel</a>')
+    expect(html).toContain('<a href="/tag/boats" rel="tag">Boats</a>')
+  })
+
+  test('a page laid out in sections gets the whole width, and its title stays for screen readers', async () => {
+    const html = await (await get('/welcome')).text()
+    expect(html).toMatch(/<main id="content" class="canvas"/)
+    expect(html).toContain('<h1 class="visually-hidden">Welcome</h1>')
+    expect(html).toContain(
+      '<div class="designed-content"><section class="of-section of-section--full of-pad-large of-bg-accent">',
+    )
+    expect(html).not.toContain('entry-header')
+    // The layout blocks' styles come with the theme's.
+    const href = /<link rel="stylesheet" href="([^"]+)"/.exec(html)?.[1]
+    const css = await (await get(href as string)).text()
+    expect(css).toContain('.of-section__inner')
+    expect(css).toContain('--of-color-accent')
+    // A page of text keeps the reading column.
+    expect(await (await get('/about')).text()).toMatch(/<main id="content" class="wrap"/)
+  })
+
+  test('a page leaves out the date and terms, and marks its menu link as current', async () => {
+    const html = await (await get('/about')).text()
+    expect(html).toContain('<h1>About us</h1>')
+    expect(html).not.toContain('<time')
+    expect(html).not.toContain('rel="tag"')
+    expect(html).toMatch(/<a href="\/about" aria-current="page"/)
+  })
+
+  test('a category shows its name, description and posts', async () => {
+    const html = await (await get('/category/travel')).text()
+    expect(html).toContain('<title>Travel – Field Notes</title>')
+    expect(html).toContain('<p class="kicker">Categories</p>')
+    expect(html).toContain('<p class="page-description">Going places</p>')
+    expect(html).toContain('Post 3')
+    expect(html).not.toContain('class="pagination"')
+  })
+
+  test('old addresses redirect permanently, keeping the query', async () => {
+    const response = await get('/old-address?utm_source=mail')
+    expect(response.status).toBe(301)
+    expect(response.headers.get('location')).toBe('/2025/03/post-1?utm_source=mail')
+  })
+
+  test('a missing page is a 404 with the theme’s page, kept out of search', async () => {
+    const response = await get('/nowhere')
+    expect(response.status).toBe(404)
+    const html = await response.text()
+    expect(html).toContain('<h1>Page not found</h1>')
+    expect(html).toContain('<meta name="robots" content="noindex">')
+  })
+
+  test('the API gets the address exactly as the reader sent it, and right-to-left sites say so', async () => {
+    const response = await get('/caf%C3%A9')
+    expect(asked).toContain('/caf%C3%A9')
+    expect(await response.text()).toContain('<html lang="he" dir="rtl">')
+  })
+
+  test('a theme that isn’t installed falls back to the default', async () => {
+    const response = await get('/themed')
+    expect(response.status).toBe(404)
+    expect(await response.text()).toContain('<h1>Page not found</h1>')
+  })
+
+  test('pages carry the security headers, and HEAD works', async () => {
+    const response = await get('/', { method: 'HEAD' })
+    expect(response.status).toBe(200)
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')
+    expect(await response.text()).toBe('')
+  })
+
+  test('when the API fails, readers get a plain 503 to retry, not a crash', async () => {
+    const original = pageFor
+    pageFor = () => 'error'
+    try {
+      const response = await get('/')
+      expect(response.status).toBe(503)
+      expect(response.headers.get('retry-after')).toBe('30')
+      expect(await response.text()).toContain('Temporarily unavailable')
+    } finally {
+      pageFor = original
+    }
+  })
+})
+
+describe.each(THEMES)('the $slug theme', (theme) => {
+  const page = async (name: string) => {
+    const response = await get(`/t/${theme.slug}/${name}`)
+    return { status: response.status, html: await response.text() }
+  }
+
+  test('lists posts its own way, in the palette and fonts the site chose', async () => {
+    const { status, html } = await page('home')
+    expect(status).toBe(200)
+    expect(html).toContain(`<body ${theme.body}>`)
+    expect(html).toContain(theme.listingPart)
+    expect(html).toContain('href="/2025/03/post-1"')
+    expect(html).toContain('href="/2025/03/post-3"')
+    // The choice is written as variables on :root, in the head.
+    expect(html).toMatch(/<style>:root\{--of-color-background:#[0-9a-f]{6};/)
+    expect(html).toContain(`--of-color-accent:${theme.accent}`)
+    expect(html).toContain('--theme-font-heading:')
+    // A link to the next page.
+    expect(html).toContain('href="/page/2"')
+  })
+
+  test('shows a post with its picture, terms and comments', async () => {
+    const { status, html } = await page('post')
+    expect(status).toBe(200)
+    expect(html).toContain('Hello &lt;world&gt;</h1>')
+    expect(html).toContain('<p>First <strong>post</strong>.</p>')
+    expect(html).toContain('srcset="/media/cover-640w.webp 640w"')
+    expect(html).toContain('href="/category/travel"')
+    // Comments come from the kit: escaped, threaded, with the form.
+    expect(html).toContain('Grace &lt;script&gt;')
+    expect(html).toContain('class="comment-form"')
+    expect(html).toMatch(/<article class="[^"]*" lang="ar" dir="rtl">/)
+  })
+
+  test('gives a page built in sections the whole width', async () => {
+    const { html } = await page('designed')
+    expect(html).toContain(`<main id="content" class="${theme.canvas}"`)
+    expect(html).toContain('<h1 class="visually-hidden">Built</h1>')
+    expect(html).toContain('<h2>Built here</h2>')
+  })
+
+  test('says plainly when nothing is at an address, in either direction', async () => {
+    const missing = await page('missing')
+    expect(missing.status).toBe(404)
+    expect(missing.html.toLowerCase()).toMatch(/not found|not here/)
+    const rtl = await page('rtl')
+    expect(rtl.html).toContain('<html lang="ar" dir="rtl">')
+  })
+
+  test('its stylesheet carries its own look, the kit’s and the layout blocks’', async () => {
+    const { html } = await page('home')
+    const hrefs = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(
+      (match) => match[1],
+    )
+    expect(hrefs.length).toBeGreaterThan(0)
+    let css = ''
+    for (const href of hrefs) css += await (await get(href as string)).text()
+    expect(css).toContain(theme.css)
+    expect(css).toContain('.comment-form')
+    expect(css).toContain('.of-section__inner')
+  })
+})
+
+describe('comments', () => {
+  test('show as threads, escaped, with paragraphs, links that earn nothing, and reply links', async () => {
+    const html = await (await get('/2025/03/post-1')).text()
+    expect(html).toContain('<h2 id="comments-title">3 comments</h2>')
+    expect(html).toContain('<li id="comment-01J0000000000000000000C001" class="comment">')
+    // Replies sit inside their parent's item.
+    expect(html).toMatch(
+      /id="comment-01J0000000000000000000C001"[\s\S]*<ol class="comment-list">[\s\S]*id="comment-01J0000000000000000000C002"/,
+    )
+    expect(html).toContain(
+      '<a href="https://grace.example" rel="nofollow ugc noopener">Grace &lt;script&gt;</a>',
+    )
+    expect(html).toContain(
+      '<p>First line<br>second line</p><p>New paragraph &lt;b&gt;not bold&lt;/b&gt;</p>',
+    )
+    expect(html).toContain('href="?replyto=01J0000000000000000000C001#respond"')
+    // Too deep to reply to.
+    expect(html).not.toContain('replyto=01J0000000000000000000C002')
+    expect(html).toContain('<a href="/2025/03/post-1?cpage=2#comments" rel="next">')
+  })
+
+  test('the form posts to the API, with the post, an empty reply target and the bot trap', async () => {
+    const html = await (await get('/2025/03/post-1')).text()
+    expect(html).toMatch(
+      /<form method="post" action="\/api\/comments\/form" class="comment-form" data-comment-form data-require-sign-in="false">/,
+    )
+    expect(html).toContain('<input type="hidden" name="postId" value="01J00000000000000000000001">')
+    expect(html).toContain('<input type="hidden" name="parentId" value>')
+    expect(html).toMatch(
+      /<input id="comment-name" name="authorName" autocomplete="name" maxlength="100" required>/,
+    )
+    expect(html).toContain('<div class="trap" aria-hidden="true">')
+    // The form's script is bundled and served.
+    const script = /<script type="module" src="([^"]+)"/.exec(html)?.[1]
+    expect(script).toBeDefined()
+    expect((await get(script as string)).status).toBe(200)
+  })
+
+  test('replying names who, and the form carries the reply target', async () => {
+    const html = await (await get('/2025/03/post-1?replyto=01J0000000000000000000C003')).text()
+    expect(html).toContain('Reply to Reader 3')
+    expect(html).toContain(
+      '<input type="hidden" name="parentId" value="01J0000000000000000000C003">',
+    )
+    expect(html).toContain('<a class="respond-cancel" href="/2025/03/post-1#respond">')
+    // Not a comment id, or one that can't be replied to: an ordinary comment form.
+    for (const asked of ['nonsense', '01J0000000000000000000C002']) {
+      const plain = await (await get(`/2025/03/post-1?replyto=${asked}`)).text()
+      expect(plain).toContain('<input type="hidden" name="parentId" value>')
+    }
+  })
+
+  test('what happened after posting is shown above the form', async () => {
+    expect(await (await get('/2025/03/post-1?comment=pending')).text()).toContain(
+      'Your comment will appear once it has been approved.',
+    )
+    expect(await (await get('/2025/03/post-1?comment_error=rate_limited')).text()).toContain(
+      'You’re commenting very quickly.',
+    )
+    expect(await (await get('/2025/03/post-1?comment_error=%3Cscript%3E')).text()).toContain(
+      'Your comment couldn’t be posted. Please try again.',
+    )
+    // Unknown notices are ignored rather than echoed.
+    expect(await (await get('/2025/03/post-1?comment=%3Cb%3E')).text()).not.toContain(
+      'role="status"',
+    )
+  })
+
+  test('the page of comments asked for is passed to the API', async () => {
+    await get('/2025/03/post-1?cpage=2')
+    expect(askedQueries.at(-1)).toContain('commentPage=2')
+    await get('/2025/03/post-1?cpage=zero')
+    expect(askedQueries.at(-1)).not.toContain('commentPage')
+  })
+
+  test('closed posts keep their comments without a form; with none, there is no section', async () => {
+    const closed = await (await get('/2025/03/closed')).text()
+    expect(closed).toContain('Comment 3')
+    expect(closed).toContain('<p class="comments-closed">Comments are closed.</p>')
+    expect(closed).not.toContain('<form')
+    expect(closed).not.toContain('replyto=')
+    const quiet = await (await get('/2025/03/quiet')).text()
+    expect(quiet).not.toContain('id="comments"')
+    // Pages have no comments at all.
+    expect(await (await get('/about')).text()).not.toContain('id="comments"')
+  })
+
+  test('where signing in is needed, the form says so and links back to the post', async () => {
+    const html = await (await get('/2025/03/members')).text()
+    expect(html).toContain('href="/admin/sign-in?return=%2F2025%2F03%2Fmembers%23respond"')
+    expect(html).toContain('data-require-sign-in="true"')
+    // Signed-in readers have no name to give, so the fields aren't required.
+    expect(html).toMatch(
+      /<input id="comment-name" name="authorName" autocomplete="name" maxlength="100">/,
+    )
+  })
+})
+
+describe.each(OWN_PARTS)('the site’s own header and footer in the $slug theme', (theme) => {
+  test('take the place of the theme’s, as the server drew them', async () => {
+    const html = await (await get(`/t/${theme.slug}/built`)).text()
+    expect(html).toContain(
+      `<header class="of-site-part of-site-part--header">${BUILT_HEADER}</header>`,
+    )
+    expect(html).toContain(
+      `<footer class="of-site-part of-site-part--footer">${BUILT_FOOTER}</footer>`,
+    )
+    expect(html).not.toContain(theme.header)
+    expect(html).not.toContain(theme.footer)
+    // Still one main landmark, and the skip link still leads to it.
+    expect(html).toContain('href="#content"')
+    expect(html.match(/<main /g)).toHaveLength(1)
+  })
+
+  test('a site with only a footer of its own keeps the theme’s header', async () => {
+    const html = await (await get(`/t/${theme.slug}/half`)).text()
+    expect(html).toContain(theme.header)
+    expect(html).not.toContain(theme.footer)
+    expect(html).toContain('of-site-part--footer')
+  })
+
+  test('a preview says so, and only a preview does', async () => {
+    const previewed = await (await get(`/t/${theme.slug}/previewed`)).text()
+    expect(previewed).toContain('<p class="of-preview-bar" role="note">')
+    expect(previewed).toContain('It isn’t public yet.')
+    const live = await (await get(`/t/${theme.slug}/built`)).text()
+    expect(live).not.toContain('of-preview-bar')
+  })
+})
+
+describe.each(OWN_PARTS)('the site’s own CSS in the $slug theme', (theme) => {
+  test('comes after every stylesheet, first in the body, exactly as sent', async () => {
+    const html = await (await get(`/t/${theme.slug}/styled`)).text()
+    const style = `<style data-of-custom-css>${CUSTOM_CSS}</style>`
+    expect(html).toContain(style)
+    const at = html.indexOf(style)
+    // Astro writes the theme's stylesheets at the end of the head; this wins over them.
+    expect(html.lastIndexOf('rel="stylesheet"')).toBeLessThan(at)
+    expect(html.indexOf('<body')).toBeLessThan(at)
+    expect(html.indexOf('</style>', at)).toBe(at + style.length - '</style>'.length)
+  })
+
+  test('a site without any leaves nothing', async () => {
+    const html = await (await get(`/t/${theme.slug}/built`)).text()
+    expect(html).not.toContain('data-of-custom-css')
+  })
+})
+
+describe.each(OWN_PARTS)('the $slug theme’s pages', (theme) => {
+  test('load the layout blocks’ script once, which makes tabs, sliders and lightboxes work', async () => {
+    const html = await (await get(`/t/${theme.slug}/built`)).text()
+    const scripts = [
+      ...html.matchAll(/<script type="module"(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g),
+    ]
+    expect(scripts).toHaveLength(1)
+    const [, src, inline] = scripts[0] as RegExpMatchArray
+    const code = src ? await (await get(src)).text() : (inline ?? '')
+    for (const part of ['of-tabs__list', 'of-slider__controls', 'of-lightbox']) {
+      expect(code).toContain(part)
+    }
+  })
+})
+
+describe.each(OWN_PARTS)('the blog’s own templates in the $slug theme', (theme) => {
+  test('a list the site built fills the page, in place of the theme’s', async () => {
+    const html = await (await get(`/t/${theme.slug}/built-list`)).text()
+    expect(html).toContain(BUILT_LIST)
+    // The theme's own list of the same posts isn't there too.
+    expect(html).not.toContain('href="/2025/03/post-1"')
+    expect(html.match(/<main /g)).toHaveLength(1)
+  })
+
+  test('a post drawn in the site’s template keeps its comments, and has one title', async () => {
+    const html = await (await get(`/t/${theme.slug}/templated`)).text()
+    expect(html).toContain(TEMPLATED_POST)
+    expect(html.match(/<h1/g)).toHaveLength(1)
+    expect(html).toContain('Grace &lt;script&gt;')
+  })
+
+  test('a search says what was searched for, lists what matched, and can be searched again', async () => {
+    const html = await (await get(`/t/${theme.slug}/search`)).text()
+    expect(html).toContain('Search results for “garden”')
+    expect(html).toContain('href="/2025/03/post-1"')
+    expect(html).toMatch(/<form class="of-search" role="search" action="\/search" method="get">/)
+    expect(html).toContain('value="garden"')
+    const empty = await (await get(`/t/${theme.slug}/search-empty`)).text()
+    expect(empty).toContain('Nothing matched. Try other words.')
+  })
+})
+
+describe('searching', () => {
+  test('a search box’s words lead to the search’s own address', async () => {
+    const response = await get('/search?q=%20garden%20tools%20')
+    expect(response.status).toBe(302)
+    expect(response.headers.get('location')).toBe('/search/garden%20tools')
+    const nothing = await get('/search?q=')
+    expect(nothing.headers.get('location')).toBe('/search')
+  })
+})
+
+describe('private previews', () => {
+  test('a preview link’s token goes to the API, and the page is kept out of caches and search', async () => {
+    const response = await get('/?preview=abc_DEF-123')
+    expect(askedQueries.at(-1)).toContain('preview=abc_DEF-123')
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow')
+    // The address carries the token, so it mustn't travel to other sites in the Referer header.
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer')
+  })
+
+  test('a look tried on under Appearance goes to the API the same way', async () => {
+    const response = await get('/category/travel?style-preview=payload.signature')
+    expect(askedQueries.at(-1)).toContain('stylePreview=payload.signature')
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+  })
+
+  test('an ordinary page passes neither on, and may be cached as before', async () => {
+    const response = await get('/category/travel')
+    expect(askedQueries.at(-1)).not.toContain('preview')
+    expect(response.headers.get('cache-control')).toBeNull()
+    expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')
+  })
+
+  test('a value far too long to be a token is not passed on', async () => {
+    await get(`/?preview=${'a'.repeat(300)}`)
+    expect(askedQueries.at(-1)).not.toContain('preview')
+  })
+})
+
+describe('the head', () => {
+  test('every tag the server sends is written, escaped, with JSON-LD that can’t break out', async () => {
+    const html = await (await get('/2025/03/post-1')).text()
+    const head = html.slice(0, html.indexOf('</head>'))
+    expect(head.match(/<title>/g)?.length).toBe(1)
+    expect(head).toContain('<title>Hello &lt;world&gt; – Field Notes</title>')
+    expect(head).toContain('<meta name="description" content="A &quot;quoted&quot; summary">')
+    expect(head).toContain('<link rel="canonical" href="https://notes.example/2025/03/post-1">')
+    // Inside a quoted attribute only quotes and ampersands need escaping.
+    expect(head).toContain('<meta property="og:title" content="Hello <world>">')
+    expect(head).toContain(
+      '<link rel="alternate" href="https://notes.example/feed" type="application/rss+xml">',
+    )
+    const jsonLd = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(head)?.[1] ?? ''
+    expect(jsonLd).not.toContain('</script>')
+    expect(JSON.parse(jsonLd)).toEqual({
+      '@type': 'BlogPosting',
+      headline: '</script><script>alert(1)</script>',
+    })
+  })
+})
+
+describe('the theme list', () => {
+  test('the admin can ask which themes are installed', async () => {
+    const response = await get('/funa-cms-themes.json')
+    expect(response.status).toBe(200)
+    const { themes } = (await response.json()) as {
+      themes: {
+        slug: string
+        name: string
+        menus: Record<string, string>
+        style: {
+          palettes: { id: string; colors: Record<string, string>; dark: unknown }[]
+          fonts: { id: string; heading: string }[]
+        } | null
+      }[]
+    }
+    expect(themes.map((theme) => [theme.slug, theme.name])).toEqual([
+      ['default', 'Default'],
+      ['harbor', 'Harbor'],
+      ['folio', 'Folio'],
+      ['gazette', 'Gazette'],
+    ])
+    expect(themes[0]?.menus).toEqual({ primary: 'Main menu', footer: 'Footer' })
+    // Every theme offers palettes and fonts, with what the admin needs to show them.
+    for (const theme of themes) {
+      expect(theme.style?.palettes.length).toBeGreaterThanOrEqual(3)
+      expect(theme.style?.fonts.length).toBeGreaterThanOrEqual(3)
+      expect(theme.style?.palettes[0]?.colors['accent']).toMatch(/^#[0-9a-f]{6}$/)
+    }
+    expect(
+      themes.find((theme) => theme.slug === 'harbor')?.style?.palettes.map((p) => p.id),
+    ).toEqual(['harbor', 'sunrise', 'meadow', 'graphite'])
+  })
+})

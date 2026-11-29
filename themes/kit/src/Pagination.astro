@@ -1,0 +1,46 @@
+---
+import { pagination, type ThemeListing } from '@funa-cms/core-sdk'
+
+interface Props {
+  listing: ThemeListing
+}
+
+const { listing } = Astro.props
+const { previous, next, items } = pagination(listing)
+---
+
+{
+  listing.totalPages > 1 && (
+    <nav class="pagination" aria-label="Pages">
+      {previous ? (
+        <a class="pagination-step" href={previous} rel="prev">
+          Newer
+        </a>
+      ) : (
+        <span class="pagination-step" aria-hidden="true" />
+      )}
+      <ol>
+        {items.map((item) =>
+          item.kind === 'gap' ? (
+            <li class="pagination-gap" aria-hidden="true">
+              …
+            </li>
+          ) : (
+            <li>
+              <a href={item.path} aria-current={item.current ? 'page' : undefined} aria-label={`Page ${item.page}`}>
+                {item.page}
+              </a>
+            </li>
+          ),
+        )}
+      </ol>
+      {next ? (
+        <a class="pagination-step" href={next} rel="next">
+          Older
+        </a>
+      ) : (
+        <span class="pagination-step" aria-hidden="true" />
+      )}
+    </nav>
+  )
+}

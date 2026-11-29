@@ -1,0 +1,58 @@
+name: Something isn't working
+description: Report a bug in the server, the admin, the website, a theme or an importer.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. **Security problems don't go here:** report them privately, as
+        SECURITY.md describes.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: |
+        1. Open the page builder on a new page
+        2. Add a slider
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where it runs
+      options:
+        - Bun, on my own server or computer
+        - Docker
+        - Cloudflare Workers
+    validations:
+      required: true
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database
+      options:
+        - SQLite (the default)
+        - PostgreSQL
+        - Hosted libSQL (Turso)
+        - Cloudflare D1
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: main at 65bd9a1
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error messages or logs
+      description: From the browser's console or the server's output. Remove anything private first.
+      render: text

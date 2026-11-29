@@ -1,0 +1,234 @@
+import { alignments, colorTokens, HEX_COLOR } from './layout'
+
+/**
+ * How one element looks, past what its kind of block offers: its spacing, colours, type, border,
+ * corners, shadow and width, each for desktops and, where it differs, for tablets and phones, and
+ * whether it shows on each. Stored as `attrs.design` on any block the page builder places.
+ *
+ * Like the layout settings, every style is a name from a short list, or a colour checked as `#rrggbb`,
+ * never CSS. Themes decide what each name comes to, through `--of-*` tokens, so a page restyled by a
+ * new theme stays in proportion. Anything not on a list is dropped, here and again by the renderer.
+ */
+
+/** The devices a page is designed for, widest first. Smaller ones inherit from wider ones. */
+export const devices = ['desktop', 'tablet', 'phone'] as const
+export type Device = (typeof devices)[number]
+
+export const spaceSteps = [
+  'none',
+  'xsmall',
+  'small',
+  'medium',
+  'large',
+  'xlarge',
+  'xxlarge',
+] as const
+export const fontSizes = [
+  'xsmall',
+  'small',
+  'normal',
+  'large',
+  'xlarge',
+  'xxlarge',
+  'huge',
+] as const
+export const fontWeights = ['light', 'normal', 'medium', 'semibold', 'bold', 'black'] as const
+export const lineHeights = ['tight', 'normal', 'relaxed'] as const
+export const letterSpacings = ['tight', 'normal', 'wide', 'wider'] as const
+export const textCases = ['none', 'uppercase', 'lowercase', 'capitalize'] as const
+/** The theme's two fonts, and a monospaced one. */
+export const fontFamilies = ['body', 'heading', 'mono'] as const
+export const borderWidths = ['none', 'thin', 'medium', 'thick'] as const
+export const borderStyles = ['solid', 'dashed', 'dotted'] as const
+export const radii = ['none', 'small', 'medium', 'large', 'full'] as const
+export const shadows = ['none', 'small', 'medium', 'large'] as const
+/** The most an element may span, for keeping a paragraph to a readable measure. */
+export const maxWidths = ['narrow', 'medium', 'wide', 'none'] as const
+
+/**
+ * How an element comes into view as the reader scrolls to it: fading in, rising a little as it does,
+ * or growing to its size. Never for readers who ask their device for less motion, and never without
+ * the site's script, so nothing stays hidden.
+ */
+export const animations = ['fade', 'rise', 'zoom'] as const
+export type Animation = (typeof animations)[number]
+
+/** A colour: one of the theme's, which follows the theme when it changes, or `#rrggbb`. */
+export const COLOR = 'color'
+
+/** Every style an element may have, with what it may be. */
+export const designProperties = {
+  marginTop: spaceSteps,
+  marginBottom: spaceSteps,
+  paddingTop: spaceSteps,
+  paddingBottom: spaceSteps,
+  paddingStart: spaceSteps,
+  paddingEnd: spaceSteps,
+  textColor: COLOR,
+  background: COLOR,
+  fontFamily: fontFamilies,
+  fontSize: fontSizes,
+  fontWeight: fontWeights,
+  lineHeight: lineHeights,
+  letterSpacing: letterSpacings,
+  textCase: textCases,
+  borderWidth: borderWidths,
+  borderStyle: borderStyles,
+  borderColor: COLOR,
+  radius: radii,
+  shadow: shadows,
+  maxWidth: maxWidths,
+  /** Where an element narrower than its space sits in it. */
+  place: alignments,
+} as const satisfies Record<string, readonly string[] | typeof COLOR>
+
+export type DesignProperty = keyof typeof designProperties
+export const designPropertyNames = Object.keys(designProperties) as DesignProperty[]
+
+export type DesignValues = Partial<Record<DesignProperty, string>>
+
+/** Where a device's styles are kept: desktop's are the base every smaller device starts from. */
+export const designLevels = ['base', 'tablet', 'phone'] as const
+export type DesignLevel = (typeof designLevels)[number]
+export const levelOf = (device: Device): DesignLevel => (device === 'desktop' ? 'base' : device)
+
+export interface Design {
+  base?: DesignValues
+  tablet?: DesignValues
+  phone?: DesignValues
+  /** Devices it isn't shown on. */
+  hidden?: Device[]
+  /** How it comes into view, on every device. */
+  animation?: Animation
+}
+
+/** Whether a value is one a property may take. */
+export function isDesignValue(property: DesignProperty, value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  const allowed = designProperties[property]
+  if (allowed === COLOR) {
+    return (colorTokens as readonly string[]).includes(value) || HEX_COLOR.test(value)
+  }
+  return (allowed as readonly string[]).includes(value)
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+function cleanValues(raw: unknown): DesignValues | undefined {
+  if (!isRecord(raw)) return undefined
+  const values: DesignValues = {}
+  for (const property of designPropertyNames) {
+    const value = raw[property]
+    if (isDesignValue(property, value)) {
+      values[property] = designProperties[property] === COLOR ? value.toLowerCase() : value
+    }
+  }
+  return Object.keys(values).length > 0 ? values : undefined
+}
+
+/**
+ * An element's design with everything not on a list dropped, and only one bad value lost for each bad
+ * value: the rest of what the author chose still stands. Null when nothing is left.
+ */
+export function cleanDesign(raw: unknown): Design | null {
+  if (!isRecord(raw)) return null
+  const design: Design = {}
+  for (const level of designLevels) {
+    const values = cleanValues(raw[level])
+    if (values) design[level] = values
+  }
+  if (Array.isArray(raw['hidden'])) {
+    const hidden = devices.filter((device) => (raw['hidden'] as unknown[]).includes(device))
+    if (hidden.length > 0) design.hidden = hidden
+  }
+  const animation = raw['animation']
+  if (typeof animation === 'string' && (animations as readonly string[]).includes(animation)) {
+    design.animation = animation as Animation
+  }
+  return Object.keys(design).length > 0 ? design : null
+}
+
+/** A node's design, from its `attrs`, cleaned. */
+export const designOf = (attrs: Record<string, unknown> | undefined): Design | null =>
+  cleanDesign(attrs?.['design'])
+
+/**
+ * The styles that apply on a device: desktop's, then the tablet's over them, then the phone's, as a
+ * phone is a narrower tablet.
+ */
+export function resolveDesign(design: Design | null | undefined, device: Device): DesignValues {
+  if (!design) return {}
+  const values: DesignValues = { ...design.base }
+  if (device !== 'desktop') Object.assign(values, design.tablet)
+  if (device === 'phone') Object.assign(values, design.phone)
+  return values
+}
+
+/** What a device would show if it had no styles of its own: what it inherits. */
+export function inheritedDesign(design: Design | null | undefined, device: Device): DesignValues {
+  if (device === 'desktop' || !design) return {}
+  return resolveDesign(design, device === 'phone' ? 'tablet' : 'desktop')
+}
+
+export const isHiddenOn = (design: Design | null | undefined, device: Device): boolean =>
+  design?.hidden?.includes(device) ?? false
+
+const orUndefined = (design: Design): Design | undefined =>
+  Object.keys(design).length > 0 ? design : undefined
+
+/**
+ * A design with some of one device's styles changed. `undefined` takes a style away, so the device
+ * goes back to what it inherits. Values not on a list are refused, leaving that style as it was.
+ * Returns undefined when nothing is left, so the node can lose the setting altogether.
+ */
+export function withDesignValues(
+  design: unknown,
+  device: Device,
+  changes: Partial<Record<DesignProperty, string | undefined>>,
+): Design | undefined {
+  const next: Design = { ...(cleanDesign(design) ?? {}) }
+  const level = levelOf(device)
+  const values: DesignValues = { ...next[level] }
+  for (const [property, value] of Object.entries(changes) as [DesignProperty, unknown][]) {
+    if (!(property in designProperties)) continue
+    if (value === undefined || value === null) delete values[property]
+    else if (isDesignValue(property, value)) {
+      values[property] = designProperties[property] === COLOR ? value.toLowerCase() : value
+    }
+  }
+  if (Object.keys(values).length > 0) next[level] = values
+  else delete next[level]
+  return orUndefined(next)
+}
+
+/** A design with one device's own styles cleared, so it shows what it inherits again. */
+export function withoutDevice(design: unknown, device: Device): Design | undefined {
+  const next: Design = { ...(cleanDesign(design) ?? {}) }
+  delete next[levelOf(device)]
+  return orUndefined(next)
+}
+
+/** A design shown, or not, on a device. */
+export function withHidden(design: unknown, device: Device, hidden: boolean): Design | undefined {
+  const next: Design = { ...(cleanDesign(design) ?? {}) }
+  const set = new Set(next.hidden ?? [])
+  if (hidden) set.add(device)
+  else set.delete(device)
+  const list = devices.filter((each) => set.has(each))
+  if (list.length > 0) next.hidden = list
+  else delete next.hidden
+  return orUndefined(next)
+}
+
+/** A design with an animation, or with none when it's undefined. */
+export function withAnimation(
+  design: unknown,
+  animation: Animation | undefined,
+): Design | undefined {
+  const next: Design = { ...(cleanDesign(design) ?? {}) }
+  if (animation !== undefined && (animations as readonly string[]).includes(animation)) {
+    next.animation = animation
+  } else delete next.animation
+  return orUndefined(next)
+}

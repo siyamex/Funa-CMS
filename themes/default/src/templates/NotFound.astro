@@ -1,0 +1,16 @@
+---
+import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import Layout from '../components/Layout.astro'
+
+type Props = TemplateProps<Extract<RenderableRoute, { kind: 'notFound' }>>
+
+const { page } = Astro.props
+---
+
+<Layout page={page}>
+  <header class="page-header">
+    <h1>Page not found</h1>
+  </header>
+  <p>Nothing is published at this address. It may have moved, or the link may be mistyped.</p>
+  <p><a href="/">Go to the home page</a></p>
+</Layout>

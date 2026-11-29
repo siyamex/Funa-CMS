@@ -1,0 +1,69 @@
+---
+import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
+import Card from '../components/Card.astro'
+import Layout from '../components/Layout.astro'
+
+/** Lists of posts as cards: the home page, a term, an author, or a post type's archive. */
+type Props = TemplateProps<Exclude<RenderableRoute, { kind: 'post' } | { kind: 'notFound' }>>
+
+const { page, route } = Astro.props
+const { site } = page
+const { listing } = route
+
+const heading =
+  route.kind === 'search'
+    ? route.query
+      ? `Search results for “${route.query}”`
+      : 'Search'
+    : route.kind === 'term'
+      ? route.term.name
+      : route.kind === 'author'
+        ? route.author.name
+        : route.kind === 'archive'
+          ? route.postType.plural
+          : 'Latest news'
+const kicker =
+  route.kind === 'term'
+    ? route.taxonomy.name
+    : route.kind === 'author'
+      ? 'Posts by'
+      : route.kind === 'home'
+        ? site.title
+        : null
+const description =
+  route.kind === 'term' ? route.term.description : route.kind === 'home' ? site.tagline : null
+const later = listing.page > 1 ? `Page ${listing.page}` : null
+const empty =
+  route.kind === 'search'
+    ? route.query
+      ? 'Nothing matched. Try other words.'
+      : 'What are you looking for?'
+    : 'Nothing has been published here yet.'
+---
+
+<Layout page={page}>
+  <header class="hb-hero">
+    <div class="hb-container">
+      {kicker && <p class="hb-kicker">{kicker}</p>}
+      <h1>{heading}{later && <span class="hb-page-number">{later}</span>}</h1>
+      {description && <p class="hb-lede">{description}</p>}
+    </div>
+  </header>
+  <div class="hb-container hb-section">
+    {route.kind === 'search' && <SearchForm query={route.query} />}
+    {
+      listing.items.length === 0 ? (
+        <p class="hb-empty">{empty}</p>
+      ) : (
+        <div class="hb-cards">
+          {listing.items.map((item, index) => (
+            <Card item={item} site={site} eager={index === 0 && listing.page === 1} />
+          ))}
+        </div>
+      )
+    }
+    <Pagination listing={listing} />
+  </div>
+</Layout>

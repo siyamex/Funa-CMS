@@ -1,0 +1,83 @@
+---
+import {
+  formatDate,
+  pageLanguage,
+  type RenderableRoute,
+  type TemplateProps,
+} from '@funa-cms/core-sdk'
+import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
+import Picture from '@funa-cms/theme-kit/Picture.astro'
+import Layout from '../components/Layout.astro'
+
+/** A story: its section, headline, standfirst and byline, a large picture, then the text. */
+type Props = TemplateProps<Extract<RenderableRoute, { kind: 'post' }>>
+
+const { page, route } = Astro.props
+const { site } = page
+const { post } = route
+const isPage = post.type === 'page'
+const own = pageLanguage(page)
+const lang = own.lang !== site.locale ? own.lang : undefined
+const dir = own.dir !== site.direction ? own.dir : undefined
+const title = post.title || 'Untitled'
+const section = isPage ? undefined : post.terms[0]
+---
+
+<Layout page={page} wide={post.designed}>
+  {
+    post.designed ? (
+      <article class="gz-designed" lang={lang} dir={dir}>
+        {!post.templated && <h1 class="visually-hidden">{title}</h1>}
+        <div class="gz-designed-content" set:html={post.contentHtml} />
+      </article>
+    ) : (
+      <article class={`gz-article gz-article-${post.type}`} lang={lang} dir={dir}>
+        <header class="gz-article-header">
+          {section && (
+            <p class="gz-kicker">
+              <a href={section.path}>{section.name}</a>
+            </p>
+          )}
+          <h1>{title}</h1>
+          {post.excerpt && <p class="gz-article-standfirst">{post.excerpt}</p>}
+          {!isPage && (
+            <p class="gz-byline">
+              {post.author && (
+                <span>
+                  By <a href={post.author.path}>{post.author.name}</a>
+                </span>
+              )}
+              {post.publishedAt && (
+                <time datetime={post.publishedAt}>{formatDate(post.publishedAt, site.locale, site.timezone)}</time>
+              )}
+            </p>
+          )}
+        </header>
+        {post.featuredImage && (
+          <figure class="gz-article-figure">
+            <Picture image={post.featuredImage} sizes="(min-width: 60rem) 56rem, 100vw" eager />
+            {post.featuredImage.alt && <figcaption>{post.featuredImage.alt}</figcaption>}
+          </figure>
+        )}
+        <div class={isPage ? 'gz-body' : 'gz-body gz-body-story'} set:html={post.contentHtml} />
+        {!isPage && post.terms.length > 1 && (
+          <p class="gz-topics">
+            <span>Topics:</span>
+            {post.terms.slice(1).map((term) => (
+              <a href={term.path} rel="tag">
+                {term.name}
+              </a>
+            ))}
+          </p>
+        )}
+      </article>
+    )
+  }
+  {
+    route.comments && (
+      <div class={post.designed ? 'gz-wrap gz-comments' : 'gz-comments'}>
+        <Comments discussion={route.comments} post={post} site={site} />
+      </div>
+    )
+  }
+</Layout>

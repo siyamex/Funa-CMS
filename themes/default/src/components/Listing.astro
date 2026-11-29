@@ -1,0 +1,26 @@
+---
+import type { ThemeListing, ThemeSite } from '@funa-cms/core-sdk'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import PostSummary from './PostSummary.astro'
+
+interface Props {
+  listing: ThemeListing
+  site: ThemeSite
+  empty: string
+}
+
+const { listing, site, empty } = Astro.props
+---
+
+{
+  listing.items.length === 0 ? (
+    <p class="empty">{empty}</p>
+  ) : (
+    <div class="summaries">
+      {listing.items.map((item, index) => (
+        <PostSummary item={item} site={site} eager={index === 0 && listing.page === 1} />
+      ))}
+    </div>
+  )
+}
+<Pagination listing={listing} />

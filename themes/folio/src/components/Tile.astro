@@ -1,0 +1,43 @@
+---
+import { formatDate, type ThemeListItem, type ThemeSite } from '@funa-cms/core-sdk'
+import Picture from '@funa-cms/theme-kit/Picture.astro'
+
+interface Props {
+  item: ThemeListItem
+  site: ThemeSite
+  eager?: boolean
+}
+
+/** One piece of work: its image, with its title beneath. Without an image, its title fills the tile. */
+const { item, site, eager = false } = Astro.props
+const title = item.title || 'Untitled'
+---
+
+<article class={item.featuredImage ? 'fo-tile' : 'fo-tile fo-tile-text'}>
+  <a class="fo-tile-link" href={item.path ?? undefined}>
+    {
+      item.featuredImage ? (
+        <Picture
+          class="fo-tile-image"
+          image={item.featuredImage}
+          sizes="(min-width: 70rem) 30vw, (min-width: 40rem) 45vw, 100vw"
+          eager={eager}
+        />
+      ) : (
+        <span class="fo-tile-placeholder" aria-hidden="true">
+          {title}
+        </span>
+      )
+    }
+    <span class="fo-tile-caption">
+      <span class="fo-tile-title">{title}</span>
+      {
+        item.publishedAt && (
+          <time datetime={item.publishedAt}>
+            {formatDate(item.publishedAt, site.locale, site.timezone)}
+          </time>
+        )
+      }
+    </span>
+  </a>
+</article>

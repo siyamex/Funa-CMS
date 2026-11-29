@@ -1,0 +1,86 @@
+---
+import type { ThemeComment, ThemeDiscussion, ThemePost, ThemeSite } from '@funa-cms/core-sdk'
+import CommentForm from './CommentForm.astro'
+import CommentList from './CommentList.astro'
+
+interface Props {
+  discussion: ThemeDiscussion
+  post: ThemePost
+  site: ThemeSite
+}
+
+const { discussion, post, site } = Astro.props
+const path = post.path ?? Astro.url.pathname
+const pageQuery = discussion.page > 1 ? `cpage=${discussion.page}&` : ''
+const pageLink = (page: number) =>
+  page > 1 ? `${path}?cpage=${page}#comments` : `${path}#comments`
+
+/** The comment a reader asked to reply to, by `?replyto=`. The server checks it again on posting. */
+const find = (comments: ThemeComment[], id: string): ThemeComment | null => {
+  for (const comment of comments) {
+    if (comment.id === id) return comment
+    const inside = find(comment.replies, id)
+    if (inside) return inside
+  }
+  return null
+}
+const asked = Astro.url.searchParams.get('replyto') ?? ''
+const target = /^[0-9A-HJKMNP-TV-Z]{26}$/.test(asked) ? find(discussion.threads, asked) : null
+const replyTo =
+  /^[0-9A-HJKMNP-TV-Z]{26}$/.test(asked) && (target === null || target.canReply)
+    ? { id: asked, name: target?.authorName ?? null }
+    : null
+
+const heading =
+  discussion.total === 0
+    ? 'Comments'
+    : discussion.total === 1
+      ? '1 comment'
+      : `${discussion.total} comments`
+---
+
+{
+  (discussion.open || discussion.total > 0) && (
+    <section id="comments" class="comments" aria-labelledby="comments-title">
+      <h2 id="comments-title">{heading}</h2>
+      {discussion.threads.length > 0 && (
+        <CommentList comments={discussion.threads} site={site} replyable={discussion.open} pageQuery={pageQuery} />
+      )}
+      {discussion.truncated && (
+        <p class="comments-note">This page has more replies than can be shown here.</p>
+      )}
+      {discussion.totalPages > 1 && (
+        <nav class="comments-pages" aria-label="Comment pages">
+          {discussion.page > 1 ? (
+            <a href={pageLink(discussion.page - 1)} rel="prev">
+              Earlier comments
+            </a>
+          ) : (
+            <span />
+          )}
+          <span class="comments-page-number">
+            Page {discussion.page} of {discussion.totalPages}
+          </span>
+          {discussion.page < discussion.totalPages ? (
+            <a href={pageLink(discussion.page + 1)} rel="next">
+              Later comments
+            </a>
+          ) : (
+            <span />
+          )}
+        </nav>
+      )}
+      {discussion.open ? (
+        <CommentForm
+          postId={post.id}
+          path={path}
+          pageQuery={pageQuery}
+          replyTo={replyTo}
+          requireSignIn={discussion.requireSignIn}
+        />
+      ) : (
+        <p class="comments-closed">Comments are closed.</p>
+      )}
+    </section>
+  )
+}

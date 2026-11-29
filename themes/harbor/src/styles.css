@@ -1,0 +1,447 @@
+/*
+ * Harbor: a business theme. Colours and fonts come from the site's chosen palette and pairing, as
+ * --theme-* and --of-color-* variables on :root. Logical properties throughout, for right-to-left.
+ */
+:root {
+  color-scheme: light dark;
+  --hb-text: var(--theme-text, #14213d);
+  --hb-muted: var(--theme-muted, #55607a);
+  --hb-border: var(--theme-border, #d6dee8);
+  --hb-background: var(--of-color-background, #ffffff);
+  --hb-surface: var(--of-color-surface, #eef3f8);
+  --hb-accent: var(--of-color-accent, #0a7d8c);
+  --hb-heading: var(--theme-font-heading, system-ui, sans-serif);
+  --hb-body: var(--theme-font-body, system-ui, sans-serif);
+  --hb-container: 72rem;
+  --hb-narrow: 46rem;
+  --hb-gutter: clamp(1rem, 4vw, 2.5rem);
+  --of-radius: 0.75rem;
+  --of-button-radius: 999px;
+  --of-content-width: 72rem;
+  --of-wide-width: 88rem;
+  --of-gutter: var(--hb-gutter);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--hb-background);
+  color: var(--hb-text);
+  font-family: var(--hb-body);
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--hb-heading);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: var(--hb-accent);
+  text-underline-offset: 0.18em;
+}
+
+img,
+video,
+iframe {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+picture {
+  display: block;
+}
+
+.hb-container {
+  inline-size: 100%;
+  max-inline-size: calc(var(--hb-container) + 2 * var(--hb-gutter));
+  margin-inline: auto;
+  padding-inline: var(--hb-gutter);
+}
+
+.hb-narrow {
+  max-inline-size: calc(var(--hb-narrow) + 2 * var(--hb-gutter));
+}
+
+.hb-section {
+  padding-block: clamp(2rem, 6vw, 4rem);
+}
+
+main:focus {
+  outline: none;
+}
+
+.hb-canvas {
+  padding-block-end: 0;
+}
+
+/* Header */
+
+.hb-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  border-block-end: 1px solid var(--hb-border);
+  background: color-mix(in srgb, var(--hb-background) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+}
+
+.hb-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  min-block-size: 4.25rem;
+  padding-block: 0.5rem;
+}
+
+.hb-brand {
+  color: inherit;
+  font-family: var(--hb-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.hb-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hb-nav li {
+  position: relative;
+}
+
+.hb-nav a {
+  display: inline-block;
+  padding-block: 0.35rem;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.hb-nav a:hover,
+.hb-nav a[aria-current="page"] {
+  color: var(--hb-accent);
+}
+
+/* Dropdowns open on hover and on keyboard focus. */
+.hb-nav .submenu {
+  position: absolute;
+  inset-inline-start: -0.75rem;
+  inset-block-start: 100%;
+  display: none;
+  flex-direction: column;
+  gap: 0;
+  min-inline-size: 12rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--hb-border);
+  border-radius: 0.75rem;
+  background: var(--hb-background);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 12%);
+}
+
+.hb-nav li:hover > .submenu,
+.hb-nav li:focus-within > .submenu {
+  display: flex;
+}
+
+/* The page's heading band */
+
+.hb-hero {
+  padding-block: clamp(3rem, 9vw, 6rem) clamp(2.5rem, 7vw, 4.5rem);
+  background: var(--hb-surface);
+}
+
+.hb-hero-center {
+  text-align: center;
+}
+
+.hb-hero h1 {
+  margin-block: 0;
+  font-size: clamp(2.25rem, 5.5vw, 3.75rem);
+  font-weight: 800;
+}
+
+.hb-kicker {
+  margin-block: 0 0.75rem;
+  color: var(--hb-accent);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hb-kicker a {
+  text-decoration: none;
+}
+
+.hb-lede {
+  max-inline-size: 40rem;
+  margin-block: 1rem 0;
+  color: var(--hb-muted);
+  font-size: 1.25rem;
+}
+
+.hb-hero-center .hb-lede {
+  margin-inline: auto;
+}
+
+.hb-page-number {
+  display: block;
+  margin-block-start: 0.5rem;
+  color: var(--hb-muted);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.hb-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  margin-block: 1rem 0;
+  color: var(--hb-muted);
+}
+
+.hb-meta a {
+  color: inherit;
+}
+
+/* Cards */
+
+.hb-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+}
+
+.hb-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--hb-border);
+  border-radius: 1rem;
+  background: var(--hb-background);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+.hb-card:hover,
+.hb-card:focus-within {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 10%);
+}
+
+.hb-card-image img {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.hb-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem 1.25rem 1.5rem;
+}
+
+.hb-card-date,
+.hb-card-author {
+  color: var(--hb-muted);
+  font-size: 0.875rem;
+}
+
+.hb-card-author {
+  margin: auto 0 0;
+}
+
+.hb-card-title {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.hb-card-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The whole card answers the title's link. */
+.hb-card-title a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.hb-card-title a:focus-visible {
+  outline: none;
+}
+
+.hb-card:has(.hb-card-title a:focus-visible) {
+  outline: 3px solid var(--hb-accent);
+  outline-offset: 3px;
+}
+
+.hb-card-excerpt {
+  margin: 0;
+  color: var(--hb-muted);
+}
+
+.hb-empty {
+  color: var(--hb-muted);
+}
+
+/* One entry */
+
+.hb-entry-image img {
+  display: block;
+  inline-size: 100%;
+  margin-block-end: 2rem;
+  border-radius: 1rem;
+}
+
+.hb-content > * {
+  margin-block: 0 1.25em;
+}
+
+.hb-content h2 {
+  margin-block-start: 2em;
+  font-size: 1.75rem;
+}
+
+.hb-content h3 {
+  margin-block-start: 1.75em;
+  font-size: 1.375rem;
+}
+
+.hb-content blockquote {
+  margin-inline: 0;
+  padding: 0.5rem 1.25rem;
+  border-inline-start: 4px solid var(--hb-accent);
+  background: var(--hb-surface);
+  border-radius: 0.5rem;
+}
+
+.hb-content pre {
+  overflow-x: auto;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--hb-surface);
+}
+
+.hb-content table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.hb-content th,
+.hb-content td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--hb-border);
+  text-align: start;
+}
+
+.hb-content img {
+  border-radius: 0.75rem;
+}
+
+.hb-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hb-tags a {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--hb-surface);
+  color: inherit;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.hb-designed-content :is(h1, h2, h3) {
+  margin-block: 0 0.5em;
+}
+
+.hb-designed-content .of-flow {
+  padding-block: 2rem;
+}
+
+/* Footer */
+
+.hb-footer {
+  padding-block: clamp(2.5rem, 7vw, 4rem) 1.5rem;
+  background: var(--of-color-contrast, #14213d);
+  color: var(--of-color-on-contrast, #f4f7fb);
+}
+
+.hb-footer a {
+  color: inherit;
+}
+
+.hb-footer-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.hb-footer-title {
+  margin: 0;
+  font-family: var(--hb-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.hb-footer-tagline {
+  max-inline-size: 26rem;
+  margin-block: 0.5rem 0;
+  opacity: 0.8;
+}
+
+.hb-footer-menu ul {
+  display: grid;
+  gap: 0.5rem 2rem;
+  grid-template-columns: repeat(2, auto);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The footer lists only the top level. */
+.hb-footer-menu li > ul {
+  display: none;
+}
+
+.hb-copyright {
+  margin-block: 2rem 0;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
+  font-size: 0.875rem;
+  opacity: 0.75;
+}

@@ -1,0 +1,12 @@
+// The website as a Cloudflare Worker. Build it with `bun run build:worker`, deploy with
+// `bun run deploy:worker`. The API Worker (apps/server) passes readers' requests here through its SITE
+// binding, and this Worker asks the API for each page through the API binding below.
+{
+  "name": "funa-cms-site",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  // The API Worker's name, from apps/server/wrangler.toml.
+  "services": [{ "binding": "API", "service": "funa-cms" }],
+  "observability": { "enabled": true }
+}

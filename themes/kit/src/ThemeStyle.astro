@@ -1,0 +1,18 @@
+---
+import { type ThemePage, type ThemeStyle, themeStyleCss } from '@funa-cms/core-sdk'
+
+interface Props {
+  /** The theme's palettes and fonts, as given to `defineTheme`. */
+  style: ThemeStyle | undefined
+  page: ThemePage
+}
+
+/**
+ * The site's chosen palette and fonts, as CSS variables on `:root`. Put it in the head, after the
+ * theme's stylesheet. Every value is a colour or font stack `defineTheme` checked, so it's safe inline.
+ */
+const { style, page } = Astro.props
+const css = themeStyleCss({ style }, page.theme.options)
+---
+
+{css && <style is:inline set:html={css} />}

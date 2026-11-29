@@ -1,0 +1,33 @@
+---
+import { jsonLdText, type ThemeMetaTag } from '@funa-cms/core-sdk'
+
+interface Props {
+  tags: ThemeMetaTag[]
+  /** Used when no title is given, so a page always has one. */
+  fallbackTitle: string
+}
+
+const { tags, fallbackTitle } = Astro.props
+// A plugin may add a title after the server's. The last one wins, as a page can have only one.
+const title = tags.findLast((tag) => tag.kind === 'title')?.text ?? fallbackTitle
+---
+
+<title>{title}</title>
+{
+  tags.map((tag) => {
+    switch (tag.kind) {
+      case 'title':
+        return null
+      case 'meta':
+        return tag.attribute === 'name' ? (
+          <meta name={tag.key} content={tag.content} />
+        ) : (
+          <meta property={tag.key} content={tag.content} />
+        )
+      case 'link':
+        return <link rel={tag.rel} href={tag.href} hreflang={tag.hreflang} type={tag.type} />
+      case 'jsonld':
+        return <script is:inline type="application/ld+json" set:html={jsonLdText(tag.data)} />
+    }
+  })
+}

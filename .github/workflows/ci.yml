@@ -1,0 +1,145 @@
+# Every push to main and every pull request: lint, types and migrations; each package's tests against
+# all three databases; the Cloudflare Workers bundles; and the Docker images, built and run for real.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request makes an older run pointless.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ASTRO_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  static:
+    name: Lint, types and migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run db:check
+
+  test:
+    name: Tests (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # The server and the database each run libSQL, D1 and Postgres; Postgres one file at a time.
+        package: [shared, core-sdk, db, wxr-import, server, admin, site]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run --filter "@funa-cms/${{ matrix.package }}" test
+
+  workers:
+    name: Cloudflare Workers bundles
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Build the admin, which the API Worker serves
+        run: bun run --filter @funa-cms/admin build
+      - name: Bundle the API Worker
+        working-directory: apps/server
+        run: bun x wrangler deploy --dry-run --outdir "$RUNNER_TEMP/api-worker"
+      - name: Build and bundle the website Worker
+        working-directory: apps/site
+        run: |
+          bun run build:worker
+          bun x wrangler deploy --dry-run --outdir "$RUNNER_TEMP/site-worker"
+      - name: Apply every migration to a local D1 database
+        working-directory: apps/server
+        env:
+          CI: "true"
+        run: bun x wrangler d1 migrations apply DB --local
+
+  docker:
+    name: Docker images (${{ matrix.database }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgres]
+    env:
+      BASE_URL: http://localhost:3000
+      AUTH_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      POSTGRES_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the images
+        run: docker compose build
+      - name: Start them
+        run: |
+          if [ "${{ matrix.database }}" = postgres ]; then
+            export DATABASE_URL="postgres://funa_cms:${POSTGRES_PASSWORD}@postgres:5432/funa_cms"
+            docker compose --profile postgres up -d
+          else
+            docker compose up -d
+          fi
+      - name: Wait until the server is ready
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/ready; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - name: Set up the site with the printed token, and sign in
+        run: |
+          token=$(docker compose logs server | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
+          test -n "$token"
+          curl -fsS -X POST http://localhost:3000/api/setup \
+            -H 'content-type: application/json' \
+            -d "{\"token\":\"$token\",\"name\":\"CI\",\"email\":\"ci@example.com\",\"password\":\"a long ci password\"}"
+          curl -fsS -c cookies.txt -X POST http://localhost:3000/api/auth/sign-in/email \
+            -H 'content-type: application/json' -H 'origin: http://localhost:3000' \
+            -d '{"email":"ci@example.com","password":"a long ci password"}'
+          curl -fsS -b cookies.txt http://localhost:3000/api/me | grep -q '"role":"super_admin"'
+      - name: The admin, the website through the server, and feeds answer
+        run: |
+          curl -fsS http://localhost:3000/admin/ | grep -q 'id="root"'
+          curl -fsS http://localhost:3000/ | grep -qi '<html'
+          curl -fsS http://localhost:3000/feed | grep -q '<rss'
+      - name: Images are resized by sharp on Linux
+        run: |
+          docker compose exec -T -w /app/apps/server server bun -e "
+            const { default: sharp } = await import('sharp')
+            const out = await sharp({ create: { width: 64, height: 48, channels: 3, background: '#336699' } }).webp().toBuffer()
+            if (out.length === 0) throw new Error('sharp made nothing')
+            console.log('sharp works:', out.length, 'bytes')
+          "
+      - name: The images run as an unprivileged user
+        run: |
+          test "$(docker compose exec -T server id -u)" != "0"
+          test "$(docker compose exec -T site id -u)" != "0"
+      - name: Logs, if anything failed
+        if: failure()
+        run: docker compose logs
+      - name: Stop
+        if: always()
+        run: docker compose --profile postgres down -v

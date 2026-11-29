@@ -1,0 +1,21 @@
+node_modules/
+dist/
+dist-worker/
+.turbo/
+.astro/
+.wrangler/
+.mf/
+
+# Local databases created by the db CLI
+data/
+*.db
+*.db-shm
+*.db-wal
+
+.env
+.env.*
+!.env.example
+
+*.log
+.DS_Store
+Thumbs.db

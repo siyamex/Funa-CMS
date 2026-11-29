@@ -1,0 +1,1754 @@
+/*
+ * Layout blocks, as the renderer writes them: sections, columns, buttons, spacers, galleries and
+ * videos. Every theme loads this, and sets the tokens below to fit its own look. The defaults sit in
+ * `:where()`, which has no weight, so a theme's own `:root` always wins whatever the order.
+ *
+ * Columns and galleries respond to the space they're given rather than to the screen, through
+ * container queries, so a row inside a narrow column stacks too, as does the builder's phone preview.
+ * Logical properties throughout, so right-to-left pages need nothing extra.
+ */
+
+:where(:root) {
+  --of-color-background: #ffffff;
+  --of-color-on-background: #1d1d1f;
+  --of-color-surface: #f2f1ee;
+  --of-color-on-surface: #1d1d1f;
+  --of-color-accent: #1f5fbf;
+  --of-color-on-accent: #ffffff;
+  --of-color-contrast: #1d1d1f;
+  --of-color-on-contrast: #ffffff;
+  --of-radius: 0.5rem;
+  --of-content-width: 64rem;
+  --of-wide-width: 80rem;
+  --of-gutter: clamp(1rem, 4vw, 2rem);
+  --of-font-heading: inherit;
+  --of-font-body: inherit;
+  --of-font-mono: ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
+  --of-button-radius: var(--of-radius);
+
+  /* The scales an element's own styles choose from. A theme may set any of these to suit its look. */
+  --of-space-xsmall: 0.25rem;
+  --of-space-small: 0.5rem;
+  --of-space-medium: 1rem;
+  --of-space-large: 2rem;
+  --of-space-xlarge: clamp(2rem, 5vw, 3.5rem);
+  --of-space-xxlarge: clamp(3rem, 8vw, 6rem);
+  --of-text-xsmall: 0.75rem;
+  --of-text-small: 0.875rem;
+  --of-text-normal: 1rem;
+  --of-text-large: 1.25rem;
+  --of-text-xlarge: 1.5rem;
+  --of-text-xxlarge: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+  --of-text-huge: clamp(2.25rem, 1.4rem + 4vw, 4rem);
+  --of-radius-small: 0.25rem;
+  --of-radius-medium: var(--of-radius);
+  --of-radius-large: 1rem;
+  --of-shadow-small: 0 1px 3px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.08);
+  --of-shadow-medium: 0 4px 12px rgb(0 0 0 / 0.12), 0 2px 4px rgb(0 0 0 / 0.08);
+  --of-shadow-large: 0 16px 40px rgb(0 0 0 / 0.16), 0 4px 10px rgb(0 0 0 / 0.08);
+  --of-measure-narrow: 32rem;
+  --of-measure-medium: 44rem;
+  --of-measure-wide: 60rem;
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Text alignment, for paragraphs, headings, sections and rows of buttons                          */
+/* ------------------------------------------------------------------------------------------------ */
+
+.of-align-center {
+  text-align: center;
+}
+
+.of-align-end {
+  text-align: end;
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Sections: a band across the page, whose background spans it and whose content keeps a width     */
+/* ------------------------------------------------------------------------------------------------ */
+
+.of-section {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-inline: var(--of-gutter);
+}
+
+.of-section__inner {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: var(--of-content-width);
+  margin-inline: auto;
+}
+
+.of-section--wide > .of-section__inner {
+  max-inline-size: var(--of-wide-width);
+}
+
+.of-section--full > .of-section__inner {
+  max-inline-size: none;
+}
+
+.of-section__inner > :first-child {
+  margin-block-start: 0;
+}
+
+.of-section__inner > :last-child {
+  margin-block-end: 0;
+}
+
+.of-pad-none {
+  padding-block: 0;
+}
+
+.of-pad-small {
+  padding-block: clamp(1rem, 3vw, 1.5rem);
+}
+
+.of-pad-medium {
+  padding-block: clamp(2rem, 6vw, 4rem);
+}
+
+.of-pad-large {
+  padding-block: clamp(3rem, 9vw, 6rem);
+}
+
+.of-pad-xlarge {
+  padding-block: clamp(4rem, 12vw, 9rem);
+}
+
+.of-height-half {
+  min-block-size: 50svh;
+}
+
+.of-height-screen {
+  min-block-size: 100svh;
+}
+
+/* Backgrounds: the theme's palette, a colour of the author's own, or an image under a shade. */
+
+.of-bg-background {
+  background: var(--of-color-background);
+  color: var(--of-color-on-background);
+}
+
+.of-bg-surface {
+  background: var(--of-color-surface);
+  color: var(--of-color-on-surface);
+}
+
+.of-bg-accent {
+  background: var(--of-color-accent);
+  color: var(--of-color-on-accent);
+}
+
+.of-bg-contrast {
+  background: var(--of-color-contrast);
+  color: var(--of-color-on-contrast);
+}
+
+.of-bg-custom {
+  background: var(--of-bg);
+}
+
+.of-on-light {
+  color: #ffffff;
+}
+
+.of-on-dark {
+  color: #111111;
+}
+
+:is(.of-bg-accent, .of-bg-contrast, .of-on-light, .of-on-dark) a:not(.of-button) {
+  color: inherit;
+}
+
+.of-section__media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.of-section__media :is(img, picture) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* A shade over the image, so the text on it stays readable. 40% unless the author chose otherwise. */
+.of-section__media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  opacity: var(--of-overlay, 0.4);
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Columns                                                                                          */
+/* ------------------------------------------------------------------------------------------------ */
+
+.of-columns {
+  container: of-columns / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  margin-block: 1.5rem;
+}
+
+.of-gap-small {
+  gap: 0.75rem;
+}
+
+.of-gap-medium {
+  gap: clamp(1rem, 3vw, 2rem);
+}
+
+.of-gap-large {
+  gap: clamp(1.5rem, 5vw, 3.5rem);
+}
+
+.of-valign-center {
+  align-items: center;
+}
+
+.of-valign-end {
+  align-items: flex-end;
+}
+
+/* Equal shares by default; a column with a width of its own takes that share of the row. */
+.of-column {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+/* Its share as the starting size, allowed to shrink, so the gaps between columns still fit. */
+.of-column--sized {
+  flex: 0 1 var(--of-col);
+}
+
+.of-column > :first-child {
+  margin-block-start: 0;
+}
+
+.of-column > :last-child {
+  margin-block-end: 0;
+}
+
+@container of-columns (max-width: 36rem) {
+  .of-stack-phone > .of-column,
+  .of-stack-tablet > .of-column {
+    flex: 1 1 100%;
+  }
+}
+
+@container of-columns (max-width: 52rem) {
+  .of-stack-tablet > .of-column {
+    flex: 1 1 100%;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Buttons                                                                                          */
+/* ------------------------------------------------------------------------------------------------ */
+
+.of-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 1.5rem;
+}
+
+.of-buttons.of-align-center {
+  justify-content: center;
+}
+
+.of-buttons.of-align-end {
+  justify-content: flex-end;
+}
+
+/* A section's alignment carries to its rows of buttons. */
+.of-section.of-align-center .of-buttons {
+  justify-content: center;
+}
+
+.of-section.of-align-end .of-buttons {
+  justify-content: flex-end;
+}
+
+.of-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid transparent;
+  border-radius: var(--of-button-radius);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.of-button--small {
+  padding: 0.4rem 0.9rem;
+  font-size: 0.9rem;
+}
+
+.of-button--medium {
+  padding: 0.7rem 1.4rem;
+}
+
+.of-button--large {
+  padding: 0.95rem 2rem;
+  font-size: 1.125rem;
+}
+
+.of-button--primary {
+  background: var(--of-color-accent);
+  color: var(--of-color-on-accent);
+}
+
+.of-button--primary:hover {
+  background: color-mix(in srgb, var(--of-color-accent) 82%, #000000);
+}
+
+.of-button--secondary {
+  background: var(--of-color-contrast);
+  color: var(--of-color-on-contrast);
+}
+
+.of-button--secondary:hover {
+  background: color-mix(in srgb, var(--of-color-contrast) 82%, #808080);
+}
+
+.of-button--outline {
+  border-color: currentcolor;
+  color: inherit;
+}
+
+.of-button--outline:hover {
+  background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+.of-button--link {
+  padding-inline: 0;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.of-button:focus-visible {
+  outline: 3px solid var(--of-color-accent);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Spacers, galleries and videos                                                                    */
+/* ------------------------------------------------------------------------------------------------ */
+
+.of-spacer--small {
+  block-size: 1rem;
+}
+
+.of-spacer--medium {
+  block-size: 2.5rem;
+}
+
+.of-spacer--large {
+  block-size: 5rem;
+}
+
+.of-spacer--xlarge {
+  block-size: 8rem;
+}
+
+/*
+ * As many columns as asked for, while each is at least 9rem wide, so a gallery of six becomes three,
+ * then two, as its space narrows.
+ */
+.of-gallery {
+  --of-gallery-gap: clamp(0.5rem, 2vw, 1rem);
+  display: grid;
+  grid-template-columns: repeat(
+      auto-fill,
+      minmax(
+        max(
+          9rem,
+          calc(
+            (100% - (var(--of-gallery-columns, 3) - 1) * var(--of-gallery-gap)) /
+            var(--of-gallery-columns, 3)
+          )
+        ),
+        1fr
+      )
+    );
+  gap: var(--of-gallery-gap);
+  margin-block: 1.5rem;
+}
+
+.of-gallery.of-gap-small {
+  --of-gallery-gap: 0.4rem;
+}
+
+.of-gallery.of-gap-large {
+  --of-gallery-gap: clamp(1rem, 3vw, 2rem);
+}
+
+.of-gallery__item {
+  margin: 0;
+}
+
+.of-gallery__item :is(img, picture) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--of-radius);
+}
+
+.of-embed {
+  margin-block: 1.5rem;
+  aspect-ratio: 16 / 9;
+}
+
+.of-embed iframe {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  border-radius: var(--of-radius);
+}
+
+/* Anything between the sections of a designed page, kept to a readable width. */
+.of-flow {
+  max-inline-size: var(--of-content-width);
+  margin-inline: auto;
+  padding-inline: var(--of-gutter);
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Accordions, tabs and sliders                                                                     */
+/* ------------------------------------------------------------------------------------------------ */
+
+.of-accordion {
+  margin-block: 1.5rem;
+  border-block-start: 1px solid var(--theme-border, rgb(127 127 127 / 0.35));
+}
+
+.of-accordion__item {
+  border-block-end: 1px solid var(--theme-border, rgb(127 127 127 / 0.35));
+}
+
+.of-accordion__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.of-accordion__summary::-webkit-details-marker {
+  display: none;
+}
+
+/* A plus that turns into a minus as the item opens. */
+.of-accordion__summary::after {
+  content: "+";
+  flex: none;
+  font-size: 1.4em;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.of-accordion__item[open] > .of-accordion__summary::after {
+  content: "\2212";
+}
+
+.of-accordion__summary:focus-visible {
+  outline: 2px solid var(--of-color-accent, currentColor);
+  outline-offset: 2px;
+}
+
+.of-accordion__body {
+  padding-block-end: 1rem;
+}
+
+.of-accordion__body > :first-child {
+  margin-block-start: 0;
+}
+
+.of-tabs {
+  margin-block: 1.5rem;
+}
+
+/* Until the script makes them tabs, each panel is a heading and its content, one after another. */
+.of-tabs__panel + .of-tabs__panel {
+  margin-block-start: 1.5rem;
+}
+
+.of-tabs--ready .of-tabs__label {
+  display: none;
+}
+
+.of-tabs--ready .of-tabs__panel {
+  margin-block-start: 0;
+  padding-block: 1.25rem;
+}
+
+.of-tabs__panel[hidden] {
+  display: none;
+}
+
+.of-tabs__panel:focus-visible {
+  outline: 2px solid var(--of-color-accent, currentColor);
+  outline-offset: 4px;
+}
+
+.of-tabs__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-block-end: 1px solid var(--theme-border, rgb(127 127 127 / 0.35));
+}
+
+.of-tabs__tab {
+  margin-block-end: -1px;
+  padding: 0.6rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--of-radius, 0.5rem) var(--of-radius, 0.5rem) 0 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.of-tabs__tab[aria-selected="true"] {
+  border-color: var(--theme-border, rgb(127 127 127 / 0.35));
+  border-block-end-color: var(--of-color-background, Canvas);
+  background: var(--of-color-background, Canvas);
+  opacity: 1;
+}
+
+.of-tabs__tab:focus-visible {
+  outline: 2px solid var(--of-color-accent, currentColor);
+  outline-offset: -2px;
+}
+
+.of-slider {
+  position: relative;
+  margin-block: 1.5rem;
+}
+
+.of-slider__track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  border-radius: var(--of-radius, 0.5rem);
+}
+
+.of-slider__track:focus-visible {
+  outline: 2px solid var(--of-color-accent, currentColor);
+  outline-offset: 2px;
+}
+
+.of-slider__slide {
+  flex: 0 0 100%;
+  margin: 0;
+  scroll-snap-align: start;
+}
+
+.of-slider__slide img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.of-slider--wide .of-slider__slide,
+.of-slider--standard .of-slider__slide,
+.of-slider--square .of-slider__slide {
+  aspect-ratio: 16 / 9;
+}
+
+.of-slider--standard .of-slider__slide {
+  aspect-ratio: 4 / 3;
+}
+
+.of-slider--square .of-slider__slide {
+  aspect-ratio: 1;
+}
+
+.of-slider--wide .of-slider__slide img,
+.of-slider--standard .of-slider__slide img,
+.of-slider--square .of-slider__slide img {
+  object-fit: cover;
+}
+
+.of-slider--natural .of-slider__slide img {
+  block-size: auto;
+}
+
+.of-slider--ready .of-slider__track {
+  scrollbar-width: none;
+}
+
+.of-slider__controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-block-start: 0.75rem;
+}
+
+.of-slider__status {
+  margin: 0;
+  min-inline-size: 4.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.of-slider__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid var(--theme-border, rgb(127 127 127 / 0.35));
+  border-radius: 999px;
+  background: var(--of-color-background, Canvas);
+  color: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.of-slider__button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The chevrons point the way they move, which flips on a right-to-left page. */
+[dir="rtl"] .of-slider__button svg,
+[dir="rtl"] .of-lightbox__step svg {
+  transform: scaleX(-1);
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* A gallery's lightbox                                                                             */
+/* ------------------------------------------------------------------------------------------------ */
+
+.of-gallery__open {
+  display: block;
+  cursor: zoom-in;
+}
+
+.of-lightbox {
+  inline-size: 100vw;
+  max-inline-size: 100vw;
+  block-size: 100vh;
+  max-block-size: 100vh;
+  margin: 0;
+  padding: 3.5rem 1rem 1.5rem;
+  border: 0;
+  background: rgb(10 10 10 / 0.92);
+  color: #ffffff;
+}
+
+.of-lightbox::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.of-lightbox__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  block-size: calc(100% - 2rem);
+  margin: 0;
+}
+
+.of-lightbox__image {
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  min-block-size: 0;
+  object-fit: contain;
+}
+
+.of-lightbox__caption,
+.of-lightbox__count {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.of-lightbox__close,
+.of-lightbox__step {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.15);
+  color: #ffffff;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.of-lightbox__close {
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+}
+
+.of-lightbox__step {
+  inset-block-start: 50%;
+  translate: 0 -50%;
+}
+
+.of-lightbox__previous {
+  inset-inline-start: 0.75rem;
+}
+
+.of-lightbox__next {
+  inset-inline-end: 0.75rem;
+}
+
+.of-lightbox__close:focus-visible,
+.of-lightbox__step:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Icons, social links, maps and sound                                                              */
+/* ------------------------------------------------------------------------------------------------ */
+
+.of-icon {
+  margin-block: 0.75rem;
+  line-height: 1;
+}
+
+.of-icon__svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.of-icon--small {
+  font-size: 1.5rem;
+}
+
+.of-icon--medium {
+  font-size: 2.5rem;
+}
+
+.of-icon--large {
+  font-size: 4rem;
+}
+
+.of-icon--xlarge {
+  font-size: 6rem;
+}
+
+.of-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.of-social.of-align-center {
+  justify-content: center;
+}
+
+.of-social.of-align-end {
+  justify-content: flex-end;
+}
+
+.of-social--small {
+  font-size: 1.25rem;
+}
+
+.of-social--medium {
+  font-size: 1.75rem;
+}
+
+.of-social--large {
+  font-size: 2.5rem;
+}
+
+.of-social--xlarge {
+  font-size: 3.25rem;
+}
+
+.of-social__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+
+.of-social__link:hover {
+  color: var(--of-color-accent, inherit);
+}
+
+.of-social--circle .of-social__link {
+  inline-size: 1.9em;
+  block-size: 1.9em;
+  border-radius: 999px;
+  background: var(--of-color-accent, currentColor);
+  color: var(--of-color-on-accent, #ffffff);
+  font-size: 0.6em;
+}
+
+.of-social--circle .of-social__link svg {
+  font-size: 1.6em;
+}
+
+.of-social--circle .of-social__link:hover {
+  color: var(--of-color-on-accent, #ffffff);
+  filter: brightness(1.1);
+}
+
+.of-social__svg {
+  display: block;
+}
+
+.of-map {
+  margin-block: 1.5rem;
+}
+
+.of-map iframe {
+  display: block;
+  inline-size: 100%;
+  border: 0;
+  border-radius: var(--of-radius, 0.5rem);
+}
+
+.of-map--small iframe {
+  block-size: 16rem;
+}
+
+.of-map--medium iframe {
+  block-size: 24rem;
+}
+
+.of-map--large iframe {
+  block-size: 32rem;
+}
+
+.of-map__caption {
+  margin-block-start: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.of-audio {
+  margin-block: 1.5rem;
+}
+
+.of-audio audio {
+  display: block;
+  inline-size: 100%;
+}
+
+.of-audio__title {
+  margin-block-end: 0.5rem;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Forms                                                                                            */
+/* ------------------------------------------------------------------------------------------------ */
+
+.of-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-inline-size: 40rem;
+  margin-block: 1.5rem;
+}
+
+.of-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.of-form__label {
+  padding: 0;
+  font-weight: 600;
+}
+
+.of-form__required {
+  color: var(--of-color-accent, currentColor);
+}
+
+.of-form input:not([type="checkbox"], [type="radio"], [type="file"]),
+.of-form select,
+.of-form textarea {
+  inline-size: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--theme-border, rgb(127 127 127 / 0.5));
+  border-radius: var(--of-radius, 0.5rem);
+  background: var(--of-color-background, Canvas);
+  color: inherit;
+  font: inherit;
+}
+
+.of-form textarea {
+  resize: vertical;
+}
+
+.of-form input:focus-visible,
+.of-form select:focus-visible,
+.of-form textarea:focus-visible {
+  outline: 2px solid var(--of-color-accent, currentColor);
+  outline-offset: 1px;
+}
+
+.of-form [aria-invalid="true"] {
+  border-color: #c62828;
+}
+
+.of-form__choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.of-form__help {
+  margin: 0;
+  color: var(--theme-muted, inherit);
+  font-size: 0.875em;
+}
+
+.of-form__field-error,
+.of-form__summary {
+  margin: 0;
+  color: #c62828;
+  font-weight: 600;
+}
+
+/* For people. A bot that fills it in is recognised. */
+.of-form__trap {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.of-form__sent,
+.of-form__failed {
+  display: none;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--of-radius, 0.5rem);
+}
+
+.of-form__sent {
+  background: color-mix(in srgb, #2e7d32 14%, transparent);
+}
+
+.of-form__failed {
+  background: color-mix(in srgb, #c62828 12%, transparent);
+}
+
+/* After a plain form post, the server sends the reader to one of these; after the script sends it,
+   the form says it's sent in place of its fields. */
+.of-form__sent:target,
+.of-form__failed:target,
+.of-form--sent .of-form__sent {
+  display: block;
+}
+
+.of-form--sent .of-form__field,
+.of-form--sent .of-form__actions,
+.of-form--sent .of-form__summary {
+  display: none;
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* The blog's templates: a post's details, lists of posts, paging and search                        */
+/* ------------------------------------------------------------------------------------------------ */
+
+.of-post-title {
+  margin-block: 0.5rem;
+}
+
+.of-post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-block: 0.5rem 1.25rem;
+  color: var(--theme-muted, inherit);
+  font-size: 0.925em;
+}
+
+.of-post-meta.of-align-center {
+  justify-content: center;
+}
+
+.of-post-meta.of-align-end {
+  justify-content: flex-end;
+}
+
+.of-post-meta a {
+  color: inherit;
+}
+
+.of-post-image {
+  margin: 0 0 1.5rem;
+}
+
+.of-post-image img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--of-radius, 0.5rem);
+}
+
+/* A post's own content, at a width that's comfortable to read. */
+.of-post-content {
+  max-inline-size: var(--of-content-width, 44rem);
+  margin-inline: auto;
+}
+
+.of-post-content img {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+.of-post-terms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block: 0.75rem;
+}
+
+.of-post-terms.of-align-center {
+  justify-content: center;
+}
+
+.of-post-terms__term {
+  padding: 0.15em 0.65em;
+  border: 1px solid var(--theme-border, rgb(127 127 127 / 0.35));
+  border-radius: 999px;
+  color: inherit;
+  font-size: 0.85em;
+  text-decoration: none;
+}
+
+.of-post-terms__term:hover {
+  border-color: var(--of-color-accent, currentColor);
+}
+
+.of-toc {
+  margin-block: 1.5rem;
+  padding: 1rem 1.25rem;
+  border-inline-start: 3px solid var(--of-color-accent, currentColor);
+  background: var(--of-color-surface, transparent);
+}
+
+.of-toc__title {
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+}
+
+.of-toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.of-toc__item {
+  margin-block: 0.25rem;
+}
+
+.of-toc__item--3 {
+  padding-inline-start: 1rem;
+}
+
+.of-toc__item--4 {
+  padding-inline-start: 2rem;
+}
+
+.of-archive-title {
+  margin-block: 0.5rem 1.5rem;
+}
+
+.of-archive-title h1,
+.of-archive-title h2,
+.of-archive-title h3 {
+  margin-block: 0.25rem;
+}
+
+.of-archive-title__kicker {
+  margin: 0;
+  color: var(--theme-muted, inherit);
+  font-size: 0.85em;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.of-archive-title__page {
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.of-archive-title__description {
+  margin: 0.5rem 0 0;
+  color: var(--theme-muted, inherit);
+}
+
+/*
+ * Cards in as many columns as asked, never narrower than 14rem: fewer columns as the space narrows,
+ * one on a phone.
+ */
+.of-posts--grid {
+  display: grid;
+  grid-template-columns: repeat(
+      auto-fill,
+      minmax(
+        max(
+          14rem,
+          calc((100% - (var(--of-posts-columns, 3) - 1) * 1.5rem) / var(--of-posts-columns, 3))
+        ),
+        1fr
+      )
+    );
+  gap: 1.5rem;
+  margin-block: 1.5rem;
+}
+
+.of-posts--list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-block: 1.5rem;
+}
+
+.of-post-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.of-posts--list .of-post-card {
+  padding-block-end: 1.5rem;
+  border-block-end: 1px solid var(--theme-border, rgb(127 127 127 / 0.35));
+}
+
+.of-post-card__image img {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  block-size: auto;
+  object-fit: cover;
+  border-radius: var(--of-radius, 0.5rem);
+}
+
+.of-post-card__title {
+  margin: 0.4rem 0 0;
+  font-size: 1.2em;
+  line-height: 1.3;
+}
+
+.of-post-card__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.of-post-card__title a:hover {
+  text-decoration: underline;
+}
+
+.of-post-card__meta,
+.of-post-card__excerpt {
+  margin: 0;
+}
+
+.of-post-card__meta {
+  color: var(--theme-muted, inherit);
+  font-size: 0.875em;
+}
+
+.of-posts__empty {
+  margin-block: 1.5rem;
+}
+
+.of-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block: 2rem;
+}
+
+.of-pagination ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.of-pagination__page,
+.of-pagination__step,
+.of-pagination__gap {
+  display: inline-block;
+  min-inline-size: 2.25rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--of-radius, 0.5rem);
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+
+.of-pagination__page[aria-current="page"] {
+  background: var(--of-color-accent, currentColor);
+  color: var(--of-color-on-accent, #ffffff);
+}
+
+.of-pagination__step[aria-disabled="true"] {
+  opacity: 0.4;
+}
+
+.of-search {
+  display: flex;
+  gap: 0.5rem;
+  margin-block: 1rem;
+  max-inline-size: 32rem;
+}
+
+.of-search__input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--theme-border, rgb(127 127 127 / 0.5));
+  border-radius: var(--of-radius, 0.5rem);
+  background: var(--of-color-background, Canvas);
+  color: inherit;
+  font: inherit;
+}
+
+.of-search__button {
+  padding: 0.55rem 1rem;
+  border: 0;
+  border-radius: var(--of-radius, 0.5rem);
+  background: var(--of-color-accent, currentColor);
+  color: var(--of-color-on-accent, #ffffff);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.of-search__input:focus-visible,
+.of-search__button:focus-visible {
+  outline: 2px solid var(--of-color-accent, currentColor);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* A header or footer the site built: its title, menus and copyright line                           */
+/* ------------------------------------------------------------------------------------------------ */
+
+.of-site-part {
+  /* A built header or footer is a stack of sections, which set their own widths and backgrounds. */
+  display: block;
+}
+
+.of-site-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+}
+
+.of-site-title.of-align-center {
+  align-items: center;
+}
+
+.of-site-title.of-align-end {
+  align-items: flex-end;
+}
+
+.of-site-title__name {
+  font-family: var(--of-font-heading, inherit);
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 1.2;
+  color: inherit;
+  text-decoration: none;
+}
+
+.of-site-title__name:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.of-site-title__tagline {
+  margin: 0;
+  font-size: 0.875em;
+  opacity: 0.8;
+}
+
+.of-menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.of-menu > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 1.25em;
+}
+
+.of-menu--column > ul {
+  flex-direction: column;
+  gap: 0.5em;
+}
+
+.of-menu.of-align-center > ul {
+  justify-content: center;
+}
+
+.of-menu.of-align-end > ul {
+  justify-content: flex-end;
+}
+
+.of-menu--column.of-align-center > ul {
+  align-items: center;
+}
+
+.of-menu--column.of-align-end > ul {
+  align-items: flex-end;
+}
+
+.of-menu a {
+  display: inline-block;
+  padding-block: 0.25em;
+  color: inherit;
+  text-decoration: none;
+}
+
+.of-menu a:hover,
+.of-menu a[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* Children show beneath their parent, indented, rather than in a hover menu that touch can't open. */
+.of-menu__sub {
+  padding-inline-start: 1em;
+  font-size: 0.925em;
+}
+
+/* Only the page builder draws this, for a menu that has no links yet. */
+.of-menu--empty {
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.of-copyright {
+  margin: 0;
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* An element's own styles, from the page builder's Style tab                                       */
+/* ------------------------------------------------------------------------------------------------ */
+
+/*
+ * Each style is a class that applies a custom property of the same name, which the renderer writes on
+ * the element with a checked value: `of-d-fs` with `--of-d-fs`. Desktop's apply everywhere; a tablet's
+ * own, ending `-t`, take over below 64rem; a phone's, ending `-p`, below 48rem. They are `!important`
+ * because each is the author's explicit choice for that one element, and should win over a theme's
+ * general rules for, say, every heading in an article.
+ */
+
+/* A border chosen with only a width is solid, in the text's colour. */
+:where(.of-d-bw, .of-d-bw-t, .of-d-bw-p) {
+  border-style: solid;
+}
+
+.of-d-mt {
+  margin-block-start: var(--of-d-mt) !important;
+}
+
+.of-d-mb {
+  margin-block-end: var(--of-d-mb) !important;
+}
+
+.of-d-pt {
+  padding-block-start: var(--of-d-pt) !important;
+}
+
+.of-d-pb {
+  padding-block-end: var(--of-d-pb) !important;
+}
+
+.of-d-ps {
+  padding-inline-start: var(--of-d-ps) !important;
+}
+
+.of-d-pe {
+  padding-inline-end: var(--of-d-pe) !important;
+}
+
+.of-d-bg {
+  background-color: var(--of-d-bg) !important;
+  color: var(--of-d-on);
+}
+
+.of-d-tc {
+  color: var(--of-d-tc) !important;
+}
+
+.of-d-ff {
+  font-family: var(--of-d-ff) !important;
+}
+
+.of-d-fs {
+  font-size: var(--of-d-fs) !important;
+}
+
+.of-d-fw {
+  font-weight: var(--of-d-fw) !important;
+}
+
+.of-d-lh {
+  line-height: var(--of-d-lh) !important;
+}
+
+.of-d-ls {
+  letter-spacing: var(--of-d-ls) !important;
+}
+
+.of-d-tt {
+  text-transform: var(--of-d-tt) !important;
+}
+
+.of-d-bw {
+  border-width: var(--of-d-bw) !important;
+}
+
+.of-d-bs {
+  border-style: var(--of-d-bs) !important;
+}
+
+.of-d-bc {
+  border-color: var(--of-d-bc) !important;
+}
+
+.of-d-br {
+  border-radius: var(--of-d-br) !important;
+}
+
+.of-d-sh {
+  box-shadow: var(--of-d-sh) !important;
+}
+
+.of-d-mw {
+  max-inline-size: var(--of-d-mw) !important;
+}
+
+.of-d-pl {
+  margin-inline: var(--of-d-pl) !important;
+}
+
+@media (max-width: 63.99rem) {
+  .of-d-mt-t {
+    margin-block-start: var(--of-d-mt-t) !important;
+  }
+
+  .of-d-mb-t {
+    margin-block-end: var(--of-d-mb-t) !important;
+  }
+
+  .of-d-pt-t {
+    padding-block-start: var(--of-d-pt-t) !important;
+  }
+
+  .of-d-pb-t {
+    padding-block-end: var(--of-d-pb-t) !important;
+  }
+
+  .of-d-ps-t {
+    padding-inline-start: var(--of-d-ps-t) !important;
+  }
+
+  .of-d-pe-t {
+    padding-inline-end: var(--of-d-pe-t) !important;
+  }
+
+  .of-d-bg-t {
+    background-color: var(--of-d-bg-t) !important;
+    color: var(--of-d-on-t);
+  }
+
+  .of-d-tc-t {
+    color: var(--of-d-tc-t) !important;
+  }
+
+  .of-d-ff-t {
+    font-family: var(--of-d-ff-t) !important;
+  }
+
+  .of-d-fs-t {
+    font-size: var(--of-d-fs-t) !important;
+  }
+
+  .of-d-fw-t {
+    font-weight: var(--of-d-fw-t) !important;
+  }
+
+  .of-d-lh-t {
+    line-height: var(--of-d-lh-t) !important;
+  }
+
+  .of-d-ls-t {
+    letter-spacing: var(--of-d-ls-t) !important;
+  }
+
+  .of-d-tt-t {
+    text-transform: var(--of-d-tt-t) !important;
+  }
+
+  .of-d-bw-t {
+    border-width: var(--of-d-bw-t) !important;
+  }
+
+  .of-d-bs-t {
+    border-style: var(--of-d-bs-t) !important;
+  }
+
+  .of-d-bc-t {
+    border-color: var(--of-d-bc-t) !important;
+  }
+
+  .of-d-br-t {
+    border-radius: var(--of-d-br-t) !important;
+  }
+
+  .of-d-sh-t {
+    box-shadow: var(--of-d-sh-t) !important;
+  }
+
+  .of-d-mw-t {
+    max-inline-size: var(--of-d-mw-t) !important;
+  }
+
+  .of-d-pl-t {
+    margin-inline: var(--of-d-pl-t) !important;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .of-d-mt-p {
+    margin-block-start: var(--of-d-mt-p) !important;
+  }
+
+  .of-d-mb-p {
+    margin-block-end: var(--of-d-mb-p) !important;
+  }
+
+  .of-d-pt-p {
+    padding-block-start: var(--of-d-pt-p) !important;
+  }
+
+  .of-d-pb-p {
+    padding-block-end: var(--of-d-pb-p) !important;
+  }
+
+  .of-d-ps-p {
+    padding-inline-start: var(--of-d-ps-p) !important;
+  }
+
+  .of-d-pe-p {
+    padding-inline-end: var(--of-d-pe-p) !important;
+  }
+
+  .of-d-bg-p {
+    background-color: var(--of-d-bg-p) !important;
+    color: var(--of-d-on-p);
+  }
+
+  .of-d-tc-p {
+    color: var(--of-d-tc-p) !important;
+  }
+
+  .of-d-ff-p {
+    font-family: var(--of-d-ff-p) !important;
+  }
+
+  .of-d-fs-p {
+    font-size: var(--of-d-fs-p) !important;
+  }
+
+  .of-d-fw-p {
+    font-weight: var(--of-d-fw-p) !important;
+  }
+
+  .of-d-lh-p {
+    line-height: var(--of-d-lh-p) !important;
+  }
+
+  .of-d-ls-p {
+    letter-spacing: var(--of-d-ls-p) !important;
+  }
+
+  .of-d-tt-p {
+    text-transform: var(--of-d-tt-p) !important;
+  }
+
+  .of-d-bw-p {
+    border-width: var(--of-d-bw-p) !important;
+  }
+
+  .of-d-bs-p {
+    border-style: var(--of-d-bs-p) !important;
+  }
+
+  .of-d-bc-p {
+    border-color: var(--of-d-bc-p) !important;
+  }
+
+  .of-d-br-p {
+    border-radius: var(--of-d-br-p) !important;
+  }
+
+  .of-d-sh-p {
+    box-shadow: var(--of-d-sh-p) !important;
+  }
+
+  .of-d-mw-p {
+    max-inline-size: var(--of-d-mw-p) !important;
+  }
+
+  .of-d-pl-p {
+    margin-inline: var(--of-d-pl-p) !important;
+  }
+}
+
+/* An image with styles of its own sits in a box that hugs it, so its corners and border fit it. */
+.of-image {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  overflow: hidden;
+}
+
+.of-image :is(img, picture) {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+/* Shown only on some devices: phones below 48rem, tablets to 64rem, desktops from there. */
+@media (min-width: 64rem) {
+  .of-hide-desktop {
+    display: none !important;
+  }
+}
+
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .of-hide-tablet {
+    display: none !important;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .of-hide-phone {
+    display: none !important;
+  }
+}
+
+/*
+ * The site's HTML elements: code of the site's own, run in a frame of its own that can't reach the
+ * page, so it can't read who's signed in or change anything around it. It can't size itself, so the
+ * element says how tall it is.
+ */
+.of-html {
+  margin-block: 1.5rem;
+}
+
+.of-html iframe {
+  display: block;
+  inline-size: 100%;
+  block-size: var(--of-html-height, 300px);
+  border: 0;
+}
+
+/* In the page builder, which shows the code rather than running it. */
+.of-html--code pre {
+  margin: 0;
+  max-block-size: 12rem;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px dashed currentColor;
+  border-radius: var(--of-radius, 0.5rem);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Elements that come into view as the reader scrolls to them. Hidden only once the site's script has
+ * started, which shows each as it comes near, and never for readers who ask for less motion: without
+ * either, everything is simply there.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .of-anim-ready .of-anim:not(.is-in) {
+    opacity: 0;
+  }
+
+  .of-anim-ready .of-anim--rise:not(.is-in) {
+    transform: translateY(1.5rem);
+  }
+
+  .of-anim-ready .of-anim--zoom:not(.is-in) {
+    transform: scale(0.94);
+  }
+
+  /* Only coming in moves: hiding what's out of view happens at once, unseen. */
+  .of-anim-ready .of-anim.is-in {
+    transition:
+      opacity 0.6s ease-out,
+      transform 0.6s ease-out;
+  }
+}
+
+/* What hasn't been scrolled to yet still prints. */
+@media print {
+  .of-anim {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

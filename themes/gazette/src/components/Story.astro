@@ -1,0 +1,40 @@
+---
+import { formatDate, type ThemeListItem, type ThemeSite } from '@funa-cms/core-sdk'
+import Picture from '@funa-cms/theme-kit/Picture.astro'
+
+interface Props {
+  item: ThemeListItem
+  site: ThemeSite
+  /** The front page's top story: a large image and headline, with its summary. */
+  lead?: boolean
+  eager?: boolean
+}
+
+const { item, site, lead = false, eager = false } = Astro.props
+const title = item.title || 'Untitled'
+---
+
+<article class={lead ? 'gz-story gz-lead' : 'gz-story'}>
+  {
+    item.featuredImage && (
+      <Picture
+        class="gz-story-image"
+        image={item.featuredImage}
+        sizes={lead ? '(min-width: 60rem) 40rem, 100vw' : '(min-width: 60rem) 20rem, (min-width: 36rem) 45vw, 100vw'}
+        eager={eager}
+      />
+    )
+  }
+  <div class="gz-story-text">
+    <h2 class="gz-headline">{item.path ? <a href={item.path}>{title}</a> : title}</h2>
+    {item.excerpt && <p class="gz-standfirst">{item.excerpt}</p>}
+    <p class="gz-byline">
+      {item.author && <span>By {item.author.name}</span>}
+      {
+        item.publishedAt && (
+          <time datetime={item.publishedAt}>{formatDate(item.publishedAt, site.locale, site.timezone)}</time>
+        )
+      }
+    </p>
+  </div>
+</article>

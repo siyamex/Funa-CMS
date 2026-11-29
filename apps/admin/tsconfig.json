@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "jsx": "react-jsx",
+    // The typed API client pulls in the server's route types, and with them its platform types.
+    "types": ["bun", "@cloudflare/workers-types", "vite/client"]
+  },
+  "include": ["src", "test", "vite.config.ts"]
+}

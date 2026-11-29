@@ -1,0 +1,82 @@
+# The API server and the website, with the database and uploads in a volume. Set at least BASE_URL and
+# AUTH_SECRET, in your shell or in a .env file beside this one, which Compose reads for the ${...} below:
+#
+#   BASE_URL=https://example.com
+#   AUTH_SECRET=<at least 32 random characters>
+#
+# then `docker compose up -d --build`, and `docker compose logs server` for the one-time setup token.
+# Readers and the admin use the server, on port 3000; it passes readers' pages to the website itself.
+#
+# For PostgreSQL instead of the built-in SQLite, start with `--profile postgres` and set
+#   DATABASE_URL=postgres://funa_cms:${POSTGRES_PASSWORD}@postgres:5432/funa_cms
+#   POSTGRES_PASSWORD=<a password>
+
+services:
+  server:
+    build:
+      context: .
+      target: server
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      BASE_URL: ${BASE_URL:?Set BASE_URL to the site's public address}
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET to at least 32 random characters}
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      DATABASE_URL: ${DATABASE_URL:-file:/data/site.db}
+      DATABASE_AUTH_TOKEN: ${DATABASE_AUTH_TOKEN:-}
+      SITE_URL: http://site:4321
+      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
+      # Behind a reverse proxy, the header it puts the reader's address in, such as x-forwarded-for.
+      TRUST_PROXY_HEADER: ${TRUST_PROXY_HEADER:-}
+      MEDIA_MAX_UPLOAD_MB: ${MEDIA_MAX_UPLOAD_MB:-20}
+      MEDIA_STORAGE: ${MEDIA_STORAGE:-}
+      MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-none}
+      MAIL_API_KEY: ${MAIL_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      CACHE_STORE: ${CACHE_STORE:-}
+      REDIS_URL: ${REDIS_URL:-}
+    volumes:
+      - data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+
+  site:
+    build:
+      context: .
+      target: site
+    restart: unless-stopped
+    environment:
+      API_URL: http://server:3000
+    depends_on:
+      - server
+
+  postgres:
+    image: postgres:17
+    profiles: [postgres]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: funa_cms
+      POSTGRES_DB: funa_cms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U funa_cms -d funa_cms"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  data:
+  postgres:

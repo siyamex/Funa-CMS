@@ -1,0 +1,84 @@
+---
+import type { ThemePage } from '@funa-cms/core-sdk'
+import BlockScripts from '@funa-cms/theme-kit/BlockScripts.astro'
+import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
+import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
+import Menu from '@funa-cms/theme-kit/Menu.astro'
+import PreviewBar from '@funa-cms/theme-kit/PreviewBar.astro'
+import SitePart from '@funa-cms/theme-kit/SitePart.astro'
+import ThemeStyle from '@funa-cms/theme-kit/ThemeStyle.astro'
+import '@funa-cms/core-sdk/blocks.css'
+import '@funa-cms/theme-kit/kit.css'
+import '../styles.css'
+import { style } from '../style'
+
+interface Props {
+  page: ThemePage
+  /** The page's whole width, for a page laid out in sections, which set their own widths. */
+  wide?: boolean
+}
+
+const { page, wide = false } = Astro.props
+// A list of posts the site built a template for fills the page, in place of the theme's own.
+const built = page.parts.main
+const fullWidth = wide || built !== null
+const { site } = page
+const primary = page.menus['primary'] ?? []
+const footer = page.menus['footer'] ?? []
+const year = new Date().getUTCFullYear()
+---
+
+<!doctype html>
+<html lang={site.locale} dir={site.direction}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <HeadTags tags={page.head} fallbackTitle={site.title} />
+    <ThemeStyle style={style} page={page} />
+    <meta name="generator" content="Funa CMS" />
+  </head>
+  <body class="folio">
+    <CustomCss page={page} />
+    <PreviewBar page={page} />
+    <a class="skip-link" href="#content">Skip to content</a>
+    {
+      page.parts.header ? (
+        <SitePart part="header" html={page.parts.header} />
+      ) : (
+        <header class="fo-header">
+          <a class="fo-brand" href="/" rel="home">
+            <span class="fo-name">{site.title}</span>
+            {site.tagline && <span class="fo-tagline">{site.tagline}</span>}
+          </a>
+          {
+            primary.length > 0 && (
+              <nav class="fo-nav" aria-label="Main">
+                <Menu items={primary} />
+              </nav>
+            )
+          }
+        </header>
+      )
+    }
+    <main id="content" class={fullWidth ? 'fo-main fo-canvas' : 'fo-main'} tabindex="-1">
+      {built !== null ? <Fragment set:html={built} /> : <slot />}
+    </main>
+    {
+      page.parts.footer ? (
+        <SitePart part="footer" html={page.parts.footer} />
+      ) : (
+        <footer class="fo-footer">
+          {
+            footer.length > 0 && (
+              <nav class="fo-footer-menu" aria-label="Footer">
+                <Menu items={footer} />
+              </nav>
+            )
+          }
+          <p class="fo-copyright">© {year} {site.title}</p>
+        </footer>
+      )
+    }
+    <BlockScripts />
+  </body>
+</html>

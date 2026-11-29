@@ -1,0 +1,41 @@
+---
+import { formatDate, type ThemeListItem, type ThemeSite } from '@funa-cms/core-sdk'
+import Picture from '@funa-cms/theme-kit/Picture.astro'
+
+interface Props {
+  item: ThemeListItem
+  site: ThemeSite
+  eager?: boolean
+}
+
+const { item, site, eager = false } = Astro.props
+const title = item.title || 'Untitled'
+---
+
+<article class="hb-card">
+  {
+    item.featuredImage && (
+      <Picture
+        class="hb-card-image"
+        image={item.featuredImage}
+        sizes="(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 100vw"
+        eager={eager}
+      />
+    )
+  }
+  <div class="hb-card-body">
+    {
+      item.publishedAt && (
+        <time class="hb-card-date" datetime={item.publishedAt}>
+          {formatDate(item.publishedAt, site.locale, site.timezone)}
+        </time>
+      )
+    }
+    <h2 class="hb-card-title">
+      {/* The whole card is the link's target, through the title's link stretching over it. */}
+      {item.path ? <a href={item.path}>{title}</a> : title}
+    </h2>
+    {item.excerpt && <p class="hb-card-excerpt">{item.excerpt}</p>}
+    {item.author && <p class="hb-card-author">{item.author.name}</p>}
+  </div>
+</article>
