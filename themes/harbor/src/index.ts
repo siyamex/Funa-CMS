@@ -14,6 +14,7 @@ export default defineTheme<AstroComponentFactory>({
   slug: 'harbor',
   name: 'Harbor',
   version: '1.0.0',
+  category: 'business',
   description:
     'For a business or product: a sticky header, bold page headings, news in cards and a dark footer. Made for pages built in sections.',
   menus: { primary: 'Main menu', footer: 'Footer' },

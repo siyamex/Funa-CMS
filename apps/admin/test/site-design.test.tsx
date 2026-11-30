@@ -10,7 +10,7 @@ import { createBrowser, htmlOf, openAdmin } from './browser'
 
 /**
  * The whole site from the admin: its own header and footer, built in the page builder and put in use
- * from Appearance; the live preview of a look before it's saved; a page as the home page; and private
+ * under Theme; the live preview of a look before it's saved; a page as the home page; and private
  * links to drafts.
  */
 
@@ -133,8 +133,8 @@ const pick = (name: RegExp) => userEvent.click(within(outline()).getByRole('butt
 const canvas = () => document.querySelector('.builder-canvas') as HTMLElement
 
 describe('a header of the site’s own', () => {
-  test('is built from Appearance, designed with the site’s title and menus, and put in use', async () => {
-    const view = openAdmin(browserAs('super_admin'), '/admin/settings?tab=appearance')
+  test('is built from Theme, designed with the site’s title and menus, and put in use', async () => {
+    const view = openAdmin(browserAs('super_admin'), '/admin/theme?tab=parts')
     const parts = await screen.findByRole('region', { name: 'Header, footer and blog pages' })
     await waitFor(() => expect(within(parts).getAllByText('The theme’s own.')).toHaveLength(4))
     await userEvent.click(within(parts).getByRole('button', { name: 'Build your own header' }))
@@ -148,8 +148,8 @@ describe('a header of the site’s own', () => {
       expect(canvas().querySelector('.of-site-title__name')?.textContent).toBe('Field Notes'),
     )
     expect(canvas().querySelector('.of-menu a')?.textContent).toBe('Contact')
-    // A header isn't a page: no address, no search engine settings, and the way back is Appearance.
-    expect(screen.getByRole('link', { name: '← Appearance' })).toBeTruthy()
+    // A header isn't a page: no address, no search engine settings, and the way back is Theme, Header & footer.
+    expect(screen.getByRole('link', { name: 'Header & footer' })).toBeTruthy()
     expect(htmlOf(screen.queryByRole('heading', { name: 'Address' }))).toBeNull()
     expect(htmlOf(screen.queryByRole('heading', { name: 'Search engines' }))).toBeNull()
 
@@ -184,8 +184,8 @@ describe('a header of the site’s own', () => {
     expect((await sitePage('/')).parts.header).toBeNull()
     cleanup()
 
-    // Back under Appearance, it's put in use, and taken out of use again.
-    openAdmin(browserAs('super_admin'), '/admin/settings?tab=appearance')
+    // Back under Theme, it's put in use, and taken out of use again.
+    openAdmin(browserAs('super_admin'), '/admin/theme?tab=parts')
     const again = await screen.findByRole('region', { name: 'Header, footer and blog pages' })
     await within(again).findByText('Yours, as a draft: the theme’s shows until you use it.')
     await userEvent.click(within(again).getByRole('button', { name: 'Use this header' }))
@@ -238,14 +238,14 @@ describe('a header of the site’s own', () => {
   })
 })
 
-describe('the live preview under Appearance', () => {
+describe('the live preview under Theme', () => {
   const tokenOf = (frame: HTMLIFrameElement) =>
     new URL(frame.getAttribute('src') ?? '', 'http://localhost').searchParams.get(
       STYLE_PREVIEW_PARAM,
     ) ?? ''
 
   test('shows the website in the look being chosen, before it’s saved', async () => {
-    openAdmin(browserAs('super_admin'), '/admin/settings?tab=appearance')
+    openAdmin(browserAs('super_admin'), '/admin/theme/edit?panel=theme')
     const frame = (await screen.findByTitle('Preview of the website')) as HTMLIFrameElement
     expect(frame.getAttribute('src')).toStartWith('/?style-preview=')
     expect(await verifyStylePreview(server.runtime, tokenOf(frame))).toEqual({
@@ -254,7 +254,8 @@ describe('the live preview under Appearance', () => {
     })
 
     await userEvent.click(screen.getByRole('radio', { name: /Quiet/ }))
-    await userEvent.click(screen.getByRole('radio', { name: /Dusk/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Colours' }))
+    await userEvent.click(await screen.findByRole('radio', { name: /Dusk/ }))
     await waitFor(
       async () =>
         expect(
@@ -270,11 +271,11 @@ describe('the live preview under Appearance', () => {
     expect((await sitePage('/', { stylePreview: token })).theme.slug).toBe('quiet')
     expect((await sitePage('/')).theme.slug).toBe('default')
 
-    // A phone's width.
+    // A phone's width, in a phone's frame.
     await userEvent.click(screen.getByRole('button', { name: 'Phone' }))
-    expect((screen.getByTitle('Preview of the website') as HTMLIFrameElement).style.width).toBe(
-      '390px',
-    )
+    expect(
+      (screen.getByTitle('Preview of the website').parentElement as HTMLElement).style.maxWidth,
+    ).toBe('402px')
   })
 })
 

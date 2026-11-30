@@ -2,14 +2,11 @@ import {
   type SettingsValue,
   SITE_PART_TYPE,
   type SitePartSlug,
-  STYLE_PREVIEW_MINUTES,
-  STYLE_PREVIEW_PARAM,
   sitePartSlugs,
-  themeStyleChoiceOf,
 } from '@funa-cms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { type FormEvent, useId, useState } from 'react'
 import { call, describeError } from '../api'
 import { starterPart } from '../builder/model'
 import { ErrorAlert } from '../components/form'
@@ -119,14 +116,19 @@ export function SiteParts() {
     })
 
   return (
-    <section aria-labelledby="site-parts" className="flex max-w-xl flex-col gap-3">
-      <h2 id="site-parts" className="text-lg font-semibold">
-        Header, footer and blog pages
-      </h2>
-      <p className="text-sm opacity-80">
-        Build your own with the page builder, or keep the theme’s. Yours is used everywhere it
-        applies once it’s in use.
-      </p>
+    <section
+      aria-labelledby="site-parts"
+      className="card flex flex-col gap-4 bg-base-100 p-5 sm:p-6"
+    >
+      <div>
+        <h2 id="site-parts" className="text-base font-semibold">
+          Header, footer and blog pages
+        </h2>
+        <p className="mt-0.5 text-sm opacity-70">
+          Build your own with the page builder, or keep the theme’s. Yours is used everywhere it
+          applies once it’s in use.
+        </p>
+      </div>
       {error ? <ErrorAlert>{error}</ErrorAlert> : null}
       {parts.isLoading ? (
         <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
@@ -195,145 +197,6 @@ export function SiteParts() {
   )
 }
 
-const FRAMES = [
-  { id: 'desktop', label: 'Desktop', width: null },
-  { id: 'tablet', label: 'Tablet', width: 820 },
-  { id: 'phone', label: 'Phone', width: 390 },
-] as const
-
-/** The address with the look's token on it, replacing any older one. */
-const withLook = (path: string, token: string) => {
-  const url = new URL(path, window.location.origin)
-  url.searchParams.set(STYLE_PREVIEW_PARAM, token)
-  return `${url.pathname}${url.search}`
-}
-
-/**
- * The real website, in the theme and style being chosen, before they're saved. The server signs the
- * look for half an hour, and the website shows it to whoever holds the signed address, so the preview
- * is exactly what visitors would see. Links followed inside keep the look.
- */
-export function LivePreview({
-  theme,
-  options,
-}: {
-  theme: string
-  options: Record<string, unknown>
-}) {
-  const { api } = useAdmin()
-  const frame = useRef<HTMLIFrameElement>(null)
-  const path = useRef('/')
-  const [token, setToken] = useState<string | null>(null)
-  const [src, setSrc] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [size, setSize] = useState<(typeof FRAMES)[number]['id']>('desktop')
-  const [renewals, setRenewals] = useState(0)
-  const choice = themeStyleChoiceOf(options)
-  const look = JSON.stringify({ theme, choice })
-
-  // A new token for each look, shortly after the last change, and again before one runs out.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `look` stands for the theme and choice.
-  useEffect(() => {
-    let cancelled = false
-    const timer = setTimeout(async () => {
-      try {
-        const signed = await call(
-          api.client.api.site['style-preview'].$post({ json: { theme, options: choice } }),
-        )
-        if (cancelled) return
-        setToken(signed.token)
-        setSrc(withLook(path.current, signed.token))
-        setError(null)
-      } catch (failure) {
-        if (!cancelled) setError(describeError(failure))
-      }
-    }, 300)
-    return () => {
-      cancelled = true
-      clearTimeout(timer)
-    }
-  }, [look, renewals, api])
-  useEffect(() => {
-    const timer = setInterval(
-      () => setRenewals((count) => count + 1),
-      (STYLE_PREVIEW_MINUTES - 5) * 60_000,
-    )
-    return () => clearInterval(timer)
-  }, [])
-
-  /** Keeps the look on any page reached by a link, and remembers where the preview is. */
-  const onLoad = () => {
-    try {
-      const location = frame.current?.contentWindow?.location
-      if (!location || !token || location.origin !== window.location.origin) return
-      const url = new URL(location.href)
-      if (url.searchParams.get(STYLE_PREVIEW_PARAM) !== token) {
-        location.replace(withLook(`${url.pathname}${url.search}`, token))
-        return
-      }
-      url.searchParams.delete(STYLE_PREVIEW_PARAM)
-      path.current = `${url.pathname}${url.search}`
-    } catch {
-      // Another site, which can't be read or steered from here. It shows as it is.
-    }
-  }
-
-  const width = FRAMES.find((each) => each.id === size)?.width ?? null
-  return (
-    <section aria-labelledby="live-preview" className="flex min-w-0 flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="live-preview" className="text-lg font-semibold">
-          Preview
-        </h2>
-        <fieldset className="join">
-          <legend className="sr-only">Preview width</legend>
-          {FRAMES.map((each) => (
-            <button
-              key={each.id}
-              type="button"
-              className={`btn btn-xs join-item ${size === each.id ? 'btn-active' : ''}`}
-              aria-pressed={size === each.id}
-              onClick={() => setSize(each.id)}
-            >
-              {each.label}
-            </button>
-          ))}
-        </fieldset>
-      </div>
-      <p className="text-xs opacity-70">
-        Your website as visitors would see it with these choices, before you save them. Follow its
-        links to see other pages.
-        {src ? (
-          <>
-            {' '}
-            <a className="link" href={src} target="_blank" rel="noopener">
-              Open it in a new tab
-            </a>
-            .
-          </>
-        ) : null}
-      </p>
-      {error ? <ErrorAlert>The preview couldn’t be made: {error}</ErrorAlert> : null}
-      <div className="overflow-x-auto rounded-box border border-base-300 bg-base-200">
-        {src ? (
-          <iframe
-            ref={frame}
-            title="Preview of the website"
-            src={src}
-            onLoad={onLoad}
-            className="mx-auto block h-[70vh] bg-white"
-            style={{ width: width ? `${width}px` : '100%' }}
-          />
-        ) : (
-          <div className="flex h-[70vh] items-center justify-center">
-            <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
-          </div>
-        )}
-      </div>
-    </section>
-  )
-}
-
 /**
  * What the front address shows: the latest posts, or one of the site's pages, with another page then
  * listing the posts. A page that isn't published yet can be chosen, and takes over once it is.
@@ -383,32 +246,41 @@ function ReadingForm({
   const home = named(homePage)
 
   return (
-    <form onSubmit={submit} className="flex max-w-xl flex-col gap-3" aria-labelledby="reading">
-      <h2 id="reading" className="text-lg font-semibold">
-        Front page
-      </h2>
+    <form
+      onSubmit={submit}
+      className="card flex flex-col gap-4 bg-base-100 p-5 sm:p-6"
+      aria-labelledby="reading"
+    >
+      <div>
+        <h2 id="reading" className="text-base font-semibold">
+          Front page
+        </h2>
+        <p className="mt-0.5 text-sm opacity-70">What visitors see first at the site’s address.</p>
+      </div>
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-medium">The site’s front page shows</legend>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            className="radio radio-sm"
-            name="front"
-            checked={shows === 'posts'}
-            onChange={() => setShows('posts')}
-          />
-          The latest posts
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            className="radio radio-sm"
-            name="front"
-            checked={shows === 'page'}
-            onChange={() => setShows('page')}
-          />
-          A page of the site’s, such as one built in the page builder
-        </label>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-base-content/10 p-3 text-sm transition-colors hover:border-primary/40 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+            <input
+              type="radio"
+              className="radio radio-sm radio-primary mt-0.5"
+              name="front"
+              checked={shows === 'posts'}
+              onChange={() => setShows('posts')}
+            />
+            The latest posts
+          </label>
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-base-content/10 p-3 text-sm transition-colors hover:border-primary/40 has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+            <input
+              type="radio"
+              className="radio radio-sm radio-primary mt-0.5"
+              name="front"
+              checked={shows === 'page'}
+              onChange={() => setShows('page')}
+            />
+            A page of the site’s, such as one built in the page builder
+          </label>
+        </div>
       </fieldset>
       {shows === 'page' ? (
         <>
@@ -474,7 +346,7 @@ function ReadingForm({
         </>
       ) : null}
       {setting.error ? <ErrorAlert>{setting.error}</ErrorAlert> : null}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3 border-t border-base-content/8 pt-4">
         <button type="submit" className="btn btn-primary btn-sm" disabled={setting.saving}>
           {setting.saving ? 'Saving…' : 'Save home page'}
         </button>

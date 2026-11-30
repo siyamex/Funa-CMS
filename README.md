@@ -77,8 +77,11 @@ Self-hosting, themes, plugins and a friendly admin, built on a modern, typed fou
 
 **🌐 The website**
 
-- 🎨 **Four themes included** (Default, Harbor, Folio, Gazette), with palettes, fonts and an accent
-  colour to choose
+- 🎨 **Six themes included** for a blog, a business, a portfolio, news, a shop and an agency, shown
+  in a gallery with live thumbnails
+- 🖌️ **A full-screen theme editor**: palettes, accent, fonts, text size, page width, spacing,
+  corners, buttons and light or dark, previewed on the real site at desktop, tablet and phone widths,
+  with undo and redo
 - 🧭 **Your own header and footer**, built in the page builder
 - 💬 **Comments** with moderation, threads and sign-in options
 - 🔍 **Search, sitemaps, RSS and Open Graph** out of the box
@@ -127,7 +130,7 @@ Self-hosting, themes, plugins and a friendly admin, built on a modern, typed fou
 <td width="50%"><img src="docs/screenshots/search-dark.png" alt="Search opened with Ctrl+K, finding posts as you type." /><p align="center"><sub>⌨️ Search everything with <kbd>Ctrl</kbd>+<kbd>K</kbd></sub></p></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/appearance-light.png" alt="Appearance settings: themes, palettes and the site's own header and footer." /><p align="center"><sub>🎨 Themes and site style</sub></p></td>
+<td width="50%"><img src="docs/screenshots/appearance-light.png" alt="The Theme page: themes, palettes and the site's own header and footer." /><p align="center"><sub>🎨 Themes and site style</sub></p></td>
 <td width="50%">
 <p align="center">
 <img src="docs/screenshots/phone-dashboard-dark.png" alt="The dashboard on a phone, in dark mode." width="45%" />
@@ -210,7 +213,7 @@ needs, a checklist for going live, and backups.
 | `apps/admin`                        | The admin: React 19, TanStack Router and Query, Tailwind and daisyUI                                  |
 | `apps/site`                         | The public website: Astro, rendering each address with the active theme                               |
 | `themes/default`                    | The theme a new site starts with                                                                      |
-| `themes/harbor`, `folio`, `gazette` | Three more themes to choose from under Settings, Appearance                                           |
+| `themes/harbor`, `folio`, `gazette`, `store`, `agency` | Five more themes to choose from under Theme                                        |
 | `themes/kit`                        | Components every theme shares: menus, comments, search, pictures and more                             |
 | `docs/`                             | The logo and the screenshots in this README                                                           |
 | `packages/wxr-import`               | Reads WXR export files and converts their content. The server writes it to the database               |
@@ -426,9 +429,18 @@ redirects to it, or, with none chosen, answers 204, so browsers don't log a miss
 | Harbor  | A business or product: sticky header, bold page headings, news in cards, a dark footer |
 | Folio   | A portfolio: quiet type, work as image tiles, each piece shown large                   |
 | Gazette | A magazine or news site: a masthead with the date, a lead story above a grid           |
+| Store   | A shop or catalogue: a banner, picture-first product cards, a two-column product page  |
+| Agency  | A studio: a bold statement, numbered work tiles, case studies, a “let’s talk” footer   |
 
-Choose one under Settings > Appearance, along with one of its colour palettes, a font pairing and,
-if you like, an accent colour of your own. Every palette has a dark version for readers whose device
+**Theme** in the admin shows every theme with a live thumbnail of your site in it, the one in use
+first, with filters by kind. **Preview** tries one without changing the site; **Activate** puts it in
+use, after asking. **Customize** opens the theme editor full screen: tools down the side (Theme,
+Colours, Fonts, Layout, Site, Header & footer, CSS), one panel at a time, and the real site in the
+middle at desktop, tablet or phone width. There you choose a palette, an accent (from ready-made
+swatches or any colour), a font pairing, and for any theme the text size, page width, spacing,
+corners, button shape, and whether the site follows the visitor's device or is always light or
+always dark. Each starts as the theme's own; every change shows at once, can be undone and redone,
+and reaches visitors only when it's saved. Most palettes have a dark version for readers whose device
 prefers dark. Fonts are ones readers' devices already have, so pages load nothing from font services.
 Pages built in sections take the theme's palette too, and get the page's whole width.
 
@@ -445,6 +457,12 @@ A theme can tune the scales an element's own styles choose from, by setting thes
 `--of-radius-*`, `--of-shadow-*`, `--of-measure-*` for widths (`narrow`, `medium`, `wide`), and
 `--of-font-heading`, `--of-font-body` and `--of-font-mono`. A style the author chose for one element
 wins over a theme's general rules, such as one for every heading in an article.
+
+The Theme page's layout choices reach every theme the same way: `--of-font-scale`,
+`--of-width-scale` and `--of-space-scale` to multiply sizes by, and `--of-radius*` and
+`--of-button-radius` for shapes. A theme that builds its widths, spacing and corners from them
+supports every choice; [the theme guide](docs/THEMES.md#6-honour-the-theme-pages-layout-choices)
+shows how.
 
 ### The page builder
 
@@ -499,7 +517,7 @@ arrow keys.
 
 #### The blog's own post and list pages
 
-Under Settings, Appearance, **Build your own post page** and **Build your own list page** design the
+Under Theme, Header & footer, **Build your own post page** and **Build your own list page** design the
 blog's pages once, in the page builder, for every post and list to use:
 
 - **Post page**: shown with the site's newest post while it's built. Its elements are the post's
@@ -607,7 +625,7 @@ for readers who ask for less motion.
 
 #### The site's own header and footer
 
-Under Settings, Appearance, **Build your own header** (or footer) starts one in the page builder,
+Under Theme, Header & footer, **Build your own header** (or footer) starts one in the page builder,
 with the site's title beside its main menu, or its footer menu above a copyright line. A header or
 footer also offers three elements of the site's own:
 
@@ -627,7 +645,7 @@ header on the site before it's in use.
 
 #### Seeing it before it's saved
 
-Appearance shows the real website beside the theme, palette, accent and fonts being chosen, before
+The Theme page shows the real website beside the theme, palette, accent, fonts and layout being chosen, before
 they're saved, at desktop, tablet and phone widths. The server signs the look for half an hour, and the
 website shows it to whoever holds that signed address, so the preview is exactly what visitors would
 see. Links followed inside it keep the look.
@@ -657,7 +675,7 @@ Readers who ask their device for less motion see everything as it is, and so doe
 
 For super admins only, as code can change or run anything on a page:
 
-- **Custom CSS** for the whole site, under Settings, Appearance, and for one page or post, in its
+- **Custom CSS** for the whole site, in the theme editor’s CSS panel, and for one page or post, in its
   editor. The site's comes after the theme's styles on every page, and a page's after the site's, so
   each wins over the theme's rules as specific as its own. Themes put it first in `<body>` with
   `CustomCss` from the theme kit, since Astro writes their stylesheets at the end of `<head>`. Nothing
@@ -674,6 +692,9 @@ without the `code.manage` capability, including restoring an older version that 
 removed.
 
 ### Writing a theme
+
+> 📘 **[The theme guide](docs/THEMES.md)** walks through building one step by step, from a copy of an
+> included theme to palettes, the Theme page's layout choices and tests. The essentials:
 
 A theme is a package whose default export is `defineTheme` from `@funa-cms/core-sdk`, with Astro
 components as templates. Each template gets `{ page, route }`, typed as `TemplateProps`:
@@ -732,10 +753,10 @@ gets its own on its `<article>`. Write CSS with logical properties, such as `mar
 rather than `margin-left`, and right-to-left sites need nothing more, as the default theme shows.
 
 Install a theme by adding it to `apps/site/package.json` and listing it in `apps/site/src/themes.ts`,
-then rebuild the website. Choose it under Settings, Appearance: the admin asks the website which themes
+then rebuild the website. Choose it under Theme: the admin asks the website which themes
 are installed (at `/funa-cms-themes.json`), and the menus editor then offers the theme's menu
 locations by their labels. If the site names a theme that isn't installed, it uses the default theme,
-and Appearance says so. The server checks at compile time that what it sends matches the SDK's `ThemePage` types,
+and the Theme page says so. The server checks at compile time that what it sends matches the SDK's `ThemePage` types,
 so a theme written against them can't drift from the API. `bun run --filter @funa-cms/site
 typecheck` checks the `.astro` files with `astro check`, which needs TypeScript 6 for now, so the site
 pins it.

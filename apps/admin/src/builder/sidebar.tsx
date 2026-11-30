@@ -1,36 +1,160 @@
 import { useDraggable } from '@dnd-kit/core'
 import { type AstDoc, type AstNode, designOf, isHiddenOn } from '@funa-cms/shared'
+import {
+  BadgeCheck,
+  CalendarDays,
+  ChartBar,
+  ChevronsRight,
+  Clapperboard,
+  ClipboardList,
+  Code2,
+  Columns2,
+  Columns3,
+  Copyright,
+  FileText,
+  GalleryHorizontal,
+  Hash,
+  Heading,
+  Heading1,
+  Image,
+  ImagePlus,
+  Info,
+  LayoutGrid,
+  List,
+  ListCollapse,
+  ListTree,
+  type LucideIcon,
+  MapPin,
+  Menu,
+  Minus,
+  MousePointerClick,
+  MoveVertical,
+  Music,
+  Newspaper,
+  PanelTop,
+  Pilcrow,
+  Quote,
+  RectangleHorizontal,
+  Search,
+  Shapes,
+  Share2,
+  Smile,
+  Star,
+  Tags,
+  Type,
+} from 'lucide-react'
 import { DEVICE_NAMES, excerptOf, labelOf, useBuilder } from './context'
 import { type ElementKind, idOf, isContainer } from './model'
 import { PluginPalette } from './plugin-blocks'
 
-/** What the palette offers, in the order people reach for them. */
-export const PALETTE: readonly { kind: ElementKind; label: string; hint: string }[] = [
-  { kind: 'section', label: 'Section', hint: 'A band across the page' },
-  { kind: 'columns-2', label: 'Two columns', hint: 'Side by side, stacked on phones' },
-  { kind: 'columns-3', label: 'Three columns', hint: 'Side by side, stacked on phones' },
-  { kind: 'heading', label: 'Heading', hint: 'A title for what follows' },
-  { kind: 'paragraph', label: 'Text', hint: 'A paragraph' },
-  { kind: 'list', label: 'List', hint: 'Points, one per line' },
-  { kind: 'quote', label: 'Quote', hint: 'Someone’s words' },
-  { kind: 'image', label: 'Image', hint: 'From the media library' },
-  { kind: 'gallery', label: 'Gallery', hint: 'Images in a grid' },
-  { kind: 'buttons', label: 'Button', hint: 'A link that stands out' },
-  { kind: 'video', label: 'Video', hint: 'From YouTube or Vimeo' },
-  { kind: 'spacer', label: 'Space', hint: 'Room between things' },
-  { kind: 'divider', label: 'Divider', hint: 'A line across' },
-  { kind: 'tabs', label: 'Tabs', hint: 'Content in tabs' },
-  { kind: 'accordion', label: 'Accordion', hint: 'Questions that open' },
-  { kind: 'slider', label: 'Slider', hint: 'Images one at a time' },
-  { kind: 'icon', label: 'Icon', hint: 'A small picture' },
-  { kind: 'social', label: 'Social links', hint: 'Your other places' },
-  { kind: 'map', label: 'Map', hint: 'Where to find you' },
-  { kind: 'audio', label: 'Audio', hint: 'A sound or recording' },
-  { kind: 'search', label: 'Search box', hint: 'Search the site' },
-  { kind: 'form', label: 'Form', hint: 'Questions people answer' },
+type PaletteEntry = { kind: ElementKind; label: string; hint: string }
+
+/** What the palette offers, in groups, each in the order people reach for them. */
+export const PALETTE_GROUPS: readonly { name: string; items: readonly PaletteEntry[] }[] = [
+  {
+    name: 'Layout',
+    items: [
+      { kind: 'section', label: 'Section', hint: 'A band across the page' },
+      { kind: 'columns-2', label: 'Two columns', hint: 'Side by side, stacked on phones' },
+      { kind: 'columns-3', label: 'Three columns', hint: 'Side by side, stacked on phones' },
+      { kind: 'spacer', label: 'Space', hint: 'Room between things' },
+      { kind: 'divider', label: 'Divider', hint: 'A line across' },
+    ],
+  },
+  {
+    name: 'Basic',
+    items: [
+      { kind: 'heading', label: 'Heading', hint: 'A title for what follows' },
+      { kind: 'paragraph', label: 'Text', hint: 'A paragraph' },
+      { kind: 'list', label: 'List', hint: 'Points, one per line' },
+      { kind: 'quote', label: 'Quote', hint: 'Someone’s words' },
+      { kind: 'buttons', label: 'Button', hint: 'A link that stands out' },
+      { kind: 'icon', label: 'Icon', hint: 'A small picture' },
+    ],
+  },
+  {
+    name: 'Media',
+    items: [
+      { kind: 'image', label: 'Image', hint: 'From the media library' },
+      { kind: 'gallery', label: 'Gallery', hint: 'Images in a grid' },
+      { kind: 'slider', label: 'Slider', hint: 'Images one at a time' },
+      { kind: 'video', label: 'Video', hint: 'From YouTube or Vimeo' },
+      { kind: 'audio', label: 'Audio', hint: 'A sound or recording' },
+      { kind: 'map', label: 'Map', hint: 'Where to find you' },
+    ],
+  },
+  {
+    name: 'Widgets',
+    items: [
+      { kind: 'icon-box', label: 'Icon box', hint: 'An icon, a title and a few words' },
+      { kind: 'counter', label: 'Counter', hint: 'A number that counts up' },
+      { kind: 'progress', label: 'Progress bar', hint: 'How far along, as a bar' },
+      { kind: 'rating', label: 'Star rating', hint: 'Stars out of five' },
+      { kind: 'notice', label: 'Notice', hint: 'A message that stands out' },
+      { kind: 'tabs', label: 'Tabs', hint: 'Content in tabs' },
+      { kind: 'accordion', label: 'Accordion', hint: 'Questions that open' },
+      { kind: 'social', label: 'Social links', hint: 'Your other places' },
+    ],
+  },
+  {
+    name: 'Forms',
+    items: [
+      { kind: 'form', label: 'Form', hint: 'Questions people answer' },
+      { kind: 'search', label: 'Search box', hint: 'Search the site' },
+    ],
+  },
 ]
 
-/** Code of the site's own, for those who may add it. */
+/** Every content element, as one list. */
+export const PALETTE: readonly PaletteEntry[] = PALETTE_GROUPS.flatMap((group) => group.items)
+
+/** Each element's picture in the palette. */
+const ICONS: Partial<Record<ElementKind, LucideIcon>> = {
+  section: RectangleHorizontal,
+  'columns-2': Columns2,
+  'columns-3': Columns3,
+  spacer: MoveVertical,
+  divider: Minus,
+  heading: Heading,
+  paragraph: Pilcrow,
+  list: List,
+  quote: Quote,
+  buttons: MousePointerClick,
+  icon: Smile,
+  image: Image,
+  gallery: LayoutGrid,
+  slider: GalleryHorizontal,
+  video: Clapperboard,
+  audio: Music,
+  map: MapPin,
+  'icon-box': BadgeCheck,
+  counter: Hash,
+  progress: ChartBar,
+  rating: Star,
+  notice: Info,
+  tabs: PanelTop,
+  accordion: ListCollapse,
+  social: Share2,
+  form: ClipboardList,
+  search: Search,
+  html: Code2,
+  'post-title': Heading1,
+  'post-meta': CalendarDays,
+  'post-image': ImagePlus,
+  'post-content': FileText,
+  'post-terms': Tags,
+  toc: ListTree,
+  share: Share2,
+  'related-posts': Newspaper,
+  'archive-title': Heading1,
+  'post-grid': LayoutGrid,
+  pagination: ChevronsRight,
+  'site-title': Type,
+  menu: Menu,
+  copyright: Copyright,
+  'recent-posts': Newspaper,
+}
+
 export const CODE_PALETTE: readonly { kind: ElementKind; label: string; hint: string }[] = [
   { kind: 'html', label: 'HTML', hint: 'Code of your own' },
 ]
@@ -77,6 +201,7 @@ function PaletteItem({
 }) {
   const { editable } = useBuilder()
   const draggable = useDraggable({ id: paletteDragId(kind), data: { kind }, disabled: !editable })
+  const Icon = ICONS[kind] ?? Shapes
   return (
     <button
       ref={draggable.setNodeRef}
@@ -89,8 +214,9 @@ function PaletteItem({
       // Clicking adds; dragging moves at least a few pixels first, so the two never mix.
       onClick={() => onAdd(kind)}
     >
-      <span className="font-medium">{label}</span>
-      <span className="text-xs opacity-60">{hint}</span>
+      <Icon size={20} strokeWidth={1.75} aria-hidden="true" className="opacity-75" />
+      <span className="font-medium leading-tight">{label}</span>
+      <span className="sr-only">{hint}</span>
     </button>
   )
 }
@@ -106,7 +232,7 @@ export function Palette({ onAdd }: { onAdd: (kind: ElementKind) => void }) {
           <h3 className="text-xs font-medium opacity-70">
             {template === 'single' ? 'The post' : 'The list'}
           </h3>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5">
             {group.map((item) => (
               <PaletteItem key={item.kind} {...item} onAdd={onAdd} />
             ))}
@@ -116,22 +242,33 @@ export function Palette({ onAdd }: { onAdd: (kind: ElementKind) => void }) {
       {site ? (
         <>
           <h3 className="text-xs font-medium opacity-70">The site</h3>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5">
             {SITE_PALETTE.map((item) => (
               <PaletteItem key={item.kind} {...item} onAdd={onAdd} />
             ))}
           </div>
-          <h3 className="text-xs font-medium opacity-70">Content</h3>
         </>
       ) : null}
-      <div className="grid grid-cols-2 gap-1.5">
-        {PALETTE.map((item) => (
-          <PaletteItem key={item.kind} {...item} onAdd={onAdd} />
-        ))}
-        {canWriteCode
-          ? CODE_PALETTE.map((item) => <PaletteItem key={item.kind} {...item} onAdd={onAdd} />)
-          : null}
-      </div>
+      {PALETTE_GROUPS.map((each) => (
+        <div key={each.name} className="flex flex-col gap-1.5">
+          <h3 className="text-xs font-medium opacity-70">{each.name}</h3>
+          <div className="grid grid-cols-3 gap-1.5">
+            {each.items.map((item) => (
+              <PaletteItem key={item.kind} {...item} onAdd={onAdd} />
+            ))}
+          </div>
+        </div>
+      ))}
+      {canWriteCode ? (
+        <div className="flex flex-col gap-1.5">
+          <h3 className="text-xs font-medium opacity-70">Code</h3>
+          <div className="grid grid-cols-3 gap-1.5">
+            {CODE_PALETTE.map((item) => (
+              <PaletteItem key={item.kind} {...item} onAdd={onAdd} />
+            ))}
+          </div>
+        </div>
+      ) : null}
       <PluginPalette />
     </section>
   )

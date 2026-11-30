@@ -57,8 +57,60 @@ export const themeStyleChoiceSchema = z.object({
     .regex(/^#[0-9a-fA-F]{6}$/)
     .optional()
     .catch(undefined),
+  textSize: z.enum(['small', 'large', 'larger']).optional().catch(undefined),
+  width: z.enum(['narrow', 'wide', 'full']).optional().catch(undefined),
+  spacing: z.enum(['compact', 'roomy']).optional().catch(undefined),
+  corners: z.enum(['square', 'soft', 'round']).optional().catch(undefined),
+  buttons: z.enum(['square', 'rounded', 'pill']).optional().catch(undefined),
+  colorMode: z.enum(['light', 'dark']).optional().catch(undefined),
 })
 export type ThemeStyleChoice = z.output<typeof themeStyleChoiceSchema>
+
+/**
+ * The layout choices any theme takes, besides its palettes and fonts. Each leaves the theme's own
+ * look in place until chosen; the first option of each, written `undefined` here, is the theme's own.
+ */
+export const themeLayoutChoices = {
+  textSize: [
+    { value: undefined, label: 'The theme’s' },
+    { value: 'small', label: 'Smaller' },
+    { value: 'large', label: 'Larger' },
+    { value: 'larger', label: 'Largest' },
+  ],
+  width: [
+    { value: undefined, label: 'The theme’s' },
+    { value: 'narrow', label: 'Narrower' },
+    { value: 'wide', label: 'Wider' },
+    { value: 'full', label: 'Full width' },
+  ],
+  spacing: [
+    { value: undefined, label: 'The theme’s' },
+    { value: 'compact', label: 'Compact' },
+    { value: 'roomy', label: 'Roomy' },
+  ],
+  corners: [
+    { value: undefined, label: 'The theme’s' },
+    { value: 'square', label: 'Square' },
+    { value: 'soft', label: 'Soft' },
+    { value: 'round', label: 'Round' },
+  ],
+  buttons: [
+    { value: undefined, label: 'The theme’s' },
+    { value: 'square', label: 'Square' },
+    { value: 'rounded', label: 'Rounded' },
+    { value: 'pill', label: 'Pill' },
+  ],
+  colorMode: [
+    { value: undefined, label: 'Follow the visitor’s device' },
+    { value: 'light', label: 'Always light' },
+    { value: 'dark', label: 'Always dark' },
+  ],
+} as const satisfies {
+  [Key in Exclude<keyof ThemeStyleChoice, 'palette' | 'font' | 'accent'>]: readonly {
+    value: ThemeStyleChoice[Key]
+    label: string
+  }[]
+}
 
 /** The choice in a stored `theme.active.options`, with anything unusable left out. */
 export function themeStyleChoiceOf(options: unknown): ThemeStyleChoice {

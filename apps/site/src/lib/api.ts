@@ -15,7 +15,7 @@ export async function loadPage(
     commentPage?: number
     /** A preview link's token, to show the draft it shares. */
     preview?: string | undefined
-    /** A signed look from the admin's Appearance screen, to show instead of the saved one. */
+    /** A signed look from the admin's Theme page, to show instead of the saved one. */
     stylePreview?: string | undefined
     fetch?: (input: URL, init: RequestInit) => Promise<Response>
   } = {},

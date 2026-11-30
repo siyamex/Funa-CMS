@@ -81,10 +81,12 @@
         "@astrojs/node": "^11.1.11",
         "@funa-cms/core-sdk": "workspace:*",
         "@funa-cms/shared": "workspace:*",
+        "@funa-cms/theme-agency": "workspace:*",
         "@funa-cms/theme-default": "workspace:*",
         "@funa-cms/theme-folio": "workspace:*",
         "@funa-cms/theme-gazette": "workspace:*",
         "@funa-cms/theme-harbor": "workspace:*",
+        "@funa-cms/theme-store": "workspace:*",
         "astro": "^7.4.7",
       },
       "devDependencies": {
@@ -165,6 +167,18 @@
         "@types/bun": "^1.4.4",
       },
     },
+    "themes/agency": {
+      "name": "@funa-cms/theme-agency",
+      "version": "1.0.0",
+      "dependencies": {
+        "@funa-cms/core-sdk": "workspace:*",
+        "@funa-cms/shared": "workspace:*",
+        "@funa-cms/theme-kit": "workspace:*",
+      },
+      "peerDependencies": {
+        "astro": "^7.4.7",
+      },
+    },
     "themes/default": {
       "name": "@funa-cms/theme-default",
       "version": "1.0.0",
@@ -219,6 +233,18 @@
       "dependencies": {
         "@funa-cms/core-sdk": "workspace:*",
         "@funa-cms/shared": "workspace:*",
+      },
+      "peerDependencies": {
+        "astro": "^7.4.7",
+      },
+    },
+    "themes/store": {
+      "name": "@funa-cms/theme-store",
+      "version": "1.0.0",
+      "dependencies": {
+        "@funa-cms/core-sdk": "workspace:*",
+        "@funa-cms/shared": "workspace:*",
+        "@funa-cms/theme-kit": "workspace:*",
       },
       "peerDependencies": {
         "astro": "^7.4.7",
@@ -496,6 +522,8 @@
 
     "@funa-cms/site": ["@funa-cms/site@workspace:apps/site"],
 
+    "@funa-cms/theme-agency": ["@funa-cms/theme-agency@workspace:themes/agency"],
+
     "@funa-cms/theme-default": ["@funa-cms/theme-default@workspace:themes/default"],
 
     "@funa-cms/theme-folio": ["@funa-cms/theme-folio@workspace:themes/folio"],
@@ -505,6 +533,8 @@
     "@funa-cms/theme-harbor": ["@funa-cms/theme-harbor@workspace:themes/harbor"],
 
     "@funa-cms/theme-kit": ["@funa-cms/theme-kit@workspace:themes/kit"],
+
+    "@funa-cms/theme-store": ["@funa-cms/theme-store@workspace:themes/store"],
 
     "@funa-cms/wxr-import": ["@funa-cms/wxr-import@workspace:packages/wxr-import"],
 

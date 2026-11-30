@@ -129,6 +129,16 @@ export function labelOf(node: AstNode | AstDoc): string {
       return 'Icon'
     case 'socialLinks':
       return 'Social links'
+    case 'counter':
+      return 'Counter'
+    case 'progressBar':
+      return 'Progress bar'
+    case 'notice':
+      return 'Notice'
+    case 'rating':
+      return 'Star rating'
+    case 'iconBox':
+      return 'Icon box'
     case 'map':
       return 'Map'
     case 'html':
@@ -210,6 +220,13 @@ export function excerptOf(node: AstNode): string {
   }
   if (node.type === 'map' || node.type === 'audio' || node.type === 'html') {
     return typeof node.attrs?.['title'] === 'string' ? node.attrs['title'] : ''
+  }
+  // Widgets keep their words in their settings: the outline names each by its title or label.
+  if (node.type === 'iconBox' || node.type === 'notice') {
+    return typeof node.attrs?.['title'] === 'string' ? node.attrs['title'] : ''
+  }
+  if (node.type === 'counter' || node.type === 'progressBar' || node.type === 'rating') {
+    return typeof node.attrs?.['label'] === 'string' ? node.attrs['label'] : ''
   }
   let text = ''
   const walk = (each: AstNode) => {

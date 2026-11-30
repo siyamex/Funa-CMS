@@ -473,4 +473,49 @@ describe('entrance animations', () => {
     enhanceBlocks(document as unknown as Document)
     expect(root().classList.contains('of-anim-ready')).toBe(false)
   })
+  test('counters are grouped for the page’s language, and count up as they’re reached', () => {
+    root().setAttribute('lang', 'en')
+    document.body.innerHTML = renderAst({
+      type: 'doc',
+      content: [
+        { type: 'counter', attrs: { value: 12500, suffix: '+' } },
+        { type: 'progressBar', attrs: { label: 'Design', percent: 70 } },
+      ] as never,
+    })
+    const frames: FrameRequestCallback[] = []
+    Object.defineProperty(globalThis, 'requestAnimationFrame', {
+      value: (callback: FrameRequestCallback) => frames.push(callback),
+      configurable: true,
+      writable: true,
+    })
+    enhanceBlocks(document as unknown as Document)
+    const value = document.querySelector('.of-counter__value') as unknown as HTMLElement
+    const bar = document.querySelector('.of-progress') as unknown as HTMLElement
+    expect(value.textContent).toBe('12,500')
+    expect(root().classList.contains('of-meters-ready')).toBe(true)
+
+    const observer = FakeObserver.all.at(-1) as FakeObserver
+    observer.show(value)
+    expect(value.textContent).toBe('0')
+    // Past the end of the count, it settles on the number.
+    for (const frame of frames.splice(0)) frame(performance.now() + 5000)
+    expect(value.textContent).toBe('12,500')
+    observer.show(bar)
+    expect(bar.classList.contains('is-in')).toBe(true)
+    delete (globalThis as Record<string, unknown>)['requestAnimationFrame']
+  })
+
+  test('with less motion asked for, counters show their number and don’t move', () => {
+    motion(true)
+    document.body.innerHTML = renderAst({
+      type: 'doc',
+      content: [{ type: 'counter', attrs: { value: 980 } }] as never,
+    })
+    const before = FakeObserver.all.length
+    enhanceBlocks(document as unknown as Document)
+    expect(
+      (document.querySelector('.of-counter__value') as unknown as HTMLElement).textContent,
+    ).toBe('980')
+    expect(FakeObserver.all.length).toBe(before)
+  })
 })

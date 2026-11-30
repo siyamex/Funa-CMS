@@ -189,6 +189,28 @@ export const SocialLinks = atom(
   () => 'Social links',
 )
 
+export const Counter = atom(
+  'counter',
+  ['value', 'prefix', 'suffix', 'label', 'align', 'design'],
+  (attrs) => (text(attrs['label']) ? `Counter: ${text(attrs['label'])}` : 'Counter'),
+)
+
+export const ProgressBar = atom('progressBar', ['label', 'percent', 'design'], (attrs) =>
+  text(attrs['label']) ? `Progress bar: ${text(attrs['label'])}` : 'Progress bar',
+)
+
+export const Notice = atom('notice', ['tone', 'title', 'text', 'design'], (attrs) =>
+  text(attrs['title']) ? `Notice: ${text(attrs['title'])}` : 'Notice',
+)
+
+export const Rating = atom('rating', ['value', 'label', 'align', 'design'], () => 'Star rating')
+
+export const IconBox = atom(
+  'iconBox',
+  ['icon', 'title', 'text', 'href', 'linkLabel', 'layout', 'align', 'design'],
+  (attrs) => (text(attrs['title']) ? `Icon box: ${text(attrs['title'])}` : 'Icon box'),
+)
+
 export const MapBlock = atom('map', ['lat', 'lon', 'zoom', 'title', 'height', 'design'], (attrs) =>
   text(attrs['title']) ? `Map: ${text(attrs['title'])}` : 'Map',
 )
@@ -346,6 +368,11 @@ export const layoutExtensions = [
   FormFieldNode,
   Icon,
   SocialLinks,
+  Counter,
+  ProgressBar,
+  Notice,
+  Rating,
+  IconBox,
   MapBlock,
   HtmlBlock,
   Audio,

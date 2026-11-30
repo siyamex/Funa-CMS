@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { authRequest, describeError } from '../api'
 import { ErrorAlert, Field } from '../components/form'
+import { Loading, PageHeader } from '../components/page'
 import { ThemeSwitcher } from '../components/theme-switcher'
 import { useAdmin } from '../context'
 import { meQuery, roleLabels } from '../queries'
@@ -24,7 +25,7 @@ export function ProfilePage() {
   })
   const [busy, setBusy] = useState(false)
 
-  if (!me) return <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+  if (!me) return <Loading />
   const shownName = name ?? me.name
 
   const saveName = async (event: FormEvent) => {
@@ -72,94 +73,106 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Your profile</h1>
-        <p className="opacity-70">
-          {me.email} · {roleLabels[me.role]}
-        </p>
-      </div>
+    <div className="flex max-w-4xl flex-col gap-6">
+      <PageHeader
+        module="profile"
+        title="Your profile"
+        description={
+          <>
+            {me.email} · {roleLabels[me.role]}
+          </>
+        }
+      />
 
-      <form onSubmit={saveName} className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Name</h2>
-        {nameState.error ? <ErrorAlert>{nameState.error}</ErrorAlert> : null}
-        <Field
-          label="Name shown on your posts"
-          required
-          maxLength={100}
-          value={shownName}
-          onChange={(event) => {
-            setName(event.target.value)
-            setNameState({ error: null, saved: false })
-          }}
-        />
-        <div className="flex items-center gap-2">
-          <button
-            type="submit"
-            className="btn btn-primary btn-sm"
-            disabled={busy || !shownName.trim()}
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="flex flex-col gap-6">
+          <form onSubmit={saveName} className="card flex flex-col gap-4 bg-base-100 p-5 sm:p-6">
+            <h2 className="text-base font-semibold">Name</h2>
+            {nameState.error ? <ErrorAlert>{nameState.error}</ErrorAlert> : null}
+            <Field
+              label="Name shown on your posts"
+              required
+              maxLength={100}
+              value={shownName}
+              onChange={(event) => {
+                setName(event.target.value)
+                setNameState({ error: null, saved: false })
+              }}
+            />
+            <div className="flex items-center gap-3 border-t border-base-content/8 pt-4">
+              <button
+                type="submit"
+                className="btn btn-primary btn-sm"
+                disabled={busy || !shownName.trim()}
+              >
+                Save name
+              </button>
+              {nameState.saved ? (
+                <span role="status" className="text-sm text-success">
+                  Saved
+                </span>
+              ) : null}
+            </div>
+          </form>
+
+          <section
+            aria-labelledby="look-heading"
+            className="card flex flex-col gap-4 bg-base-100 p-5 sm:p-6"
           >
-            Save name
-          </button>
-          {nameState.saved ? (
-            <span role="status" className="text-sm text-success">
-              Saved
-            </span>
-          ) : null}
+            <div>
+              <h2 id="look-heading" className="text-base font-semibold">
+                How the admin looks
+              </h2>
+              <p className="mt-0.5 text-sm opacity-70">
+                Light, dark, or whatever your device is set to. Kept in this browser.
+              </p>
+            </div>
+            <ThemeSwitcher />
+          </section>
         </div>
-      </form>
 
-      <form onSubmit={changePassword} className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Password</h2>
-        {passwordState.error ? <ErrorAlert>{passwordState.error}</ErrorAlert> : null}
-        <Field
-          label="Current password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={passwords.current}
-          onChange={(event) => setPasswords({ ...passwords, current: event.target.value })}
-        />
-        <Field
-          label="New password"
-          type="password"
-          autoComplete="new-password"
-          required
-          maxLength={MAX_PASSWORD_LENGTH}
-          hint={`At least ${MIN_PASSWORD_LENGTH} characters. Other devices are signed out.`}
-          value={passwords.next}
-          onChange={(event) => setPasswords({ ...passwords, next: event.target.value })}
-        />
-        <Field
-          label="Confirm new password"
-          type="password"
-          autoComplete="new-password"
-          required
-          maxLength={MAX_PASSWORD_LENGTH}
-          value={passwords.confirm}
-          onChange={(event) => setPasswords({ ...passwords, confirm: event.target.value })}
-        />
-        <div className="flex items-center gap-2">
-          <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
-            Change password
-          </button>
-          {passwordState.saved ? (
-            <span role="status" className="text-sm text-success">
-              Password changed
-            </span>
-          ) : null}
-        </div>
-      </form>
-
-      <section aria-labelledby="look-heading" className="flex flex-col gap-2">
-        <h2 id="look-heading" className="text-lg font-semibold">
-          How the admin looks
-        </h2>
-        <p className="text-sm opacity-70">
-          Light, dark, or whatever your device is set to. Kept in this browser.
-        </p>
-        <ThemeSwitcher />
-      </section>
+        <form onSubmit={changePassword} className="card flex flex-col gap-4 bg-base-100 p-5 sm:p-6">
+          <h2 className="text-base font-semibold">Password</h2>
+          {passwordState.error ? <ErrorAlert>{passwordState.error}</ErrorAlert> : null}
+          <Field
+            label="Current password"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={passwords.current}
+            onChange={(event) => setPasswords({ ...passwords, current: event.target.value })}
+          />
+          <Field
+            label="New password"
+            type="password"
+            autoComplete="new-password"
+            required
+            maxLength={MAX_PASSWORD_LENGTH}
+            hint={`At least ${MIN_PASSWORD_LENGTH} characters. Other devices are signed out.`}
+            value={passwords.next}
+            onChange={(event) => setPasswords({ ...passwords, next: event.target.value })}
+          />
+          <Field
+            label="Confirm new password"
+            type="password"
+            autoComplete="new-password"
+            required
+            maxLength={MAX_PASSWORD_LENGTH}
+            value={passwords.confirm}
+            onChange={(event) => setPasswords({ ...passwords, confirm: event.target.value })}
+          />
+          <div className="flex items-center gap-3 border-t border-base-content/8 pt-4">
+            <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
+              Change password
+            </button>
+            {passwordState.saved ? (
+              <span role="status" className="text-sm text-success">
+                Password changed
+              </span>
+            ) : null}
+          </div>
+        </form>
+      </div>
     </div>
   )
 }

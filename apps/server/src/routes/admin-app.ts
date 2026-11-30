@@ -40,7 +40,7 @@ function contentSecurityPolicy(config: ServerConfig): string {
     "connect-src 'self'",
     "font-src 'self'",
     // The page builder shows videos and maps as the site will, from their own players, and Settings,
-    // Appearance shows the site itself, from this same origin, in a live preview.
+    // The Theme page shows the site itself, from this same origin, in a live preview.
     `frame-src 'self' ${EMBED_ORIGINS.join(' ')}`,
     "object-src 'none'",
     "base-uri 'self'",

@@ -3,7 +3,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { ApiRequestError, authRequest, describeError } from '../api'
+import { AuthFrame } from '../components/auth-frame'
 import { ErrorAlert, Field } from '../components/form'
+import { Loading } from '../components/page'
 import { useAdmin } from '../context'
 import { publicSettingsQuery } from '../queries'
 import { safeRedirect } from '../redirect'
@@ -18,16 +20,7 @@ import { safeRedirect } from '../redirect'
 const adminPage = (path: string) => `${window.location.origin}/admin${path}`
 
 function AccountCard({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-base-200 p-4">
-      <div className="card w-full max-w-sm bg-base-100 shadow">
-        <div className="card-body gap-4">
-          <h1 className="card-title text-2xl">{title}</h1>
-          {children}
-        </div>
-      </div>
-    </main>
-  )
+  return <AuthFrame title={title}>{children}</AuthFrame>
 }
 
 const BackToSignIn = () => (
@@ -45,7 +38,7 @@ export function ForgotPasswordPage() {
   const [pending, setPending] = useState(false)
 
   if (!settings) {
-    return <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+    return <Loading />
   }
   if (!settings.accounts.email) {
     return (
@@ -203,7 +196,7 @@ export function SignUpPage() {
   const [confirming, setConfirming] = useState(false)
 
   if (!settings) {
-    return <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+    return <Loading />
   }
   if (!settings.accounts.signUp) {
     return (

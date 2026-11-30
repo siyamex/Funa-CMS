@@ -12,13 +12,13 @@
   --hb-accent: var(--of-color-accent, #0a7d8c);
   --hb-heading: var(--theme-font-heading, system-ui, sans-serif);
   --hb-body: var(--theme-font-body, system-ui, sans-serif);
-  --hb-container: 72rem;
+  --hb-container: calc(72rem * var(--of-width-scale, 1));
   --hb-narrow: 46rem;
-  --hb-gutter: clamp(1rem, 4vw, 2.5rem);
+  --hb-gutter: calc(clamp(1rem, 4vw, 2.5rem) * var(--of-space-scale, 1));
   --of-radius: 0.75rem;
   --of-button-radius: 999px;
-  --of-content-width: 72rem;
-  --of-wide-width: 88rem;
+  --of-content-width: calc(72rem * var(--of-width-scale, 1));
+  --of-wide-width: calc(88rem * var(--of-width-scale, 1));
   --of-gutter: var(--hb-gutter);
 }
 
@@ -157,7 +157,7 @@ main:focus {
   min-inline-size: 12rem;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--hb-border);
-  border-radius: 0.75rem;
+  border-radius: var(--of-radius);
   background: var(--hb-background);
   box-shadow: 0 12px 30px rgb(0 0 0 / 12%);
 }
@@ -242,7 +242,7 @@ main:focus {
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--hb-border);
-  border-radius: 1rem;
+  border-radius: var(--of-radius-large);
   background: var(--hb-background);
   transition:
     transform 0.2s,
@@ -321,7 +321,7 @@ main:focus {
   display: block;
   inline-size: 100%;
   margin-block-end: 2rem;
-  border-radius: 1rem;
+  border-radius: var(--of-radius-large);
 }
 
 .hb-content > * {
@@ -343,13 +343,13 @@ main:focus {
   padding: 0.5rem 1.25rem;
   border-inline-start: 4px solid var(--hb-accent);
   background: var(--hb-surface);
-  border-radius: 0.5rem;
+  border-radius: var(--of-radius-small);
 }
 
 .hb-content pre {
   overflow-x: auto;
   padding: 1rem;
-  border-radius: 0.75rem;
+  border-radius: var(--of-radius);
   background: var(--hb-surface);
 }
 
@@ -366,7 +366,7 @@ main:focus {
 }
 
 .hb-content img {
-  border-radius: 0.75rem;
+  border-radius: var(--of-radius);
 }
 
 .hb-tags {

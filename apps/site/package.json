@@ -17,11 +17,13 @@
     "@astrojs/node": "^11.1.11",
     "astro": "^7.4.7",
     "@funa-cms/core-sdk": "workspace:*",
+    "@funa-cms/theme-agency": "workspace:*",
     "@funa-cms/shared": "workspace:*",
     "@funa-cms/theme-default": "workspace:*",
     "@funa-cms/theme-folio": "workspace:*",
     "@funa-cms/theme-gazette": "workspace:*",
-    "@funa-cms/theme-harbor": "workspace:*"
+    "@funa-cms/theme-harbor": "workspace:*",
+    "@funa-cms/theme-store": "workspace:*"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

@@ -1138,3 +1138,90 @@ describe('forms', () => {
     expect(css).toContain('.of-form__trap')
   })
 })
+
+describe('widgets', () => {
+  const one = (node: AstNode) => renderAst(doc(node))
+
+  test('a counter writes plain digits to count up to, with what goes around it', () => {
+    const html = one({
+      type: 'counter',
+      attrs: { value: 1250, prefix: '$', suffix: '+', label: 'Raised <so far>' },
+    })
+    expect(html).toContain('data-of-count="1250"')
+    expect(html).toContain('$<span class="of-counter__value" data-of-count="1250">1250</span>+')
+    expect(html).toContain('Raised &lt;so far&gt;')
+    // A value that isn't a number counts to nothing rather than breaking the page.
+    expect(one({ type: 'counter', attrs: { value: 'lots' } })).toContain('data-of-count="0"')
+  })
+
+  test('a progress bar is a labelled progressbar, kept between 0 and 100', () => {
+    const html = one({ type: 'progressBar', attrs: { label: 'Design', percent: 140 } })
+    expect(html).toContain('role="progressbar"')
+    expect(html).toContain('aria-valuenow="100"')
+    expect(html).toContain('--of-progress:100%')
+    expect(html).toContain('aria-label="Design"')
+  })
+
+  test('a notice has its tone and icon, and says nothing when it has no words', () => {
+    const html = one({ type: 'notice', attrs: { tone: 'warning', title: 'Closed', text: 'Today' } })
+    expect(html).toContain('of-notice--warning')
+    expect(html).toContain('role="note"')
+    expect(html).toContain('<svg')
+    expect(one({ type: 'notice', attrs: { tone: 'bogus', title: 'Hi' } })).toContain(
+      'of-notice--info',
+    )
+    expect(one({ type: 'notice', attrs: {} })).toBe('')
+  })
+
+  test('a rating is read out as a score, in halves, out of five', () => {
+    const html = one({ type: 'rating', attrs: { value: 4.3, label: 'Our guests' } })
+    expect(html).toContain('aria-label="4.5 out of 5"')
+    expect(html).toContain('--of-rating:90%')
+    expect(html).toContain('Our guests')
+    expect(one({ type: 'rating', attrs: { value: 9 } })).toContain('aria-label="5 out of 5"')
+  })
+
+  test('an icon box links only to safe addresses, and has a heading', () => {
+    const html = one({
+      type: 'iconBox',
+      attrs: {
+        icon: 'truck',
+        title: 'Fast',
+        text: 'Next day',
+        href: '/shipping',
+        layout: 'beside',
+      },
+    })
+    expect(html).toContain('of-icon-box--beside')
+    expect(html).toContain('<h3 class="of-icon-box__title">Fast</h3>')
+    expect(html).toContain('href="/shipping"')
+    expect(html).toContain('Find out more')
+    const unsafe = one({ type: 'iconBox', attrs: { icon: 'nope', href: 'javascript:alert(1)' } })
+    expect(unsafe).not.toContain('javascript')
+    expect(unsafe).not.toContain('<a ')
+  })
+})
+
+describe('motion', () => {
+  test('hover effects and the newer animations are written as classes on the site', () => {
+    const html = renderAst(
+      doc({
+        type: 'paragraph',
+        attrs: { design: { animation: 'slide-start', hover: 'lift' } },
+        content: [{ type: 'text', text: 'Hi' }],
+      }),
+    )
+    expect(html).toContain('of-anim--slide-start')
+    expect(html).toContain('of-hover--lift')
+    // Only values on the lists.
+    const bad = renderAst(
+      doc({
+        type: 'paragraph',
+        attrs: { design: { animation: 'spin', hover: 'explode' } },
+        content: [{ type: 'text', text: 'Hi' }],
+      }),
+    )
+    expect(bad).not.toContain('of-anim')
+    expect(bad).not.toContain('of-hover')
+  })
+})

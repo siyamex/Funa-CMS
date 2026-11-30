@@ -1,9 +1,11 @@
 import { slugSchema } from '@funa-cms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
+import { ArrowLeft, CornerDownRight, Pencil, Plus, Search, Tags, Trash2 } from 'lucide-react'
 import { type FormEvent, useId, useMemo, useState } from 'react'
 import { call, describeError } from '../api'
 import { ErrorAlert, Field } from '../components/form'
+import { EmptyState, Loading, PageHeader } from '../components/page'
 import { Dialog } from '../components/ui'
 import { useAdmin } from '../context'
 import { hasCapability, meQuery, type Term, taxonomiesQuery, termsQuery } from '../queries'
@@ -226,16 +228,19 @@ export function TermsPage() {
   const rows = useMemo(() => flatten(terms), [terms])
 
   const taxonomy = taxonomies?.find((item) => item.slug === slug)
-  if (!me || !taxonomies)
-    return <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+  if (!me || !taxonomies) return <Loading />
   if (!taxonomy) {
     return (
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Taxonomy not found</h1>
-        <Link to="/taxonomies" className="link">
-          All taxonomies
-        </Link>
-      </div>
+      <PageHeader
+        module="taxonomies"
+        title="Taxonomy not found"
+        description="There’s no taxonomy at this address."
+        actions={
+          <Link to="/taxonomies" className="btn btn-sm">
+            All taxonomies
+          </Link>
+        }
+      />
     )
   }
 
@@ -258,77 +263,112 @@ export function TermsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Link to="/taxonomies" className="link text-sm">
-        ← All taxonomies
+    <div className="flex flex-col gap-6">
+      <Link
+        to="/taxonomies"
+        className="link link-hover -mb-3 inline-flex items-center gap-1 self-start text-sm opacity-70"
+      >
+        <ArrowLeft size={14} aria-hidden="true" className="rtl:-scale-x-100" />
+        All taxonomies
       </Link>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{taxonomy.name}</h1>
-        {canManage ? (
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => setDialog({ editing: null })}
-          >
-            Add {taxonomy.hierarchical ? 'category' : 'term'}
-          </button>
-        ) : null}
-      </div>
-      {taxonomy.description ? <p className="opacity-70">{taxonomy.description}</p> : null}
-      <label className="sr-only" htmlFor="term-filter">
-        Filter by name
-      </label>
-      <input
-        id="term-filter"
-        type="search"
-        className="input input-sm self-start"
-        placeholder="Filter by name"
-        value={filter}
-        onChange={(event) => setFilter(event.target.value)}
+      <PageHeader
+        module="taxonomies"
+        title={taxonomy.name}
+        description={taxonomy.description || null}
+        actions={
+          canManage ? (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setDialog({ editing: null })}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Add {taxonomy.hierarchical ? 'category' : 'term'}
+            </button>
+          ) : null
+        }
       />
-      {error ? <ErrorAlert>{describeError(error)}</ErrorAlert> : null}
-      {isLoading ? (
-        <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
-      ) : visible.length === 0 ? (
-        <p className="py-6 text-center opacity-70">{filter ? 'Nothing matches.' : 'None yet.'}</p>
-      ) : (
-        <ul
-          aria-label={taxonomy.name}
-          className="flex flex-col divide-y divide-base-300 rounded-box bg-base-100 shadow-sm"
-        >
-          {visible.map(({ term, depth }) => (
-            <li key={term.id} className="flex items-center justify-between gap-2 px-4 py-2">
-              <span style={{ paddingInlineStart: `${depth * 1.5}rem` }}>
-                {term.name}
-                <span className="ms-2 text-xs opacity-60">{term.slug}</span>
-              </span>
-              {canManage ? (
-                <span className="flex gap-1">
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-xs"
-                    aria-label={`Edit ${term.name}`}
-                    onClick={() => setDialog({ editing: term })}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-xs text-error"
-                    aria-label={`Delete ${term.name}`}
-                    onClick={() => {
-                      setDeleteError(null)
-                      setDeleting(term)
-                    }}
-                  >
-                    Delete
-                  </button>
+      <div className="card overflow-hidden bg-base-100">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-base-content/8 p-2">
+          <label className="sr-only" htmlFor="term-filter">
+            Filter by name
+          </label>
+          <span className="input input-sm w-full sm:w-64">
+            <Search size={14} className="shrink-0 opacity-50" aria-hidden="true" />
+            <input
+              id="term-filter"
+              type="search"
+              placeholder="Filter by name"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+            />
+          </span>
+          <span className="px-2 text-xs opacity-60">
+            {terms.length} {terms.length === 1 ? 'term' : 'terms'}
+          </span>
+        </div>
+        {error ? (
+          <div className="p-3">
+            <ErrorAlert>{describeError(error)}</ErrorAlert>
+          </div>
+        ) : null}
+        {isLoading ? (
+          <Loading />
+        ) : visible.length === 0 ? (
+          <EmptyState icon={Tags} title={filter ? 'Nothing matches.' : 'None yet.'}>
+            {filter ? null : `Add the first one to start grouping posts.`}
+          </EmptyState>
+        ) : (
+          <ul aria-label={taxonomy.name} className="flex flex-col divide-y divide-base-content/6">
+            {visible.map(({ term, depth }) => (
+              <li
+                key={term.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 transition-colors hover:bg-primary/4"
+              >
+                <span
+                  className="flex min-w-0 items-center gap-2"
+                  style={{ paddingInlineStart: `${Math.min(depth, 6) * 1.25}rem` }}
+                >
+                  {depth > 0 ? (
+                    <CornerDownRight
+                      size={14}
+                      className="shrink-0 opacity-40 rtl:-scale-x-100"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <span className="font-medium">{term.name}</span>
+                  <span className="truncate font-mono text-xs opacity-55">{term.slug}</span>
                 </span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
+                {canManage ? (
+                  <span className="flex gap-1">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-xs"
+                      aria-label={`Edit ${term.name}`}
+                      onClick={() => setDialog({ editing: term })}
+                    >
+                      <Pencil size={13} aria-hidden="true" />
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-xs text-error"
+                      aria-label={`Delete ${term.name}`}
+                      onClick={() => {
+                        setDeleteError(null)
+                        setDeleting(term)
+                      }}
+                    >
+                      <Trash2 size={13} aria-hidden="true" />
+                      Delete
+                    </button>
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <TermDialog
         open={dialog !== null}

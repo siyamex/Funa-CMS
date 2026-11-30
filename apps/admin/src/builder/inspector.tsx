@@ -6,6 +6,7 @@ import {
   type AstNode,
   animations,
   choiceKinds,
+  counterOf,
   DEFAULT_HTML_HEIGHT,
   DEFAULT_MENU,
   type Device,
@@ -14,13 +15,18 @@ import {
   embedFromUrl,
   type FormFieldKind,
   HEX_COLOR,
+  type HoverEffect,
+  hoverEffects,
+  iconBoxOf,
   iconNames,
   isHiddenOn,
   isPluginBlockType,
   isSafeUrl,
   isSocialUrl,
   MAX_ACCORDION_ITEMS,
+  MAX_AFFIX,
   MAX_COPYRIGHT_TEXT,
+  MAX_COUNTER,
   MAX_FIELD_HELP,
   MAX_FIELD_LABEL,
   MAX_FIELD_OPTIONS,
@@ -37,16 +43,23 @@ import {
   MAX_SOCIAL_LINKS,
   MAX_SUCCESS_MESSAGE,
   MAX_TABS,
+  MAX_WIDGET_LABEL,
+  MAX_WIDGET_TEXT,
   MIN_HTML_HEIGHT,
   MIN_MAP_ZOOM,
   mapPlaceOf,
+  noticeOf,
+  noticeTones,
   parseMapPlace,
+  progressOf,
+  ratingOf,
   type ShareNetwork,
   type SocialNetwork,
   shareNetworks,
   socialNetworks,
   withAnimation,
   withHidden,
+  withHover,
 } from '@funa-cms/shared'
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { MediaPicker } from '../media/media-picker'
@@ -914,6 +927,16 @@ function ContentSettings({ node }: { node: AstNode }) {
       return <IconSettings node={node} />
     case 'socialLinks':
       return <SocialSettings node={node} />
+    case 'counter':
+      return <CounterSettings node={node} />
+    case 'progressBar':
+      return <ProgressSettings node={node} />
+    case 'notice':
+      return <NoticeSettings node={node} />
+    case 'rating':
+      return <RatingSettings node={node} />
+    case 'iconBox':
+      return <IconBoxSettings node={node} />
     case 'map':
       return <MapSettings node={node} />
     case 'html':
@@ -1417,6 +1440,326 @@ function IconSettings({ node }: { node: AstNode }) {
   )
 }
 
+/** A whole number setting, kept within its limits, saved as it's typed when it's a number. */
+function NumberSetting({
+  label,
+  value,
+  min,
+  max,
+  step = 1,
+  hint,
+  onChange,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  step?: number
+  hint?: string
+  onChange: (value: number) => void
+}) {
+  const id = useId()
+  const [draft, setDraft] = useState(String(value))
+  useEffect(() => setDraft(String(value)), [value])
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-xs font-medium">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="number"
+        inputMode="decimal"
+        className="input input-sm w-full"
+        min={min}
+        max={max}
+        step={step}
+        value={draft}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        onChange={(event) => {
+          setDraft(event.target.value)
+          const number = Number(event.target.value)
+          if (event.target.value.trim() !== '' && Number.isFinite(number)) {
+            onChange(Math.min(max, Math.max(min, Math.round(number / step) * step)))
+          }
+        }}
+      />
+      {hint ? (
+        <p id={`${id}-hint`} className="text-xs opacity-60">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/** A few lines of plain text, saved as they're typed. */
+function TextAreaSetting({
+  label,
+  value,
+  max,
+  onChange,
+}: {
+  label: string
+  value: string
+  max: number
+  onChange: (value: string) => void
+}) {
+  const id = useId()
+  const [draft, setDraft] = useState(value)
+  useEffect(() => setDraft(value), [value])
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-xs font-medium">
+        {label}
+      </label>
+      <textarea
+        id={id}
+        className="textarea textarea-sm w-full"
+        rows={3}
+        maxLength={max}
+        value={draft}
+        onChange={(event) => {
+          setDraft(event.target.value)
+          onChange(event.target.value)
+        }}
+      />
+    </div>
+  )
+}
+
+const tooLong = (max: number) => (value: string) =>
+  value.length > max ? `Keep it to ${max} characters` : null
+
+function CounterSettings({ node }: { node: AstNode }) {
+  const set = useSet(node)
+  const counter = counterOf(node.attrs)
+  return (
+    <>
+      <NumberSetting
+        label="Number"
+        value={counter.value}
+        min={0}
+        max={MAX_COUNTER}
+        hint="It counts up to this on the site as it comes into view."
+        onChange={(value) => set({ value })}
+      />
+      <div className="grid grid-cols-2 gap-2">
+        <TextSetting
+          label="Before it"
+          value={counter.prefix}
+          placeholder="$"
+          check={tooLong(MAX_AFFIX)}
+          onChange={(prefix) => set({ prefix: prefix || undefined })}
+        />
+        <TextSetting
+          label="After it"
+          value={counter.suffix}
+          placeholder="+"
+          check={tooLong(MAX_AFFIX)}
+          onChange={(suffix) => set({ suffix: suffix || undefined })}
+        />
+      </div>
+      <TextSetting
+        label="What it counts"
+        value={counter.label}
+        placeholder="Happy customers"
+        check={tooLong(MAX_WIDGET_LABEL)}
+        onChange={(label) => set({ label: label || undefined })}
+      />
+      <Choices
+        label="Alignment"
+        value={str(node.attrs, 'align') ?? 'start'}
+        options={ALIGN}
+        onChange={(align) => set({ align: align === 'start' ? undefined : align })}
+      />
+    </>
+  )
+}
+
+function ProgressSettings({ node }: { node: AstNode }) {
+  const set = useSet(node)
+  const progress = progressOf(node.attrs)
+  return (
+    <>
+      <TextSetting
+        label="Label"
+        value={progress.label}
+        placeholder="Design"
+        check={tooLong(MAX_WIDGET_LABEL)}
+        onChange={(label) => set({ label: label || undefined })}
+      />
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between text-xs font-medium">
+          <span aria-hidden="true">How full</span>
+          <span className="tabular-nums opacity-70">{progress.percent}%</span>
+        </div>
+        <input
+          type="range"
+          className="range range-xs range-primary"
+          aria-label="How full, in percent"
+          min={0}
+          max={100}
+          step={1}
+          value={progress.percent}
+          onChange={(event) => set({ percent: Number(event.target.value) })}
+        />
+      </div>
+      <p className="text-xs opacity-60">The bar is in the accent colour, and fills as it’s seen.</p>
+    </>
+  )
+}
+
+const TONE_LABELS = {
+  info: 'Information',
+  success: 'Success',
+  warning: 'Warning',
+  danger: 'Danger',
+} as const
+
+function NoticeSettings({ node }: { node: AstNode }) {
+  const set = useSet(node)
+  const notice = noticeOf(node.attrs)
+  return (
+    <>
+      <Choices
+        label="Kind"
+        value={notice.tone}
+        options={noticeTones.map((tone) => ({ value: tone, label: TONE_LABELS[tone] }))}
+        onChange={(tone) => set({ tone })}
+      />
+      <TextSetting
+        label="Title"
+        value={notice.title}
+        check={tooLong(MAX_WIDGET_LABEL)}
+        onChange={(title) => set({ title: title || undefined })}
+      />
+      <TextAreaSetting
+        label="Message"
+        value={notice.text}
+        max={MAX_WIDGET_TEXT}
+        onChange={(text) => set({ text: text || undefined })}
+      />
+    </>
+  )
+}
+
+function RatingSettings({ node }: { node: AstNode }) {
+  const set = useSet(node)
+  const rating = ratingOf(node.attrs)
+  return (
+    <>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 text-xs font-medium">Stars</legend>
+        <div className="join flex-wrap">
+          {[1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((value) => (
+            <button
+              key={value}
+              type="button"
+              className={`btn btn-xs join-item ${rating.value === value ? 'btn-primary' : ''}`}
+              aria-pressed={rating.value === value}
+              aria-label={`${value} out of 5`}
+              onClick={() => set({ value })}
+            >
+              {value}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <TextSetting
+        label="Beside the stars"
+        value={rating.label}
+        placeholder="Rated 4.9 by 200 customers"
+        check={tooLong(MAX_WIDGET_LABEL)}
+        onChange={(label) => set({ label: label || undefined })}
+      />
+      <Choices
+        label="Alignment"
+        value={str(node.attrs, 'align') ?? 'start'}
+        options={ALIGN}
+        onChange={(align) => set({ align: align === 'start' ? undefined : align })}
+      />
+    </>
+  )
+}
+
+function IconBoxSettings({ node }: { node: AstNode }) {
+  const set = useSet(node)
+  const box = iconBoxOf(node.attrs)
+  return (
+    <>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="mb-1 text-xs font-medium">Icon</legend>
+        <div className="grid grid-cols-6 gap-1">
+          {iconNames.map((name) => (
+            <button
+              key={name}
+              type="button"
+              className={`btn btn-square btn-sm ${box.icon === name ? 'btn-primary' : 'btn-ghost'}`}
+              aria-label={name.replace('-', ' ')}
+              aria-pressed={box.icon === name}
+              title={name.replace('-', ' ')}
+              onClick={() => set({ icon: name })}
+            >
+              <span
+                className="text-lg"
+                // biome-ignore lint/security/noDangerouslySetInnerHtml: the renderer's own drawings, constants of its code.
+                dangerouslySetInnerHTML={{ __html: iconSvg(name) }}
+              />
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <TextSetting
+        label="Title"
+        value={box.title}
+        check={tooLong(MAX_WIDGET_LABEL)}
+        onChange={(title) => set({ title: title || undefined })}
+      />
+      <TextAreaSetting
+        label="Text"
+        value={box.text}
+        max={MAX_WIDGET_TEXT}
+        onChange={(text) => set({ text: text || undefined })}
+      />
+      <TextSetting
+        label="Link"
+        value={str(node.attrs, 'href') ?? ''}
+        placeholder="/services"
+        hint="Optional. A page of the site, or a full address."
+        check={(value) =>
+          value === '' || isSafeUrl(value) ? null : 'Use an address starting with / or https://'
+        }
+        onChange={(href) => set({ href: href || undefined })}
+      />
+      {box.href ? (
+        <TextSetting
+          label="Link text"
+          value={str(node.attrs, 'linkLabel') ?? ''}
+          placeholder="Find out more"
+          check={tooLong(MAX_WIDGET_LABEL)}
+          onChange={(linkLabel) => set({ linkLabel: linkLabel || undefined })}
+        />
+      ) : null}
+      <Choices
+        label="Icon position"
+        value={box.layout}
+        options={[
+          { value: 'stacked', label: 'Above' },
+          { value: 'beside', label: 'Beside' },
+        ]}
+        onChange={(layout) => set({ layout })}
+      />
+      <Choices
+        label="Alignment"
+        value={str(node.attrs, 'align') ?? 'start'}
+        options={ALIGN}
+        onChange={(align) => set({ align: align === 'start' ? undefined : align })}
+      />
+    </>
+  )
+}
+
 interface SocialRow {
   network: SocialNetwork
   url: string
@@ -1795,6 +2138,16 @@ const ANIMATION_LABELS: Record<Animation, string> = {
   fade: 'Fade in',
   rise: 'Rise into place',
   zoom: 'Grow into place',
+  'slide-start': 'Slide in from the start',
+  'slide-end': 'Slide in from the end',
+  flip: 'Tip up into place',
+}
+
+const HOVER_LABELS: Record<HoverEffect, string> = {
+  lift: 'Lift, with a shadow',
+  grow: 'Grow a little',
+  glow: 'Glow in the accent colour',
+  brighten: 'Brighten',
 }
 
 /** Whether each device shows the elements picked, how they come into view, and a section's anchor. */
@@ -1828,6 +2181,17 @@ function OtherSettings({ nodes }: { nodes: readonly AstNode[] }) {
         })
       }, doc),
     )
+  const hoverAll = (hover: HoverEffect | undefined) =>
+    change((doc) =>
+      ids.reduce((current, id) => {
+        const at = pathOf(current, id)
+        if (!at) return current
+        const here = nodeAt(current, at) as AstNode
+        return setAttrs(current, at, { design: withHover(here.attrs?.['design'], hover) })
+      }, doc),
+    )
+  const hovers = designs.map((design) => design?.hover ?? '')
+  const hoverMixed = hovers.some((each) => each !== hovers[0])
   const chosen = designs.map((design) => design?.animation ?? '')
   const animationMixed = chosen.some((each) => each !== chosen[0])
   const single = nodes.length === 1 ? nodes[0] : undefined
@@ -1865,6 +2229,37 @@ function OtherSettings({ nodes }: { nodes: readonly AstNode[] }) {
         <p id={`${animationId}-hint`} className="text-xs opacity-60">
           Shown on the site, once, as it comes into view. Never for readers who ask for less motion.
         </p>
+      </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor={`${animationId}-hover`} className="text-xs font-medium">
+          When the pointer is over it
+        </label>
+        <select
+          id={`${animationId}-hover`}
+          className="select select-sm"
+          value={hoverMixed ? 'mixed' : hovers[0]}
+          onChange={(event) => {
+            const value = event.target.value
+            if (value === 'mixed') return
+            hoverAll(
+              (hoverEffects as readonly string[]).includes(value)
+                ? (value as HoverEffect)
+                : undefined,
+            )
+          }}
+        >
+          {hoverMixed ? (
+            <option value="mixed" disabled>
+              Different for each
+            </option>
+          ) : null}
+          <option value="">Nothing</option>
+          {hoverEffects.map((hover) => (
+            <option key={hover} value={hover}>
+              {HOVER_LABELS[hover]}
+            </option>
+          ))}
+        </select>
       </div>
       <fieldset className="flex flex-col gap-1">
         <legend className="mb-1 text-xs font-medium">Show on</legend>

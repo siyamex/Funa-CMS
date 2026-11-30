@@ -1,0 +1,97 @@
+---
+import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
+import Layout from '../components/Layout.astro'
+import ProductCard from '../components/ProductCard.astro'
+
+/**
+ * Lists as a shop's shelves: the home page opens with a banner, a category is a collection, and every
+ * list shows its posts as product cards.
+ */
+type Props = TemplateProps<Exclude<RenderableRoute, { kind: 'post' } | { kind: 'notFound' }>>
+
+const { page, route } = Astro.props
+const { site } = page
+const { listing } = route
+const front = route.kind === 'home' && listing.page === 1
+
+const heading =
+  route.kind === 'search'
+    ? route.query
+      ? `Search results for “${route.query}”`
+      : 'Search the shop'
+    : route.kind === 'term'
+      ? route.term.name
+      : route.kind === 'author'
+        ? route.author.name
+        : route.kind === 'archive'
+          ? route.postType.plural
+          : 'New in'
+const kicker =
+  route.kind === 'term' ? route.taxonomy.name : route.kind === 'author' ? 'Chosen by' : null
+const description = route.kind === 'term' ? route.term.description : null
+const later = listing.page > 1 ? `Page ${listing.page}` : null
+const count = listing.totalItems === 1 ? '1 item' : `${listing.totalItems} items`
+const empty =
+  route.kind === 'search'
+    ? route.query
+      ? 'Nothing matched. Try other words.'
+      : 'What are you looking for?'
+    : 'Nothing is on the shelves here yet.'
+---
+
+<Layout page={page}>
+  {
+    front ? (
+      <section class="st-banner">
+        <div class="st-container st-banner-inner">
+          <p class="st-kicker">Welcome</p>
+          <h1>{site.title}</h1>
+          {site.tagline && <p class="st-lede">{site.tagline}</p>}
+          {listing.items.length > 0 && (
+            <div class="of-buttons">
+              <a class="of-button of-button--primary of-button--large" href="#products">
+                Shop now
+              </a>
+            </div>
+          )}
+        </div>
+      </section>
+    ) : (
+      <header class="st-heading">
+        <div class="st-container">
+          {kicker && <p class="st-kicker">{kicker}</p>}
+          <h1>
+            {heading}
+            {later && <span class="st-page-number">{later}</span>}
+          </h1>
+          {description && <p class="st-lede">{description}</p>}
+        </div>
+      </header>
+    )
+  }
+  <div class="st-container st-section" id="products">
+    {route.kind === 'search' && <SearchForm query={route.query} />}
+    {
+      listing.items.length > 0 && (
+        <div class="st-shelf-head">
+          {front ? <h2>{heading}</h2> : <span />}
+          <p class="st-count">{count}</p>
+        </div>
+      )
+    }
+    {
+      listing.items.length === 0 ? (
+        <p class="st-empty">{empty}</p>
+      ) : (
+        <div class="st-grid">
+          {listing.items.map((item, index) => (
+            <ProductCard item={item} eager={index < 2 && listing.page === 1} />
+          ))}
+        </div>
+      )
+    }
+    <Pagination listing={listing} />
+  </div>
+</Layout>

@@ -1,9 +1,21 @@
 import type { FormSubmissionStatus } from '@funa-cms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
+import {
+  Download,
+  Inbox,
+  Mail,
+  MailCheck,
+  MailOpen,
+  Paperclip,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react'
 import { type FormEvent, useEffect, useId, useState } from 'react'
 import { call, describeError } from '../api'
 import { ErrorAlert } from '../components/form'
+import { EmptyState, Loading, NoAccess, PageHeader, Section } from '../components/page'
 import { Dialog } from '../components/ui'
 import { useAdmin } from '../context'
 import { hasCapability, meQuery } from '../queries'
@@ -74,13 +86,12 @@ export function FormsPage() {
     if (opened?.status === 'new') void setStatus(opened.id, 'read')
   }, [opened?.id, opened?.status])
 
-  if (!me) return <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+  if (!me) return <Loading />
   if (!hasCapability(me, 'form.manage')) {
     return (
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Forms</h1>
-        <p>Your role doesn’t include reading what’s sent with the site’s forms.</p>
-      </div>
+      <NoAccess module="forms" title="Forms">
+        Your role doesn’t include reading what’s sent with the site’s forms.
+      </NoAccess>
     )
   }
 
@@ -103,20 +114,38 @@ export function FormsPage() {
   const current = items.find((each) => each.formId === form)
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Forms</h1>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        module="forms"
+        title="Forms"
+        description="Everything people send with the site’s forms, kept here to read and answer."
+        actions={
+          current ? (
+            <a
+              className="btn btn-sm"
+              href={`/api/forms/${current.formId}/export`}
+              download
+              aria-label={`Download “${current.name}” as a spreadsheet (CSV)`}
+            >
+              <Download size={16} aria-hidden="true" />
+              Download as CSV
+            </a>
+          ) : null
+        }
+      />
       {error ? <ErrorAlert>{error}</ErrorAlert> : null}
-      {forms.data ? (
-        <NoticeSetting mailConfigured={forms.data.mailConfigured} email={forms.data.notify.email} />
-      ) : null}
-      <div className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)_minmax(0,1.2fr)]">
-        <nav aria-label="Forms" className="flex flex-col gap-1">
+      <div className="card grid overflow-hidden bg-base-100 lg:grid-cols-[13rem_minmax(0,1fr)_minmax(0,1.3fr)]">
+        <nav
+          aria-label="Forms"
+          className="flex flex-col gap-1 border-b border-base-content/8 p-2 lg:border-e lg:border-b-0"
+        >
           <button
             type="button"
             className={`btn btn-sm justify-start ${!form && !spam ? 'btn-active' : 'btn-ghost'}`}
             aria-pressed={!form && !spam}
             onClick={() => void choose({})}
           >
+            <Inbox size={15} aria-hidden="true" />
             Everything
           </button>
           {items.map((each) => (
@@ -127,7 +156,10 @@ export function FormsPage() {
               aria-pressed={form === each.formId && !spam}
               onClick={() => void choose({ form: each.formId })}
             >
-              <span className="truncate">{each.name}</span>
+              <span className="flex min-w-0 items-center gap-2">
+                <Mail size={15} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">{each.name}</span>
+              </span>
               {each.unread > 0 ? (
                 <span className="badge badge-sm badge-primary">
                   {each.unread}
@@ -142,24 +174,30 @@ export function FormsPage() {
             aria-pressed={spam === true}
             onClick={() => void choose({ spam: true })}
           >
+            <ShieldAlert size={15} aria-hidden="true" />
             Spam
           </button>
-          {current ? (
-            <a className="link mt-2 text-sm" href={`/api/forms/${current.formId}/export`} download>
-              Download “{current.name}” as a spreadsheet (CSV)
-            </a>
-          ) : null}
         </nav>
 
-        <section aria-label="Sent" className="flex flex-col gap-1">
+        <section
+          aria-label="Sent"
+          className="flex flex-col border-b border-base-content/8 lg:border-e lg:border-b-0"
+        >
           {list.isLoading ? (
-            <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+            <Loading />
           ) : list.error ? (
-            <ErrorAlert>{describeError(list.error)}</ErrorAlert>
+            <div className="p-3">
+              <ErrorAlert>{describeError(list.error)}</ErrorAlert>
+            </div>
           ) : list.data?.items.length === 0 ? (
-            <p className="text-sm opacity-70">{spam ? 'No spam.' : 'Nothing has been sent yet.'}</p>
+            <EmptyState
+              icon={spam ? ShieldCheck : Inbox}
+              title={spam ? 'No spam.' : 'Nothing has been sent yet.'}
+            >
+              {spam ? null : 'Messages arrive here when someone sends a form on the site.'}
+            </EmptyState>
           ) : (
-            <ul className="flex flex-col gap-1">
+            <ul className="flex flex-col divide-y divide-base-content/6">
               {list.data?.items.map((item) => {
                 const preview = item.answers
                   .slice(0, 2)
@@ -169,7 +207,7 @@ export function FormsPage() {
                   <li key={item.id}>
                     <button
                       type="button"
-                      className={`flex w-full flex-col items-start rounded-box border p-2 text-start ${submission === item.id ? 'border-primary' : 'border-base-300'}`}
+                      className={`flex w-full flex-col items-start gap-0.5 px-4 py-3 text-start transition-colors ${submission === item.id ? 'bg-primary/8' : 'hover:bg-base-content/4'}`}
                       aria-current={submission === item.id ? 'true' : undefined}
                       onClick={() =>
                         void choose({
@@ -179,11 +217,21 @@ export function FormsPage() {
                         })
                       }
                     >
-                      <span className="flex w-full justify-between gap-2 text-xs opacity-70">
-                        <span>{item.formName}</span>
-                        <span>{when(item.createdAt)}</span>
+                      <span className="flex w-full items-center justify-between gap-2 text-xs">
+                        <span className="flex min-w-0 items-center gap-1.5 opacity-70">
+                          {item.status === 'new' ? (
+                            <span
+                              aria-hidden="true"
+                              className="size-2 shrink-0 rounded-full bg-primary"
+                            />
+                          ) : null}
+                          <span className="truncate">{item.formName}</span>
+                        </span>
+                        <span className="shrink-0 opacity-60">{when(item.createdAt)}</span>
                       </span>
-                      <span className={`truncate ${item.status === 'new' ? 'font-semibold' : ''}`}>
+                      <span
+                        className={`w-full truncate ${item.status === 'new' ? 'font-semibold' : 'opacity-85'}`}
+                      >
                         {item.status === 'new' ? <span className="sr-only">New: </span> : null}
                         {preview || 'No answers'}
                       </span>
@@ -195,85 +243,99 @@ export function FormsPage() {
           )}
         </section>
 
-        <section aria-label="Opened" className="flex flex-col gap-3">
+        <section aria-label="Opened" className="flex min-h-64 flex-col">
           {!submission ? (
-            <p className="text-sm opacity-70">Choose one to read it.</p>
+            <EmptyState icon={MailOpen} title="Choose one to read it." />
           ) : open.isLoading ? (
-            <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+            <Loading />
           ) : open.error || !opened ? (
-            <ErrorAlert>{open.error ? describeError(open.error) : 'Not found'}</ErrorAlert>
+            <div className="p-3">
+              <ErrorAlert>{open.error ? describeError(open.error) : 'Not found'}</ErrorAlert>
+            </div>
           ) : (
-            <article className="card bg-base-100 shadow-sm">
-              <div className="card-body gap-3 p-4">
+            <article className="flex flex-col gap-4 p-5">
+              <div>
                 <h2 className="text-lg font-semibold">{opened.formName}</h2>
-                <p className="text-xs opacity-70">Sent {when(opened.createdAt)}</p>
-                <dl className="flex flex-col gap-3">
-                  {opened.answers.map((answer) => (
-                    <div key={answer.name}>
-                      <dt className="text-xs font-medium opacity-70">{answer.label}</dt>
-                      <dd className="whitespace-pre-wrap break-words">
-                        {answer.kind === 'file'
-                          ? (() => {
-                              const file = opened.files.find((each) => each.field === answer.name)
-                              return file ? (
-                                <a
-                                  className="link"
-                                  href={`/api/forms/submissions/${opened.id}/files/${file.id}`}
-                                  download={file.name}
-                                >
-                                  {file.name} ({Math.max(1, Math.round(file.size / 1024))} KB)
-                                </a>
-                              ) : (
-                                valueText(answer.value)
-                              )
-                            })()
-                          : valueText(answer.value)}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="flex flex-wrap gap-2 border-t border-base-300 pt-3">
-                  {opened.status === 'spam' ? (
+                <p className="text-xs opacity-60">Sent {when(opened.createdAt)}</p>
+              </div>
+              <dl className="flex flex-col gap-3">
+                {opened.answers.map((answer) => (
+                  <div key={answer.name} className="rounded-xl bg-base-200/70 px-4 py-3">
+                    <dt className="text-xs font-medium opacity-60">{answer.label}</dt>
+                    <dd className="whitespace-pre-wrap break-words">
+                      {answer.kind === 'file'
+                        ? (() => {
+                            const file = opened.files.find((each) => each.field === answer.name)
+                            return file ? (
+                              <a
+                                className="link inline-flex items-center gap-1"
+                                href={`/api/forms/submissions/${opened.id}/files/${file.id}`}
+                                download={file.name}
+                              >
+                                <Paperclip size={14} aria-hidden="true" />
+                                {file.name} ({Math.max(1, Math.round(file.size / 1024))} KB)
+                              </a>
+                            ) : (
+                              valueText(answer.value)
+                            )
+                          })()
+                        : valueText(answer.value)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="flex flex-wrap gap-2 border-t border-base-content/8 pt-4">
+                {opened.status === 'spam' ? (
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => void setStatus(opened.id, 'read')}
+                  >
+                    <ShieldCheck size={14} aria-hidden="true" />
+                    Not spam
+                  </button>
+                ) : (
+                  <>
                     <button
                       type="button"
                       className="btn btn-sm"
-                      onClick={() => void setStatus(opened.id, 'read')}
+                      onClick={() =>
+                        void setStatus(opened.id, opened.status === 'new' ? 'read' : 'new')
+                      }
                     >
-                      Not spam
+                      {opened.status === 'new' ? (
+                        <MailCheck size={14} aria-hidden="true" />
+                      ) : (
+                        <Mail size={14} aria-hidden="true" />
+                      )}
+                      {opened.status === 'new' ? 'Mark as read' : 'Mark as unread'}
                     </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        onClick={() =>
-                          void setStatus(opened.id, opened.status === 'new' ? 'read' : 'new')
-                        }
-                      >
-                        {opened.status === 'new' ? 'Mark as read' : 'Mark as unread'}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        onClick={() => void setStatus(opened.id, 'spam')}
-                      >
-                        Spam
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-error btn-outline"
-                    onClick={() => setDeleting(true)}
-                  >
-                    Delete
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => void setStatus(opened.id, 'spam')}
+                    >
+                      <ShieldAlert size={14} aria-hidden="true" />
+                      Spam
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-sm btn-error btn-soft"
+                  onClick={() => setDeleting(true)}
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                  Delete
+                </button>
               </div>
             </article>
           )}
         </section>
       </div>
+      {forms.data ? (
+        <NoticeSetting mailConfigured={forms.data.mailConfigured} email={forms.data.notify.email} />
+      ) : null}
       <Dialog
         open={deleting}
         title="Delete this for good?"
@@ -331,40 +393,44 @@ function NoticeSetting({
     }
   }
   return (
-    <form onSubmit={submit} className="flex max-w-xl flex-col gap-1">
-      <label htmlFor={inputId} className="text-sm font-medium">
-        Email each one to
-      </label>
-      <div className="flex gap-2">
-        <input
-          id={inputId}
-          type="email"
-          className="input input-sm flex-1"
-          placeholder="you@example.com"
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-        />
-        <button type="submit" className="btn btn-sm" disabled={saving}>
-          Save
-        </button>
-        {saved ? (
-          <span role="status" className="self-center text-sm text-success">
-            Saved
-          </span>
-        ) : null}
-      </div>
-      {mailConfigured ? (
-        <p className="text-xs opacity-70">
-          Leave it empty for no emails. Everything sent is kept here either way.
-        </p>
-      ) : (
-        <p className="text-xs text-warning">
-          The server isn’t set up to send email, so no notices go out. Set MAIL_PROVIDER,
-          MAIL_API_KEY and MAIL_FROM on the server to send them. Everything sent is kept here either
-          way.
-        </p>
-      )}
-      {problem ? <ErrorAlert>{problem}</ErrorAlert> : null}
-    </form>
+    <Section title="Email notices" description="An email for each message, as it arrives.">
+      <form onSubmit={submit} className="flex max-w-xl flex-col gap-2">
+        <label htmlFor={inputId} className="text-sm font-medium">
+          Email each one to
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <input
+            id={inputId}
+            type="email"
+            className="input min-w-0 flex-1"
+            placeholder="you@example.com"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+          />
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            Save
+          </button>
+          {saved ? (
+            <span role="status" className="self-center text-sm text-success">
+              Saved
+            </span>
+          ) : null}
+        </div>
+        {mailConfigured ? (
+          <p className="text-xs opacity-70">
+            Leave it empty for no emails. Everything sent is kept here either way.
+          </p>
+        ) : (
+          <div className="alert alert-warning alert-soft text-sm">
+            <span>
+              The server isn’t set up to send email, so no notices go out. Set MAIL_PROVIDER,
+              MAIL_API_KEY and MAIL_FROM on the server to send them. Everything sent is kept here
+              either way.
+            </span>
+          </div>
+        )}
+        {problem ? <ErrorAlert>{problem}</ErrorAlert> : null}
+      </form>
+    </Section>
   )
 }

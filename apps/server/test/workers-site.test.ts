@@ -185,7 +185,14 @@ describe('the website on Workers, beside the API Worker', () => {
     expect(response.status).toBe(200)
     const { themes } = (await response.json()) as { themes: { slug: string }[] }
     // Every theme the website ships with, the default first.
-    expect(themes.map((theme) => theme.slug)).toEqual(['default', 'harbor', 'folio', 'gazette'])
+    expect(themes.map((theme) => theme.slug)).toEqual([
+      'default',
+      'harbor',
+      'folio',
+      'gazette',
+      'store',
+      'agency',
+    ])
   })
   test('the API, admin, feed and sitemap are still answered by the API Worker', async () => {
     const feed = await dispatch('/feed')

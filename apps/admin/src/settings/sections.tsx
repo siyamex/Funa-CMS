@@ -1,4 +1,3 @@
-import type { ThemeSummary } from '@funa-cms/core-sdk'
 import {
   type ImageVariantSettings,
   MAX_SITE_CSS,
@@ -7,32 +6,36 @@ import {
   variantFormats,
 } from '@funa-cms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Eraser, Image as ImageIcon } from 'lucide-react'
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from 'react'
 import { call, describeError } from '../api'
 import { ErrorAlert, Field } from '../components/form'
+import { Loading, Section } from '../components/page'
 import { useAdmin } from '../context'
 import { thumbnailOf } from '../media/media'
 import { MediaPicker } from '../media/media-picker'
-import { hasCapability, meQuery, themesQuery } from '../queries'
-import { LivePreview, ReadingSettings, SiteParts } from './site-design'
+import { ReadingSettings } from './site-design'
 import { useSetting } from './use-setting'
 
-function SaveRow({
+export function SaveRow({
   saving,
   saved,
   error,
   label = 'Save',
+  bare = false,
 }: {
   saving: boolean
   saved: boolean
   error: string | null
   /** For a form sharing its page with another, so each button says what it saves. */
   label?: string
+  /** Without the rule above it, for a bar of its own. */
+  bare?: boolean
 }) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className={`flex flex-col gap-2 ${bare ? '' : 'border-t border-base-content/8 pt-4'}`}>
       {error ? <ErrorAlert>{error}</ErrorAlert> : null}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
         <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
           {saving ? 'Saving…' : label}
         </button>
@@ -47,15 +50,14 @@ function SaveRow({
 }
 
 /** Shows a section's form once its value has loaded, seeded with that value. */
-function Loaded<T>({
+export function Loaded<T>({
   value,
   children,
 }: {
   value: T | undefined
   children: (value: T) => ReactNode
 }) {
-  if (value === undefined)
-    return <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+  if (value === undefined) return <Loading />
   return <>{children(value)}</>
 }
 
@@ -70,13 +72,15 @@ const timeZones = (): string[] => {
 export function GeneralSettings() {
   const setting = useSetting('site.general')
   return (
-    <div className="flex flex-col gap-8">
-      <Loaded value={setting.data}>
-        {(value) => <GeneralForm initial={value} setting={setting} />}
-      </Loaded>
+    <>
+      <Section title="Site details" description="The site’s name, address, language and clock.">
+        <Loaded value={setting.data}>
+          {(value) => <GeneralForm initial={value} setting={setting} />}
+        </Loaded>
+      </Section>
       <SiteIconSettings />
       <ReadingSettings />
-    </div>
+    </>
   )
 }
 
@@ -101,26 +105,39 @@ function SiteIconSettings() {
     image?.width && image.height ? Math.abs(image.width - image.height) <= 1 : undefined
   const small = image?.width && image.height ? Math.min(image.width, image.height) < 180 : false
   return (
-    <section aria-labelledby="site-icon-heading" className="flex max-w-xl flex-col gap-3">
-      <h2 id="site-icon-heading" className="text-lg font-semibold">
-        Site icon
-      </h2>
-      <p className="text-sm">
-        Shown in browser tabs and bookmarks, and on phones’ home screens. Use a square PNG at least
-        180 pixels across.
-      </p>
+    <section
+      aria-labelledby="site-icon-heading"
+      className="card flex flex-col gap-4 bg-base-100 p-5 sm:p-6"
+    >
+      <div>
+        <h2 id="site-icon-heading" className="text-base font-semibold">
+          Site icon
+        </h2>
+        <p className="mt-0.5 text-sm opacity-70">
+          Shown in browser tabs and bookmarks, and on phones’ home screens. Use a square PNG at
+          least 180 pixels across.
+        </p>
+      </div>
       {setting.data === undefined ? (
-        <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+        <Loading />
       ) : (
         <>
           {mediaId === null ? (
-            <p className="text-sm opacity-70">No icon: browsers show their own.</p>
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="grid size-16 shrink-0 place-items-center rounded-2xl border-2 border-dashed border-base-content/15 opacity-50"
+              >
+                <ImageIcon size={22} strokeWidth={1.5} />
+              </span>
+              <p className="text-sm opacity-70">No icon: browsers show their own.</p>
+            </div>
           ) : image ? (
             <div className="flex items-center gap-3">
               <img
                 src={thumbnailOf(image, 64).url}
                 alt="The site icon"
-                className="size-16 rounded-box border border-base-300 object-contain"
+                className="size-16 rounded-2xl border border-base-content/10 bg-base-200 object-contain p-1"
               />
               <span className="text-sm break-all">{image.filename}</span>
             </div>
@@ -151,6 +168,7 @@ function SiteIconSettings() {
               disabled={setting.saving}
               onClick={() => setPicking(true)}
             >
+              <ImageIcon size={14} aria-hidden="true" />
               {mediaId === null ? 'Choose an icon' : 'Replace the icon'}
             </button>
             {mediaId !== null ? (
@@ -203,7 +221,7 @@ function GeneralForm({
     void setting.save({ ...form, title: form.title.trim(), tagline: form.tagline.trim() })
   }
   return (
-    <form onSubmit={submit} className="flex max-w-xl flex-col gap-3">
+    <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2">
       <Field
         label="Site title"
         required
@@ -233,33 +251,39 @@ function GeneralForm({
         value={form.locale}
         onChange={(e) => setForm({ ...form, locale: e.target.value.trim() })}
       />
-      <label htmlFor={directionId} className="text-sm font-medium">
-        Text direction
-      </label>
-      <select
-        id={directionId}
-        className="select w-full"
-        value={form.direction}
-        onChange={(e) => setForm({ ...form, direction: e.target.value === 'rtl' ? 'rtl' : 'ltr' })}
-      >
-        <option value="ltr">Left to right</option>
-        <option value="rtl">Right to left</option>
-      </select>
-      <label htmlFor={zoneId} className="text-sm font-medium">
-        Time zone
-      </label>
-      <select
-        id={zoneId}
-        className="select w-full"
-        value={form.timezone}
-        onChange={(e) => setForm({ ...form, timezone: e.target.value })}
-      >
-        {(zones.includes(form.timezone) ? zones : [form.timezone, ...zones]).map((zone) => (
-          <option key={zone} value={zone}>
-            {zone}
-          </option>
-        ))}
-      </select>
+      <div className="flex min-w-0 flex-col gap-1">
+        <label htmlFor={directionId} className="text-sm font-medium">
+          Text direction
+        </label>
+        <select
+          id={directionId}
+          className="select w-full"
+          value={form.direction}
+          onChange={(e) =>
+            setForm({ ...form, direction: e.target.value === 'rtl' ? 'rtl' : 'ltr' })
+          }
+        >
+          <option value="ltr">Left to right</option>
+          <option value="rtl">Right to left</option>
+        </select>
+      </div>
+      <div className="flex min-w-0 flex-col gap-1">
+        <label htmlFor={zoneId} className="text-sm font-medium">
+          Time zone
+        </label>
+        <select
+          id={zoneId}
+          className="select w-full"
+          value={form.timezone}
+          onChange={(e) => setForm({ ...form, timezone: e.target.value })}
+        >
+          {(zones.includes(form.timezone) ? zones : [form.timezone, ...zones]).map((zone) => (
+            <option key={zone} value={zone}>
+              {zone}
+            </option>
+          ))}
+        </select>
+      </div>
       <Field
         label="Posts per page"
         type="number"
@@ -269,21 +293,23 @@ function GeneralForm({
         value={String(form.postsPerPage)}
         onChange={(e) => setForm({ ...form, postsPerPage: Number(e.target.value) })}
       />
-      <label className="label cursor-pointer justify-start gap-3">
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-base-content/10 p-3 sm:col-span-2">
         <input
           type="checkbox"
-          className="checkbox"
+          className="toggle toggle-sm toggle-primary mt-0.5"
           checked={form.discourageSearchEngines}
           onChange={(e) => setForm({ ...form, discourageSearchEngines: e.target.checked })}
         />
-        <span className="label-text">
+        <span className="min-w-0 whitespace-normal text-sm">
           Ask search engines not to index this site
           <span className="block text-xs opacity-70">
             For a site that isn’t ready yet. Search engines usually honour it, but don’t have to.
           </span>
         </span>
       </label>
-      <SaveRow saving={setting.saving} saved={setting.saved} error={setting.error} />
+      <div className="sm:col-span-2">
+        <SaveRow saving={setting.saving} saved={setting.saved} error={setting.error} />
+      </div>
     </form>
   )
 }
@@ -291,9 +317,11 @@ function GeneralForm({
 export function CommentSettings() {
   const setting = useSetting('comments.policy')
   return (
-    <Loaded value={setting.data}>
-      {(value) => <CommentForm initial={value} setting={setting} />}
-    </Loaded>
+    <Section title="Who may comment" description="Rules for comments on posts across the site.">
+      <Loaded value={setting.data}>
+        {(value) => <CommentForm initial={value} setting={setting} />}
+      </Loaded>
+    </Section>
   )
 }
 
@@ -311,25 +339,27 @@ function CommentForm({
         event.preventDefault()
         void setting.save(form)
       }}
-      className="flex max-w-xl flex-col gap-3"
+      className="flex flex-col gap-3"
     >
-      <label className="label cursor-pointer justify-start gap-2">
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-base-content/10 p-3">
         <input
           type="checkbox"
-          className="checkbox checkbox-sm"
+          className="toggle toggle-sm toggle-primary mt-0.5"
           checked={form.requireSignIn}
           onChange={(e) => setForm({ ...form, requireSignIn: e.target.checked })}
         />
-        Only signed-in people may comment
+        <span className="min-w-0 whitespace-normal text-sm">Only signed-in people may comment</span>
       </label>
-      <label className="label cursor-pointer justify-start gap-2">
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-base-content/10 p-3">
         <input
           type="checkbox"
-          className="checkbox checkbox-sm"
+          className="toggle toggle-sm toggle-primary mt-0.5"
           checked={form.holdForModeration}
           onChange={(e) => setForm({ ...form, holdForModeration: e.target.checked })}
         />
-        Hold new comments until a moderator approves them
+        <span className="min-w-0 whitespace-normal text-sm">
+          Hold new comments until a moderator approves them
+        </span>
       </label>
       <p className="text-sm opacity-70">
         Moderators’ own comments are always published at once. Comments with several links are
@@ -343,9 +373,14 @@ function CommentForm({
 export function MediaSettings() {
   const setting = useSetting('media.images')
   return (
-    <Loaded value={setting.data}>
-      {(value) => <MediaForm initial={value} setting={setting} />}
-    </Loaded>
+    <Section
+      title="Image sizes"
+      description="The resized copies made of each image you upload, so pages load quickly."
+    >
+      <Loaded value={setting.data}>
+        {(value) => <MediaForm initial={value} setting={setting} />}
+      </Loaded>
+    </Section>
   )
 }
 
@@ -368,7 +403,7 @@ function MediaForm({
     void setting.save({ widths: parsed, formats, quality })
   }
   return (
-    <form onSubmit={submit} className="flex max-w-xl flex-col gap-3">
+    <form onSubmit={submit} className="flex flex-col gap-4">
       <Field
         label="Widths"
         hint="In pixels, separated by commas. Images are never enlarged. Up to eight."
@@ -376,25 +411,30 @@ function MediaForm({
         onChange={(e) => setWidths(e.target.value)}
       />
       <fieldset className="flex flex-col gap-1">
-        <legend className="text-sm font-medium">Formats</legend>
-        {variantFormats.map((format) => (
-          <label key={format} className="label cursor-pointer justify-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="checkbox checkbox-sm"
-              checked={formats.includes(format)}
-              onChange={(e) =>
-                setFormats(
-                  e.target.checked
-                    ? [...formats, format]
-                    : formats.filter((item) => item !== format),
-                )
-              }
-            />
-            {format.toUpperCase()}
-          </label>
-        ))}
-        <p className="text-xs opacity-70">With none chosen, uploads aren’t resized.</p>
+        <legend className="mb-1 text-sm font-medium">Formats</legend>
+        <div className="flex flex-wrap gap-2">
+          {variantFormats.map((format) => (
+            <label
+              key={format}
+              className="flex cursor-pointer items-center gap-2 rounded-lg border border-base-content/10 px-3 py-2 text-sm has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5"
+            >
+              <input
+                type="checkbox"
+                className="checkbox checkbox-sm"
+                checked={formats.includes(format)}
+                onChange={(e) =>
+                  setFormats(
+                    e.target.checked
+                      ? [...formats, format]
+                      : formats.filter((item) => item !== format),
+                  )
+                }
+              />
+              {format.toUpperCase()}
+            </label>
+          ))}
+        </div>
+        <p className="mt-1 text-xs opacity-70">With none chosen, uploads aren’t resized.</p>
       </fieldset>
       <Field
         label="Quality"
@@ -430,14 +470,18 @@ export function CacheSettings() {
     }
   }
   return (
-    <div className="flex max-w-xl flex-col gap-3">
-      <p>
-        Pages are cached and cleared the moment their content changes. If the database was changed
-        by hand or by another tool, empty the cache so visitors see the change.
+    <Section
+      title="Page cache"
+      description="Pages are cached and cleared the moment their content changes."
+    >
+      <p className="text-sm">
+        If the database was changed by hand or by another tool, empty the cache so visitors see the
+        change.
       </p>
       {error ? <ErrorAlert>{error}</ErrorAlert> : null}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
         <button type="button" className="btn btn-sm" disabled={state === 'working'} onClick={purge}>
+          <Eraser size={14} aria-hidden="true" />
           Empty the cache
         </button>
         {state === 'done' ? (
@@ -446,31 +490,19 @@ export function CacheSettings() {
           </span>
         ) : null}
       </div>
-    </div>
-  )
-}
-
-export function AppearanceSettings() {
-  const { api } = useAdmin()
-  const { data: me } = useQuery(meQuery(api))
-  const setting = useSetting('theme.active')
-  return (
-    <div className="flex flex-col gap-8">
-      <Loaded value={setting.data}>
-        {(value) => <ThemeForm initial={value} setting={setting} />}
-      </Loaded>
-      <SiteParts />
-      {me && hasCapability(me, 'code.manage') ? <SiteCssSettings /> : null}
-    </div>
+    </Section>
   )
 }
 
 /** The site's own CSS, for super admins: on every page, after the theme's styles. */
-function SiteCssSettings() {
+export function SiteCssSettings() {
   const setting = useSetting('site.css')
   return (
-    <section aria-labelledby="site-css-heading" className="flex max-w-3xl flex-col gap-2">
-      <h2 id="site-css-heading" className="text-lg font-semibold">
+    <section
+      aria-labelledby="site-css-heading"
+      className="card flex flex-col gap-4 bg-base-100 p-5 sm:p-6"
+    >
+      <h2 id="site-css-heading" className="text-base font-semibold">
         Custom CSS
       </h2>
       <Loaded value={setting.data}>
@@ -497,7 +529,7 @@ function SiteCssForm({
   }
   return (
     <form className="flex flex-col gap-2" onSubmit={submit}>
-      <label htmlFor={id} className="text-sm">
+      <label htmlFor={id} className="text-sm opacity-80">
         Styles of your own, on every page after the theme’s, so they win over its rules. A page can
         add its own too, in its settings. Rules that target the theme’s class names may stop working
         when you change themes.
@@ -522,241 +554,5 @@ function SiteCssForm({
         label="Save the CSS"
       />
     </form>
-  )
-}
-
-type ThemeStyleSummary = NonNullable<ThemeSummary['style']>
-
-const HEX = /^#[0-9a-fA-F]{6}$/
-const stringOption = (options: Record<string, unknown>, key: string) =>
-  typeof options[key] === 'string' ? (options[key] as string) : undefined
-
-/** A palette as a strip of its main colours. */
-function Swatches({ colors }: { colors: ThemeStyleSummary['palettes'][number]['colors'] }) {
-  return (
-    <span className="flex overflow-hidden rounded-field border border-base-300" aria-hidden="true">
-      {[colors.background, colors.surface, colors.accent, colors.contrast].map((color, index) => (
-        // The palette's colours in order; the same colour can appear twice.
-        // biome-ignore lint/suspicious/noArrayIndexKey: the list is fixed and never reorders.
-        <span key={index} className="block h-8 w-8" style={{ background: color }} />
-      ))}
-    </span>
-  )
-}
-
-/**
- * The theme's palettes and font pairings, and an accent colour of the site's own. What isn't chosen
- * is the theme's first, as the website does, so a choice the theme later drops falls back gracefully.
- */
-function StyleChoices({
-  style,
-  options,
-  onChange,
-}: {
-  style: ThemeStyleSummary
-  options: Record<string, unknown>
-  onChange: (options: Record<string, unknown>) => void
-}) {
-  const accentId = useId()
-  const palette =
-    style.palettes.find((each) => each.id === stringOption(options, 'palette')) ?? style.palettes[0]
-  const font =
-    style.fonts.find((each) => each.id === stringOption(options, 'font')) ?? style.fonts[0]
-  const accent = stringOption(options, 'accent')
-  const set = (key: string, value: string | undefined) => {
-    const next = { ...options }
-    if (value === undefined) delete next[key]
-    else next[key] = value
-    onChange(next)
-  }
-
-  return (
-    <>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">Colours</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {style.palettes.map((each) => (
-            <label
-              key={each.id}
-              className="flex cursor-pointer items-center gap-3 rounded-box border border-base-300 p-3 has-[:checked]:border-primary"
-            >
-              <input
-                type="radio"
-                name="palette"
-                className="radio radio-primary"
-                checked={palette?.id === each.id}
-                onChange={() => set('palette', each.id)}
-              />
-              <Swatches colors={each.colors} />
-              <span className="flex flex-col">
-                <span>{each.label}</span>
-                {each.dark ? <span className="text-xs opacity-60">With a dark version</span> : null}
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <div className="flex flex-col gap-1">
-        <span className="text-sm font-medium" id={`${accentId}-label`}>
-          Accent colour
-        </span>
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            id={accentId}
-            type="color"
-            aria-labelledby={`${accentId}-label`}
-            className="h-10 w-14 cursor-pointer rounded-field border border-base-300"
-            value={
-              accent && HEX.test(accent)
-                ? accent.toLowerCase()
-                : (palette?.colors.accent ?? '#000000')
-            }
-            onChange={(event) => set('accent', event.target.value)}
-          />
-          {accent ? (
-            <button type="button" className="btn btn-sm" onClick={() => set('accent', undefined)}>
-              Use the palette’s accent
-            </button>
-          ) : (
-            <span className="text-xs opacity-70">
-              The palette’s own. Choose a colour to use yours.
-            </span>
-          )}
-        </div>
-        <p className="text-xs opacity-70">
-          For buttons, links and highlights. Text on it is made light or dark to stay readable.
-        </p>
-      </div>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">Fonts</legend>
-        {style.fonts.map((each) => (
-          <label
-            key={each.id}
-            className="flex cursor-pointer items-center gap-3 rounded-box border border-base-300 p-3 has-[:checked]:border-primary"
-          >
-            <input
-              type="radio"
-              name="font"
-              className="radio radio-primary"
-              checked={font?.id === each.id}
-              onChange={() => set('font', each.id)}
-            />
-            <span className="flex flex-col">
-              <span className="text-lg" style={{ fontFamily: each.heading }}>
-                {each.label}
-              </span>
-              <span className="text-sm opacity-80" style={{ fontFamily: each.body }}>
-                The quick brown fox jumps over the lazy dog.
-              </span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-    </>
-  )
-}
-
-/** The theme the website uses when the site names one that isn't installed. */
-const FALLBACK_THEME = 'default'
-
-function ThemeForm({
-  initial,
-  setting,
-}: {
-  initial: SettingsValue<'theme.active'>
-  setting: ReturnType<typeof useSetting<'theme.active'>>
-}) {
-  const { api } = useAdmin()
-  const themes = useQuery(themesQuery(api))
-  const [slug, setSlug] = useState(initial.slug)
-  // A theme's options belong to that theme, so switching starts the new one with none.
-  const [options, setOptions] = useState<Record<string, unknown>>(initial.options)
-  const chooseTheme = (next: string) => {
-    setSlug(next)
-    setOptions(next === initial.slug ? initial.options : {})
-  }
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault()
-    await setting.save({ slug, options })
-  }
-
-  if (themes.isLoading) {
-    return <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
-  }
-  const installed = themes.data ?? null
-  // Only an installed theme can be shown; the website falls back to its default for any other.
-  const previewable = installed?.some((theme) => theme.slug === slug) ?? false
-
-  return (
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]">
-      <form onSubmit={submit} className="flex max-w-xl flex-col gap-4">
-        {installed === null ? (
-          <>
-            <div role="alert" className="alert">
-              The website can’t be reached, so its themes can’t be listed. Start it, or type the
-              theme’s name below.
-            </div>
-            <Field
-              label="Theme"
-              required
-              maxLength={64}
-              value={slug}
-              onChange={(e) => setSlug(e.target.value.trim())}
-            />
-          </>
-        ) : (
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-medium">Theme</legend>
-            {installed.some((theme) => theme.slug === initial.slug) ? null : (
-              <div role="alert" className="alert alert-warning">
-                The site is set to “{initial.slug}”, which isn’t installed, so it shows the{' '}
-                {FALLBACK_THEME} theme.
-              </div>
-            )}
-            {installed.map((theme) => (
-              <label
-                key={theme.slug}
-                className="flex cursor-pointer gap-3 rounded-box border border-base-300 p-4 has-[:checked]:border-primary"
-              >
-                <input
-                  type="radio"
-                  name="theme"
-                  className="radio radio-primary mt-1"
-                  value={theme.slug}
-                  checked={slug === theme.slug}
-                  onChange={() => chooseTheme(theme.slug)}
-                />
-                <span className="flex flex-col gap-1">
-                  <span className="font-medium">
-                    {theme.name} <span className="text-xs opacity-60">{theme.version}</span>
-                  </span>
-                  {theme.description ? (
-                    <span className="text-sm opacity-80">{theme.description}</span>
-                  ) : null}
-                  {Object.keys(theme.menus).length > 0 ? (
-                    <span className="text-xs opacity-60">
-                      Menus: {Object.values(theme.menus).join(', ')}
-                    </span>
-                  ) : null}
-                </span>
-              </label>
-            ))}
-          </fieldset>
-        )}
-        {(() => {
-          const chosen = installed?.find((theme) => theme.slug === slug)
-          return chosen?.style ? (
-            <StyleChoices style={chosen.style} options={options} onChange={setOptions} />
-          ) : null
-        })()}
-        <SaveRow saving={setting.saving} saved={setting.saved} error={setting.error} />
-      </form>
-      {previewable ? (
-        <div className="xl:sticky xl:top-4">
-          <LivePreview theme={slug} options={options} />
-        </div>
-      ) : null}
-    </div>
   )
 }

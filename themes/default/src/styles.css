@@ -15,8 +15,8 @@
   --border: var(--theme-border, #dddbd5);
   --accent: var(--of-color-accent, #1f5fbf);
   --accent-hover: color-mix(in srgb, var(--accent) 75%, var(--text));
-  --measure: 44rem;
-  --gutter: clamp(1rem, 4vw, 2rem);
+  --measure: calc(44rem * var(--of-width-scale, 1));
+  --gutter: calc(clamp(1rem, 4vw, 2rem) * var(--of-space-scale, 1));
   --font: var(
     --theme-font-heading,
     system-ui,
@@ -38,8 +38,8 @@
     serif
   );
   --of-radius: 0.375rem;
-  --of-content-width: 64rem;
-  --of-wide-width: 80rem;
+  --of-content-width: calc(64rem * var(--of-width-scale, 1));
+  --of-wide-width: calc(80rem * var(--of-width-scale, 1));
   --of-gutter: var(--gutter);
 }
 
@@ -232,7 +232,7 @@ main.canvas {
 .entry-image img {
   display: block;
   inline-size: 100%;
-  border-radius: 0.5rem;
+  border-radius: var(--of-radius);
   object-fit: cover;
 }
 
@@ -315,7 +315,7 @@ main.canvas {
 .entry-content pre {
   overflow-x: auto;
   padding: 1rem;
-  border-radius: 0.5rem;
+  border-radius: var(--of-radius);
   background: var(--surface);
   font-size: 0.875rem;
   line-height: 1.5;
@@ -331,7 +331,7 @@ main.canvas {
 
 .entry-content :not(pre) > code {
   padding: 0.1em 0.3em;
-  border-radius: 0.25rem;
+  border-radius: var(--of-radius-small);
   background: var(--surface);
 }
 

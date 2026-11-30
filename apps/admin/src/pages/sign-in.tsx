@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { ApiRequestError, describeError, signIn } from '../api'
+import { AuthFrame } from '../components/auth-frame'
 import { ErrorAlert, Field } from '../components/form'
 import { useAdmin } from '../context'
 import { publicSettingsQuery } from '../queries'
@@ -44,62 +45,59 @@ export function SignInPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-base-200 p-4">
-      <form onSubmit={submit} className="card w-full max-w-sm bg-base-100 shadow" noValidate>
-        <div className="card-body gap-4">
-          <h1 className="card-title text-2xl">Sign in</h1>
-          {notice === 'confirmed' ? (
-            <p role="status" className="alert alert-success alert-soft text-sm">
-              Your email address is confirmed. Sign in to carry on.
-            </p>
-          ) : null}
-          {notice === 'password' ? (
-            <p role="status" className="alert alert-success alert-soft text-sm">
-              Your password is saved. Sign in with it.
-            </p>
-          ) : null}
-          {linkError !== undefined ? (
-            <p role="status" className="alert alert-warning alert-soft text-sm">
-              That confirmation link has expired or was used already. Sign in, and we’ll email you a
-              new one.
-            </p>
-          ) : null}
-          {error ? <ErrorAlert>{error}</ErrorAlert> : null}
-          <Field
-            label="Email"
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-          />
-          <Field
-            label="Password"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-          />
-          <button type="submit" className="btn btn-primary" disabled={pending}>
-            {pending ? 'Signing in…' : 'Sign in'}
-          </button>
-          <div className="flex flex-wrap justify-between gap-2 text-sm">
-            <Link to="/forgot-password" className="link">
-              Forgot your password?
+    <AuthFrame title="Sign in" description="Welcome back. Sign in to manage the site.">
+      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        {notice === 'confirmed' ? (
+          <p role="status" className="alert alert-success alert-soft text-sm">
+            Your email address is confirmed. Sign in to carry on.
+          </p>
+        ) : null}
+        {notice === 'password' ? (
+          <p role="status" className="alert alert-success alert-soft text-sm">
+            Your password is saved. Sign in with it.
+          </p>
+        ) : null}
+        {linkError !== undefined ? (
+          <p role="status" className="alert alert-warning alert-soft text-sm">
+            That confirmation link has expired or was used already. Sign in, and we’ll email you a
+            new one.
+          </p>
+        ) : null}
+        {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+        <Field
+          label="Email"
+          type="email"
+          autoComplete="username"
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <Field
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <button type="submit" className="btn btn-primary mt-1" disabled={pending}>
+          {pending ? 'Signing in…' : 'Sign in'}
+        </button>
+        <div className="flex flex-wrap justify-between gap-2 text-sm">
+          <Link to="/forgot-password" className="link">
+            Forgot your password?
+          </Link>
+          {settings?.accounts.signUp ? (
+            <Link
+              to="/sign-up"
+              search={returnTo !== undefined ? { return: returnTo } : {}}
+              className="link"
+            >
+              Create an account
             </Link>
-            {settings?.accounts.signUp ? (
-              <Link
-                to="/sign-up"
-                search={returnTo !== undefined ? { return: returnTo } : {}}
-                className="link"
-              >
-                Create an account
-              </Link>
-            ) : null}
-          </div>
+          ) : null}
         </div>
       </form>
-    </main>
+    </AuthFrame>
   )
 }

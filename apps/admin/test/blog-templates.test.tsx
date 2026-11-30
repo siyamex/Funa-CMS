@@ -8,7 +8,7 @@ import { CLIPBOARD_KEY } from '../src/builder/clipboard'
 import { createBrowser, htmlOf, openAdmin } from './browser'
 
 /**
- * The blog's own templates, built from Appearance in the page builder, shown there with a real post or
+ * The blog's own templates, built under Theme in the page builder, shown there with a real post or
  * list of the site's, and put in use.
  */
 
@@ -87,7 +87,7 @@ const sitePage = async (path: string) =>
 
 describe('the blog’s templates', () => {
   test('a post page is built with the latest post in view, and every post is shown in it', async () => {
-    const view = openAdmin(browserAs('super_admin'), '/admin/settings?tab=appearance')
+    const view = openAdmin(browserAs('super_admin'), '/admin/theme?tab=parts')
     const parts = await screen.findByRole('region', { name: 'Header, footer and blog pages' })
     await userEvent.click(
       await within(parts).findByRole('button', { name: 'Build your own post page' }),
@@ -119,7 +119,7 @@ describe('the blog’s templates', () => {
     await waitFor(() => expect(view.history.location.search).toContain('id='), { timeout: 10_000 })
     cleanup()
 
-    openAdmin(browserAs('super_admin'), '/admin/settings?tab=appearance')
+    openAdmin(browserAs('super_admin'), '/admin/theme?tab=parts')
     const again = await screen.findByRole('region', { name: 'Header, footer and blog pages' })
     await userEvent.click(await within(again).findByRole('button', { name: 'Use this post page' }))
     await waitFor(async () => {
@@ -132,7 +132,7 @@ describe('the blog’s templates', () => {
   }, 30_000)
 
   test('a list page is built with the latest posts in view, and lists use it', async () => {
-    const view = openAdmin(browserAs('super_admin'), '/admin/settings?tab=appearance')
+    const view = openAdmin(browserAs('super_admin'), '/admin/theme?tab=parts')
     const parts = await screen.findByRole('region', { name: 'Header, footer and blog pages' })
     await userEvent.click(
       await within(parts).findByRole('button', { name: 'Build your own list page' }),
@@ -152,7 +152,7 @@ describe('the blog’s templates', () => {
     ).toBeNull()
     cleanup()
 
-    openAdmin(browserAs('super_admin'), '/admin/settings?tab=appearance')
+    openAdmin(browserAs('super_admin'), '/admin/theme?tab=parts')
     const again = await screen.findByRole('region', { name: 'Header, footer and blog pages' })
     await userEvent.click(await within(again).findByRole('button', { name: 'Use this list page' }))
     await waitFor(async () => expect((await sitePage('/')).parts.main).toContain('The newest post'))

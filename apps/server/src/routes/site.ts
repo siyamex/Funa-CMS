@@ -58,7 +58,7 @@ export const siteRoutes = new Hono<AppEnv>()
   })
   /**
    * A token for showing the website in a theme and style that aren't saved yet, for the live preview
-   * under Appearance. It lasts half an hour, and only someone who could save the look can get one.
+   * on the Theme page. It lasts half an hour, and only someone who could save the look can get one.
    */
   .post(
     '/style-preview',

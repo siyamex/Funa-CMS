@@ -1,0 +1,93 @@
+---
+import { pageLanguage, type RenderableRoute, type TemplateProps } from '@funa-cms/core-sdk'
+import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
+import Picture from '@funa-cms/theme-kit/Picture.astro'
+import Layout from '../components/Layout.astro'
+
+/**
+ * A post as a product: its picture large beside its name, summary and details. A page reads as plain
+ * text in a column, and a page built in sections fills the width.
+ */
+type Props = TemplateProps<Extract<RenderableRoute, { kind: 'post' }>>
+
+const { page, route } = Astro.props
+const { site } = page
+const { post } = route
+const isPage = post.type === 'page'
+const own = pageLanguage(page)
+const lang = own.lang !== site.locale ? own.lang : undefined
+const dir = own.dir !== site.direction ? own.dir : undefined
+const title = post.title || 'Untitled'
+const initial = [...title.trim()][0]?.toUpperCase() ?? '?'
+---
+
+<Layout page={page} wide={post.designed}>
+  {
+    post.designed ? (
+      <article class="st-designed" lang={lang} dir={dir}>
+        {!post.templated && <h1 class="visually-hidden">{title}</h1>}
+        <div class="st-designed-content" set:html={post.contentHtml} />
+      </article>
+    ) : isPage ? (
+      <article class="st-entry st-entry-page" lang={lang} dir={dir}>
+        <header class="st-heading">
+          <div class="st-container st-narrow">
+            <h1>{title}</h1>
+          </div>
+        </header>
+        <div class="st-container st-narrow st-section">
+          {post.featuredImage && (
+            <Picture class="st-entry-image" image={post.featuredImage} sizes="(min-width: 48rem) 46rem, 100vw" eager />
+          )}
+          <div class="st-content" set:html={post.contentHtml} />
+        </div>
+      </article>
+    ) : (
+      <article class={`st-entry st-product st-entry-${post.type}`} lang={lang} dir={dir}>
+        <div class="st-container st-section">
+          <nav class="st-breadcrumbs" aria-label="Breadcrumbs">
+            <a href="/">Shop</a>
+            {post.terms[0] && (
+              <>
+                <span aria-hidden="true">/</span>
+                <a href={post.terms[0].path}>{post.terms[0].name}</a>
+              </>
+            )}
+          </nav>
+          <div class="st-product-grid">
+            <div class="st-product-media">
+              {post.featuredImage ? (
+                <Picture class="st-product-image" image={post.featuredImage} sizes="(min-width: 60rem) 36rem, 100vw" eager />
+              ) : (
+                <span class="st-card-placeholder st-product-placeholder" aria-hidden="true">
+                  {initial}
+                </span>
+              )}
+            </div>
+            <div class="st-product-info">
+              <h1>{title}</h1>
+              {post.excerpt && <p class="st-lede">{post.excerpt}</p>}
+              <div class="st-content" set:html={post.contentHtml} />
+              {post.terms.length > 0 && (
+                <p class="st-tags">
+                  {post.terms.map((term) => (
+                    <a href={term.path} rel="tag">
+                      {term.name}
+                    </a>
+                  ))}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </article>
+    )
+  }
+  {
+    route.comments && (
+      <div class="st-container st-narrow st-section">
+        <Comments discussion={route.comments} post={post} site={site} />
+      </div>
+    )
+  }
+</Layout>

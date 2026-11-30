@@ -37,6 +37,8 @@ import { TermsPage } from './pages/terms'
 import { UsersPage } from './pages/users'
 import { meQuery, setupQuery } from './queries'
 import { safeRedirect } from './redirect'
+import { EDITOR_PANELS, type EditorPanel, ThemeEditorPage } from './theme/theme-editor'
+import { ThemeGalleryPage } from './theme/theme-gallery'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -277,7 +279,40 @@ const settingsRoute = createRoute({
   path: '/settings',
   validateSearch: (search: Record<string, unknown>): { tab?: string } =>
     typeof search['tab'] === 'string' && search['tab'].length <= 100 ? { tab: search['tab'] } : {},
+  // Appearance moved out of Settings to a page of its own; old links and bookmarks still land there.
+  beforeLoad: ({ search }) => {
+    if (search.tab === 'appearance') throw redirect({ to: '/theme', search: {} })
+  },
   component: SettingsPage,
+})
+
+const themeRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/theme',
+  validateSearch: (search: Record<string, unknown>): { tab?: string } =>
+    typeof search['tab'] === 'string' && search['tab'].length <= 20 ? { tab: search['tab'] } : {},
+  // The header and footer, and the site's CSS, moved into the theme editor; old links land there.
+  beforeLoad: ({ search }) => {
+    if (search.tab === 'parts' || search.tab === 'css') {
+      throw redirect({ to: '/theme/edit', search: { panel: search.tab } })
+    }
+    if (search.tab === 'design') throw redirect({ to: '/theme/edit', search: {} })
+  },
+  component: ThemeGalleryPage,
+})
+
+const themeEditorRoute = createRoute({
+  getParentRoute: () => authedRoute,
+  path: '/theme/edit',
+  validateSearch: (search: Record<string, unknown>): { theme?: string; panel?: EditorPanel } => ({
+    ...(typeof search['theme'] === 'string' && /^[a-z0-9-]{1,64}$/.test(search['theme'])
+      ? { theme: search['theme'] }
+      : {}),
+    ...(EDITOR_PANELS.some((each) => each.id === search['panel'])
+      ? { panel: search['panel'] as EditorPanel }
+      : {}),
+  }),
+  component: ThemeEditorPage,
 })
 
 const pluginsRoute = createRoute({
@@ -315,6 +350,8 @@ export const routeTree = rootRoute.addChildren([
     termsRoute,
     usersRoute,
     settingsRoute,
+    themeRoute,
+    themeEditorRoute,
     pluginsRoute,
     importRoute,
     profileRoute,

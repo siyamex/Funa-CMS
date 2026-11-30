@@ -1,0 +1,629 @@
+/*
+ * Store: a shop's look. Picture-first product cards, a banner on the home page and each product beside
+ * its photo. The site's chosen palette and fonts arrive as --theme-* and --of-color-* variables on
+ * :root, and its layout choices as the --of-*-scale and radius tokens. Logical properties throughout,
+ * for right-to-left.
+ */
+:root {
+  color-scheme: light dark;
+  --st-text: var(--theme-text, #1c1917);
+  --st-muted: var(--theme-muted, #6f665d);
+  --st-border: var(--theme-border, #e3d9cb);
+  --st-background: var(--of-color-background, #fbf8f3);
+  --st-surface: var(--of-color-surface, #f1ebe1);
+  --st-accent: var(--of-color-accent, #b4441f);
+  --st-on-accent: var(--of-color-on-accent, #ffffff);
+  --st-heading: var(--theme-font-heading, system-ui, sans-serif);
+  --st-body: var(--theme-font-body, system-ui, sans-serif);
+  --st-container: calc(76rem * var(--of-width-scale, 1));
+  --st-narrow: calc(44rem * var(--of-width-scale, 1));
+  --st-gutter: calc(clamp(1rem, 4vw, 2.5rem) * var(--of-space-scale, 1));
+  --st-section: calc(clamp(2rem, 6vw, 4rem) * var(--of-space-scale, 1));
+  --of-radius: 0.75rem;
+  --of-radius-large: 1.25rem;
+  --of-button-radius: 999px;
+  --of-content-width: calc(76rem * var(--of-width-scale, 1));
+  --of-wide-width: calc(92rem * var(--of-width-scale, 1));
+  --of-gutter: var(--st-gutter);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--st-background);
+  color: var(--st-text);
+  font-family: var(--st-body);
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--st-heading);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+a {
+  color: var(--st-accent);
+  text-underline-offset: 0.18em;
+}
+
+img,
+video,
+iframe {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+picture {
+  display: block;
+}
+
+main:focus {
+  outline: none;
+}
+
+.st-container {
+  inline-size: 100%;
+  max-inline-size: calc(var(--st-container) + 2 * var(--st-gutter));
+  margin-inline: auto;
+  padding-inline: var(--st-gutter);
+}
+
+.st-narrow {
+  max-inline-size: calc(var(--st-narrow) + 2 * var(--st-gutter));
+}
+
+.st-section {
+  padding-block: var(--st-section);
+}
+
+.st-canvas {
+  padding-block-end: 0;
+}
+
+/* Header */
+
+.st-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  border-block-end: 1px solid var(--st-border);
+  background: color-mix(in srgb, var(--st-background) 90%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px);
+}
+
+.st-announcement {
+  margin: 0;
+  padding: 0.45rem var(--st-gutter);
+  background: var(--of-color-contrast, #1c1917);
+  color: var(--of-color-on-contrast, #fbf8f3);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+.st-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 2rem;
+  min-block-size: 4.25rem;
+  padding-block: 0.5rem;
+}
+
+.st-brand {
+  color: inherit;
+  font-family: var(--st-heading);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.st-nav {
+  flex: 1;
+}
+
+.st-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-nav li {
+  position: relative;
+}
+
+.st-nav a {
+  display: inline-block;
+  padding-block: 0.35rem;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.st-nav a:hover,
+.st-nav a[aria-current="page"] {
+  color: var(--st-accent);
+}
+
+/* Dropdowns open on hover and on keyboard focus. */
+.st-nav .submenu {
+  position: absolute;
+  inset-inline-start: -0.75rem;
+  inset-block-start: 100%;
+  display: none;
+  flex-direction: column;
+  gap: 0;
+  min-inline-size: 12rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--st-border);
+  border-radius: var(--of-radius);
+  background: var(--st-background);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 12%);
+}
+
+.st-search-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-inline-start: auto;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--st-border);
+  border-radius: var(--of-button-radius);
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.st-search-link:hover {
+  border-color: var(--st-accent);
+  color: var(--st-accent);
+}
+
+/* The home page's banner, and other pages' headings */
+
+.st-banner {
+  padding-block: calc(clamp(3.5rem, 11vw, 7.5rem) * var(--of-space-scale, 1));
+  background:
+    radial-gradient(
+      60rem 30rem at 85% 0%,
+      color-mix(in srgb, var(--st-accent) 18%, transparent),
+      transparent 70%
+    ),
+    var(--st-surface);
+}
+
+.st-banner-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.st-banner h1 {
+  max-inline-size: 18ch;
+  margin-block: 0;
+  font-size: clamp(2.5rem, 7vw, 4.75rem);
+  font-weight: 800;
+}
+
+.st-banner .of-buttons {
+  margin-block-start: 1.75rem;
+}
+
+.st-heading {
+  padding-block: calc(clamp(2.5rem, 7vw, 4.5rem) * var(--of-space-scale, 1));
+  background: var(--st-surface);
+}
+
+.st-heading-center {
+  text-align: center;
+}
+
+.st-heading h1 {
+  margin-block: 0;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  font-weight: 800;
+}
+
+.st-kicker {
+  margin-block: 0 0.75rem;
+  color: var(--st-accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.st-lede {
+  max-inline-size: 40rem;
+  margin-block: 1rem 0;
+  color: var(--st-muted);
+  font-size: 1.1875rem;
+}
+
+.st-heading-center .st-lede {
+  margin-inline: auto;
+}
+
+.st-page-number {
+  display: block;
+  margin-block-start: 0.5rem;
+  color: var(--st-muted);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Shelves of products */
+
+.st-shelf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-block-end: 1.5rem;
+}
+
+.st-shelf-head h2 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.st-count {
+  margin: 0;
+  color: var(--st-muted);
+  font-size: 0.875rem;
+}
+
+.st-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: calc(clamp(1rem, 2.5vw, 1.75rem) * var(--of-space-scale, 1));
+}
+
+@media (max-width: 30rem) {
+  .st-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.st-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.st-card-media {
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--of-radius);
+  background: var(--st-surface);
+}
+
+.st-card-image,
+.st-card-image img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.st-card-image img {
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.st-card-placeholder {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  background: linear-gradient(
+    135deg,
+    var(--st-surface),
+    color-mix(in srgb, var(--st-accent) 22%, var(--st-surface))
+  );
+  color: color-mix(in srgb, var(--st-accent) 70%, var(--st-text));
+  font-family: var(--st-heading);
+  font-size: clamp(2.5rem, 8vw, 4rem);
+  font-weight: 800;
+}
+
+.st-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-block: 0.85rem 0;
+}
+
+.st-card-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.st-card-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The title's link covers the whole card, so the card is one target. */
+.st-card-title a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.st-card-title a:focus-visible {
+  outline: none;
+}
+
+.st-card:has(.st-card-title a:focus-visible) {
+  outline: 3px solid var(--st-accent);
+  outline-offset: 4px;
+  border-radius: var(--of-radius);
+}
+
+.st-card-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--st-muted);
+  font-size: 0.9375rem;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.st-card-cta {
+  align-self: flex-start;
+  margin-block-start: 0.5rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--of-button-radius);
+  background: var(--st-accent);
+  color: var(--st-on-accent);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  transition: filter 0.2s ease;
+}
+
+.st-card:hover .st-card-cta {
+  filter: brightness(1.08);
+}
+
+.st-empty {
+  color: var(--st-muted);
+}
+
+/* One product */
+
+.st-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: 1.5rem;
+  color: var(--st-muted);
+  font-size: 0.875rem;
+}
+
+.st-breadcrumbs a {
+  color: inherit;
+}
+
+.st-product-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(clamp(1.5rem, 4vw, 3.5rem) * var(--of-space-scale, 1));
+  align-items: start;
+}
+
+@media (min-width: 52rem) {
+  .st-product-grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+
+  .st-product-media {
+    position: sticky;
+    inset-block-start: 6rem;
+  }
+}
+
+.st-product-media {
+  overflow: hidden;
+  border-radius: var(--of-radius-large);
+  background: var(--st-surface);
+}
+
+.st-product-image img {
+  display: block;
+  inline-size: 100%;
+}
+
+.st-product-placeholder {
+  aspect-ratio: 1;
+  max-block-size: 26rem;
+}
+
+.st-product-info h1 {
+  margin-block: 0;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  font-weight: 800;
+}
+
+.st-product-info .st-lede {
+  margin-block-end: 1.5rem;
+}
+
+.st-entry-image img {
+  display: block;
+  inline-size: 100%;
+  margin-block-end: 2rem;
+  border-radius: var(--of-radius-large);
+}
+
+.st-content > * {
+  margin-block: 0 1.25em;
+}
+
+.st-content h2 {
+  margin-block-start: 2em;
+  font-size: 1.625rem;
+}
+
+.st-content h3 {
+  margin-block-start: 1.75em;
+  font-size: 1.3125rem;
+}
+
+.st-content blockquote {
+  margin-inline: 0;
+  padding: 0.5rem 1.25rem;
+  border-inline-start: 4px solid var(--st-accent);
+  border-radius: var(--of-radius-small);
+  background: var(--st-surface);
+}
+
+.st-content pre {
+  overflow-x: auto;
+  padding: 1rem;
+  border-radius: var(--of-radius);
+  background: var(--st-surface);
+}
+
+.st-content table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.st-content th,
+.st-content td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--st-border);
+  text-align: start;
+}
+
+.st-content img {
+  border-radius: var(--of-radius);
+}
+
+.st-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.st-tags a {
+  padding: 0.3rem 0.85rem;
+  border: 1px solid var(--st-border);
+  border-radius: var(--of-button-radius);
+  color: inherit;
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.st-tags a:hover {
+  border-color: var(--st-accent);
+  color: var(--st-accent);
+}
+
+.st-designed-content :is(h1, h2, h3) {
+  margin-block: 0 0.5em;
+}
+
+.st-designed-content .of-flow {
+  padding-block: 2rem;
+}
+
+/* Footer */
+
+.st-footer {
+  padding-block: calc(clamp(2.5rem, 7vw, 4rem) * var(--of-space-scale, 1)) 1.5rem;
+  background: var(--of-color-contrast, #1c1917);
+  color: var(--of-color-on-contrast, #fbf8f3);
+}
+
+.st-footer a {
+  color: inherit;
+}
+
+.st-footer-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.st-footer-title {
+  margin: 0;
+  font-family: var(--st-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.st-footer-tagline {
+  max-inline-size: 28rem;
+  margin-block: 0.5rem 0;
+  opacity: 0.75;
+}
+
+.st-footer-menu ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-footer-menu .submenu {
+  display: none;
+}
+
+.st-copyright {
+  margin-block: 2.5rem 0;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  font-size: 0.875rem;
+  opacity: 0.7;
+}
+
+/* Hover and focus states, last so they win over the plainer rules above. */
+
+.st-nav li:hover > .submenu,
+.st-nav li:focus-within > .submenu {
+  display: flex;
+}
+
+.st-card:hover .st-card-image img {
+  transform: scale(1.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-card-image img,
+  .st-card-cta {
+    transition: none;
+  }
+}

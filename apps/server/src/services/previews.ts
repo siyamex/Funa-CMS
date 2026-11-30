@@ -172,7 +172,7 @@ export async function postForPreview(queries: CommonQueries, token: string): Pro
 }
 
 // ---------------------------------------------------------------------------------------------------
-// A look tried on under Appearance: a theme and its style, signed so only the admin can make one
+// A look tried out on the Theme page: a theme and its style, signed so only the admin can make one
 // ---------------------------------------------------------------------------------------------------
 
 export interface StylePreview {

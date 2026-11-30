@@ -1,0 +1,45 @@
+---
+import type { ThemeListItem } from '@funa-cms/core-sdk'
+import Picture from '@funa-cms/theme-kit/Picture.astro'
+
+interface Props {
+  item: ThemeListItem
+  /** Its place in the list, shown as a number, as a studio numbers its projects. */
+  index: number
+  eager?: boolean
+}
+
+const { item, index, eager = false } = Astro.props
+const title = item.title || 'Untitled'
+const number = String(index + 1).padStart(2, '0')
+---
+
+<article class="ag-tile">
+  <div class="ag-tile-media">
+    {
+      item.featuredImage ? (
+        <Picture
+          class="ag-tile-image"
+          image={item.featuredImage}
+          sizes="(min-width: 60rem) 38rem, 100vw"
+          eager={eager}
+        />
+      ) : (
+        <span class="ag-tile-placeholder" aria-hidden="true">
+          {number}
+        </span>
+      )
+    }
+  </div>
+  <div class="ag-tile-body">
+    <span class="ag-tile-number" aria-hidden="true">{number}</span>
+    <div>
+      <h2 class="ag-tile-title">
+        {/* The whole tile is the link's target, through the title's link stretching over it. */}
+        {item.path ? <a href={item.path}>{title}</a> : title}
+      </h2>
+      {item.excerpt && <p class="ag-tile-excerpt">{item.excerpt}</p>}
+    </div>
+    <span class="ag-tile-arrow" aria-hidden="true">→</span>
+  </div>
+</article>

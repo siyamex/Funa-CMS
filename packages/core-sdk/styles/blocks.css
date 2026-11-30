@@ -20,7 +20,7 @@
   --of-radius: 0.5rem;
   --of-content-width: 64rem;
   --of-wide-width: 80rem;
-  --of-gutter: clamp(1rem, 4vw, 2rem);
+  --of-gutter: calc(clamp(1rem, 4vw, 2rem) * var(--of-space-scale, 1));
   --of-font-heading: inherit;
   --of-font-body: inherit;
   --of-font-mono: ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace;
@@ -30,9 +30,9 @@
   --of-space-xsmall: 0.25rem;
   --of-space-small: 0.5rem;
   --of-space-medium: 1rem;
-  --of-space-large: 2rem;
-  --of-space-xlarge: clamp(2rem, 5vw, 3.5rem);
-  --of-space-xxlarge: clamp(3rem, 8vw, 6rem);
+  --of-space-large: calc(2rem * var(--of-space-scale, 1));
+  --of-space-xlarge: calc(clamp(2rem, 5vw, 3.5rem) * var(--of-space-scale, 1));
+  --of-space-xxlarge: calc(clamp(3rem, 8vw, 6rem) * var(--of-space-scale, 1));
   --of-text-xsmall: 0.75rem;
   --of-text-small: 0.875rem;
   --of-text-normal: 1rem;
@@ -49,6 +49,14 @@
   --of-measure-narrow: 32rem;
   --of-measure-medium: 44rem;
   --of-measure-wide: 60rem;
+}
+
+/*
+ * The site's text size, chosen under Theme: everything sized in rem grows or shrinks with it. The
+ * scale is 1 until chosen, and a browser's own text size setting still applies on top.
+ */
+:where(html) {
+  font-size: calc(100% * var(--of-font-scale, 1));
 }
 
 /* ------------------------------------------------------------------------------------------------ */
@@ -1737,6 +1745,39 @@
     transform: scale(0.94);
   }
 
+  .of-anim-ready .of-anim--slide-start:not(.is-in) {
+    transform: translateX(-2.5rem);
+  }
+
+  .of-anim-ready .of-anim--slide-end:not(.is-in) {
+    transform: translateX(2.5rem);
+  }
+
+  /* Start and end follow the line's direction: the right and left in Arabic or Hebrew. */
+  .of-anim-ready[dir="rtl"] .of-anim--slide-start:not(.is-in),
+  .of-anim-ready [dir="rtl"] .of-anim--slide-start:not(.is-in) {
+    transform: translateX(2.5rem);
+  }
+
+  .of-anim-ready[dir="rtl"] .of-anim--slide-end:not(.is-in),
+  .of-anim-ready [dir="rtl"] .of-anim--slide-end:not(.is-in) {
+    transform: translateX(-2.5rem);
+  }
+
+  /* A left-to-right post on a right-to-left site slides as English does. */
+  .of-anim-ready [dir="ltr"] .of-anim--slide-start:not(.is-in) {
+    transform: translateX(-2.5rem);
+  }
+
+  .of-anim-ready [dir="ltr"] .of-anim--slide-end:not(.is-in) {
+    transform: translateX(2.5rem);
+  }
+
+  .of-anim-ready .of-anim--flip:not(.is-in) {
+    transform: perspective(60rem) rotateX(18deg) translateY(1rem);
+    transform-origin: 50% 100%;
+  }
+
   /* Only coming in moves: hiding what's out of view happens at once, unseen. */
   .of-anim-ready .of-anim.is-in {
     transition:
@@ -1751,4 +1792,261 @@
     opacity: 1 !important;
     transform: none !important;
   }
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Hover effects, for any element. Movement only for readers who haven't asked for less of it.       */
+/* ------------------------------------------------------------------------------------------------ */
+
+.of-hover--lift,
+.of-hover--grow,
+.of-hover--glow,
+.of-hover--brighten {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    filter 0.25s ease;
+}
+
+.of-hover--glow:hover,
+.of-hover--glow:focus-within {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--of-color-accent) 35%, transparent),
+    0 12px 32px -8px color-mix(in srgb, var(--of-color-accent) 55%, transparent);
+}
+
+.of-hover--brighten:hover,
+.of-hover--brighten:focus-within {
+  filter: brightness(1.08) saturate(1.1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .of-hover--lift:hover,
+  .of-hover--lift:focus-within {
+    transform: translateY(-6px);
+    box-shadow: var(--of-shadow-large);
+  }
+
+  .of-hover--grow:hover,
+  .of-hover--grow:focus-within {
+    transform: scale(1.03);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .of-hover--lift,
+  .of-hover--grow,
+  .of-hover--glow,
+  .of-hover--brighten {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------ */
+/* Widgets: counter, progress bar, notice, star rating and icon box                                 */
+/* ------------------------------------------------------------------------------------------------ */
+
+.of-counter__number {
+  margin: 0;
+  font-family: var(--of-font-heading);
+  font-size: var(--of-text-xxlarge);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.of-counter__label {
+  margin: 0.25rem 0 0;
+  opacity: 0.75;
+}
+
+.of-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.of-progress__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 600;
+}
+
+.of-progress__head span:last-child {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.of-progress__track {
+  overflow: hidden;
+  block-size: 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.of-progress__bar {
+  display: block;
+  inline-size: var(--of-progress, 50%);
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--of-color-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .of-meters-ready .of-progress:not(.is-in) .of-progress__bar {
+    inline-size: 0;
+  }
+
+  .of-meters-ready .of-progress.is-in .of-progress__bar {
+    transition: inline-size 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+.of-notice {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+  padding: 1rem 1.15rem;
+  border: 1px solid color-mix(in srgb, var(--of-notice) 35%, transparent);
+  border-inline-start-width: 4px;
+  border-radius: var(--of-radius);
+  background: color-mix(in srgb, var(--of-notice) 10%, var(--of-color-background));
+  --of-notice: #2563eb;
+}
+
+.of-notice--success {
+  --of-notice: #15803d;
+}
+
+.of-notice--warning {
+  --of-notice: #b45309;
+}
+
+.of-notice--danger {
+  --of-notice: #dc2626;
+}
+
+.of-notice__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 999px;
+  background: var(--of-notice);
+  color: #ffffff;
+}
+
+.of-notice__icon svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.of-notice__title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.of-notice__text {
+  margin: 0.15rem 0 0;
+}
+
+.of-rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.of-rating.of-align-center {
+  justify-content: center;
+}
+
+.of-rating.of-align-end {
+  justify-content: flex-end;
+}
+
+.of-rating__stars {
+  position: relative;
+  display: inline-flex;
+  color: #f5b301;
+  line-height: 0;
+}
+
+.of-rating__empty,
+.of-rating__full {
+  display: inline-flex;
+  gap: 0.15rem;
+}
+
+.of-rating__empty {
+  color: color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.of-rating__full {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  overflow: hidden;
+  inline-size: var(--of-rating, 100%);
+  white-space: nowrap;
+}
+
+.of-rating svg {
+  flex-shrink: 0;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+}
+
+.of-rating__label {
+  font-weight: 600;
+}
+
+.of-icon-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.of-icon-box--beside {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.of-icon-box.of-align-center {
+  align-items: center;
+  text-align: center;
+}
+
+.of-icon-box__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: var(--of-radius);
+  background: color-mix(in srgb, var(--of-color-accent) 14%, transparent);
+  color: var(--of-color-accent);
+}
+
+.of-icon-box__icon svg {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+}
+
+.of-icon-box__title {
+  margin: 0;
+  font-size: var(--of-text-large);
+}
+
+.of-icon-box__text {
+  margin: 0.35rem 0 0;
+  opacity: 0.8;
+}
+
+.of-icon-box__link {
+  display: inline-block;
+  margin-block-start: 0.6rem;
+  font-weight: 600;
 }

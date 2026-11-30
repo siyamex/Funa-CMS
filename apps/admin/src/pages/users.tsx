@@ -7,9 +7,11 @@ import {
   roles,
 } from '@funa-cms/shared'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Pencil, Search, UserPlus, Users } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { type AdminApi, ApiRequestError, call, describeError } from '../api'
 import { ErrorAlert, Field } from '../components/form'
+import { EmptyState, Loading, NoAccess, PageHeader, TableCard, Toolbar } from '../components/page'
 import { Dialog, formatDate } from '../components/ui'
 import { useAdmin } from '../context'
 import { hasCapability, meQuery, publicSettingsQuery, roleLabels } from '../queries'
@@ -25,6 +27,25 @@ const roleDescriptions: Record<Role, string> = {
 }
 
 const PAGE_SIZE = 25
+
+/** Each role's badge: the more someone can do, the stronger its colour. */
+const roleBadges: Record<Role, string> = {
+  super_admin: 'badge-primary',
+  editor: 'badge-secondary',
+  author: 'badge-info',
+  contributor: 'badge-success',
+  subscriber: 'badge-ghost',
+}
+
+/** Up to two initials from someone's name, or the first letter of their email. */
+const initialsOf = (name: string, email: string) => {
+  const words = name.trim().split(/\s+/).filter(Boolean)
+  const letters =
+    words.length > 1
+      ? `${[...(words[0] ?? '')][0] ?? ''}${[...(words[words.length - 1] ?? '')][0] ?? ''}`
+      : ([...(words[0] ?? email)][0] ?? '?')
+  return letters.toUpperCase()
+}
 
 function RoleSelect({
   value,
@@ -537,78 +558,90 @@ export function UsersPage() {
     enabled: !!me && hasCapability(me, 'user.read'),
   })
 
-  if (!me) return <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+  if (!me) return <Loading />
   if (!hasCapability(me, 'user.read')) {
     return (
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Users</h1>
-        <p>Your role doesn’t include seeing other people’s accounts.</p>
-      </div>
+      <NoAccess module="users" title="Users">
+        Your role doesn’t include seeing other people’s accounts.
+      </NoAccess>
     )
   }
   const canManage = hasCapability(me, 'user.manage')
   const items = list.data?.pages.flatMap((page) => page.items) ?? []
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Users</h1>
-        {canManage ? (
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setAdding(true)}>
-            Add user
-          </button>
-        ) : null}
-      </div>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        module="users"
+        title="Users"
+        description="Everyone with an account, and what their role lets them do."
+        actions={
+          canManage ? (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setAdding(true)}
+            >
+              <UserPlus size={16} aria-hidden="true" />
+              Add user
+            </button>
+          ) : null
+        }
+      />
       {invited ? (
         <p role="status" className="alert alert-success alert-soft text-sm">
           Invited {invited}: they’ve been emailed a link to choose a password.
         </p>
       ) : null}
-      <search>
-        <form
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            setSearch(text.trim())
-          }}
-        >
-          <label htmlFor={filterId} className="sr-only">
-            Role
-          </label>
-          <select
-            id={filterId}
-            className="select select-sm w-auto"
-            value={role}
-            onChange={(event) =>
-              setRole(event.target.value === '' ? '' : roleSchema.parse(event.target.value))
-            }
+      <Toolbar>
+        <search>
+          <form
+            className="flex flex-wrap items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault()
+              setSearch(text.trim())
+            }}
           >
-            <option value="">All roles</option>
-            {roles.map((value) => (
-              <option key={value} value={value}>
-                {roleLabels[value]}
-              </option>
-            ))}
-          </select>
-          <label htmlFor="user-search" className="sr-only">
-            Search users
-          </label>
-          <input
-            id="user-search"
-            type="search"
-            className="input input-sm"
-            placeholder="Name or email"
-            maxLength={100}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-          />
-          <button type="submit" className="btn btn-sm">
-            Search
-          </button>
-        </form>
-      </search>
+            <label htmlFor={filterId} className="sr-only">
+              Role
+            </label>
+            <select
+              id={filterId}
+              className="select select-sm w-auto"
+              value={role}
+              onChange={(event) =>
+                setRole(event.target.value === '' ? '' : roleSchema.parse(event.target.value))
+              }
+            >
+              <option value="">All roles</option>
+              {roles.map((value) => (
+                <option key={value} value={value}>
+                  {roleLabels[value]}
+                </option>
+              ))}
+            </select>
+            <label htmlFor="user-search" className="sr-only">
+              Search users
+            </label>
+            <span className="input input-sm w-44 sm:w-56">
+              <Search size={14} className="shrink-0 opacity-50" aria-hidden="true" />
+              <input
+                id="user-search"
+                type="search"
+                placeholder="Name or email"
+                maxLength={100}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+              />
+            </span>
+            <button type="submit" className="btn btn-sm">
+              Search
+            </button>
+          </form>
+        </search>
+      </Toolbar>
       {list.error ? <ErrorAlert>{describeError(list.error)}</ErrorAlert> : null}
-      <div className="overflow-x-auto rounded-box bg-base-100 shadow-sm">
+      <TableCard>
         <table className="table">
           <thead>
             <tr>
@@ -627,29 +660,46 @@ export function UsersPage() {
             {items.map((user) => (
               <tr key={user.id}>
                 <td>
-                  {user.name}
-                  {user.id === me.id ? (
-                    <span className="ms-2 text-xs opacity-60">(you)</span>
-                  ) : null}
-                  {user.banned ? (
-                    <span className="badge badge-error badge-sm ms-2">Banned</span>
-                  ) : null}
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 text-xs font-semibold text-primary"
+                    >
+                      {initialsOf(user.name, user.email)}
+                    </span>
+                    <span className="font-medium">
+                      {user.name}
+                      {user.id === me.id ? (
+                        <span className="ms-2 text-xs font-normal opacity-60">(you)</span>
+                      ) : null}
+                      {user.banned ? (
+                        <span className="badge badge-error badge-sm ms-2">Banned</span>
+                      ) : null}
+                    </span>
+                  </div>
                 </td>
-                <td>{user.email}</td>
+                <td className="opacity-80">{user.email}</td>
                 <td>
-                  {roleSchema.safeParse(user.role).success
-                    ? roleLabels[user.role as Role]
-                    : user.role}
+                  {roleSchema.safeParse(user.role).success ? (
+                    <span className={`badge badge-soft badge-sm ${roleBadges[user.role as Role]}`}>
+                      {roleLabels[user.role as Role]}
+                    </span>
+                  ) : (
+                    user.role
+                  )}
                 </td>
-                <td className="text-sm opacity-80">{formatDate(user.createdAt)}</td>
+                <td className="whitespace-nowrap text-sm opacity-70">
+                  {formatDate(user.createdAt)}
+                </td>
                 {canManage ? (
                   <td className="text-end">
                     <button
                       type="button"
-                      className="btn btn-ghost btn-xs"
+                      className="btn btn-sm"
                       aria-label={`Edit ${user.name}`}
                       onClick={() => setEditing(user)}
                     >
+                      <Pencil size={14} aria-hidden="true" />
                       Edit
                     </button>
                   </td>
@@ -658,14 +708,17 @@ export function UsersPage() {
             ))}
             {!list.isLoading && items.length === 0 ? (
               <tr>
-                <td colSpan={canManage ? 5 : 4} className="py-8 text-center opacity-70">
-                  Nobody matches.
+                <td colSpan={canManage ? 5 : 4}>
+                  <EmptyState icon={Users} title="Nobody matches.">
+                    Try another role or search.
+                  </EmptyState>
                 </td>
               </tr>
             ) : null}
           </tbody>
         </table>
-      </div>
+      </TableCard>
+      {list.isLoading ? <Loading /> : null}
       {list.hasNextPage ? (
         <button
           type="button"

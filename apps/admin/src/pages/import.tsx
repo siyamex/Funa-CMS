@@ -1,9 +1,11 @@
 import type { ImportCounts, ImportEvent, ImportReport, ImportTally } from '@funa-cms/server/rpc'
 import { type Role, roleSchema } from '@funa-cms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Download, FileCode2, ServerCog, Upload } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { type AdminApi, ApiRequestError, describeError, errorFrom } from '../api'
 import { ErrorAlert } from '../components/form'
+import { Loading, NoAccess, PageHeader } from '../components/page'
 import { useAdmin } from '../context'
 import { hasCapability, meQuery, roleLabels } from '../queries'
 
@@ -175,8 +177,11 @@ function Report({
 /** Progress while an import runs. */
 function Running({ progress }: { progress: ImportCounts | null }) {
   return (
-    <section aria-label="Import progress" className="flex flex-col gap-2">
-      <progress className="progress w-full" aria-label="Importing" />
+    <section
+      aria-label="Import progress"
+      className="flex flex-col gap-2 rounded-xl bg-base-200/70 p-4"
+    >
+      <progress className="progress progress-primary w-full" aria-label="Importing" />
       <p className="text-sm">
         Keep this page open until it finishes. If it stops, run it again: it picks up where it left
         off.
@@ -220,11 +225,24 @@ function ExportSite() {
     }
   }
   return (
-    <section aria-labelledby="export-heading" className="flex flex-col gap-2">
-      <h2 id="export-heading" className="text-xl font-semibold">
-        Export this site
-      </h2>
-      <p>
+    <section
+      aria-labelledby="export-heading"
+      className="card flex flex-col gap-5 bg-base-100 p-5 sm:p-6"
+    >
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-info/12 text-info"
+        >
+          <Download size={18} />
+        </span>
+        <div className="min-w-0">
+          <h2 id="export-heading" className="text-lg font-semibold">
+            Export this site
+          </h2>
+        </div>
+      </div>
+      <p className="text-sm opacity-80">
         One file with everything needed to move the site to another server, or to keep a copy:
         settings, menus, posts and pages of every kind with their drafts, categories and tags,
         comments, the people who wrote them, and the media library’s details. The files themselves
@@ -239,6 +257,7 @@ function ExportSite() {
           disabled={state === 'working'}
           onClick={() => void download()}
         >
+          <Download size={16} aria-hidden="true" />
           {state === 'working' ? 'Exporting…' : 'Download the export'}
         </button>
         {state === 'done' ? (
@@ -290,15 +309,27 @@ function ImportSite() {
   }
 
   return (
-    <section aria-labelledby="site-import-heading" className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <h2 id="site-import-heading" className="text-xl font-semibold">
-          Import another site
-        </h2>
-        <p>
-          An export from another Funa CMS site, made above on that site. Everything keeps its place:
-          what’s here already stays as it is, and running it again brings in only what’s new.
-        </p>
+    <section
+      aria-labelledby="site-import-heading"
+      className="card flex flex-col gap-5 bg-base-100 p-5 sm:p-6"
+    >
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary"
+        >
+          <ServerCog size={18} />
+        </span>
+        <div className="min-w-0">
+          <h2 id="site-import-heading" className="text-lg font-semibold">
+            Import another site
+          </h2>
+          <p className="mt-0.5 text-sm opacity-80">
+            An export from another Funa CMS site, made above on that site. Everything keeps its
+            place: what’s here already stays as it is, and running it again brings in only what’s
+            new.
+          </p>
+        </div>
       </div>
       <form className="flex flex-col gap-4" onSubmit={submit} aria-busy={running}>
         <div className="flex flex-col gap-1">
@@ -314,20 +345,20 @@ function ImportSite() {
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
           />
         </div>
-        <label className="flex items-center gap-2">
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-base-content/10 p-3 text-sm has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5">
           <input
             type="checkbox"
-            className="checkbox"
+            className="checkbox checkbox-sm checkbox-primary mt-0.5"
             checked={settings}
             disabled={running}
             onChange={(event) => setSettings(event.target.checked)}
           />
           Use its settings: title, menus, theme and look, home page, comments and custom CSS
         </label>
-        <label className="flex items-center gap-2">
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-base-content/10 p-3 text-sm has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5">
           <input
             type="checkbox"
-            className="checkbox"
+            className="checkbox checkbox-sm checkbox-primary mt-0.5"
             checked={media}
             disabled={running}
             onChange={(event) => setMedia(event.target.checked)}
@@ -337,6 +368,7 @@ function ImportSite() {
         {error ? <ErrorAlert>{error}</ErrorAlert> : null}
         <div>
           <button type="submit" className="btn btn-primary" disabled={running}>
+            <Upload size={16} aria-hidden="true" />
             {running ? 'Importing…' : 'Import the site'}
           </button>
         </div>
@@ -355,20 +387,23 @@ export function ImportPage() {
   const { api } = useAdmin()
   const { data: me } = useQuery(meQuery(api))
 
-  if (!me) return <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+  if (!me) return <Loading />
   const canImport = hasCapability(me, 'import.run')
   const canExport = hasCapability(me, 'site.export')
   if (!canImport && !canExport) {
     return (
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Import and export</h1>
-        <p>Your role doesn’t include importing content.</p>
-      </div>
+      <NoAccess module="import" title="Import and export">
+        Your role doesn’t include importing content.
+      </NoAccess>
     )
   }
   return (
-    <div className="flex max-w-3xl flex-col gap-10">
-      <h1 className="text-2xl font-semibold">Import and export</h1>
+    <div className="flex max-w-4xl flex-col gap-6">
+      <PageHeader
+        module="import"
+        title="Import and export"
+        description="Move the whole site to another server, keep a copy, or bring in an old blog."
+      />
       {canExport ? <ExportSite /> : null}
       {canImport ? <ImportSite /> : null}
       {canImport ? <ImportWxr /> : null}
@@ -418,16 +453,27 @@ function ImportWxr() {
   }
 
   return (
-    <section aria-labelledby="wxr-heading" className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h2 id="wxr-heading" className="text-xl font-semibold">
-          Import a WXR export
-        </h2>
-        <p>
-          On the old site, export all its content as a WXR file, the XML export most blogging
-          platforms make, and download it. Then choose it here. Running it again, with the same file
-          or a newer one, brings in only what’s new.
-        </p>
+    <section
+      aria-labelledby="wxr-heading"
+      className="card flex flex-col gap-5 bg-base-100 p-5 sm:p-6"
+    >
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden="true"
+          className="grid size-10 shrink-0 place-items-center rounded-xl bg-warning/12 text-warning"
+        >
+          <FileCode2 size={18} />
+        </span>
+        <div className="min-w-0">
+          <h2 id="wxr-heading" className="text-lg font-semibold">
+            Import a WXR export
+          </h2>
+          <p className="mt-0.5 text-sm opacity-80">
+            On the old site, export all its content as a WXR file, the XML export most blogging
+            platforms make, and download it. Then choose it here. Running it again, with the same
+            file or a newer one, brings in only what’s new.
+          </p>
+        </div>
       </div>
 
       <form className="flex flex-col gap-4" onSubmit={submit} aria-busy={running}>
@@ -469,20 +515,20 @@ function ImportWxr() {
             you set their password in Users.
           </p>
         </div>
-        <label className="flex items-center gap-2">
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-base-content/10 p-3 text-sm has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5">
           <input
             type="checkbox"
-            className="checkbox"
+            className="checkbox checkbox-sm checkbox-primary mt-0.5"
             checked={media}
             disabled={running}
             onChange={(event) => setMedia(event.target.checked)}
           />
           Bring in files: images, video, audio and PDFs, downloaded from the old site
         </label>
-        <label className="flex items-center gap-2">
+        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-base-content/10 p-3 text-sm has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5">
           <input
             type="checkbox"
-            className="checkbox"
+            className="checkbox checkbox-sm checkbox-primary mt-0.5"
             checked={pingbacks}
             disabled={running}
             onChange={(event) => setPingbacks(event.target.checked)}
@@ -492,6 +538,7 @@ function ImportWxr() {
         {error ? <ErrorAlert>{error}</ErrorAlert> : null}
         <div>
           <button type="submit" className="btn btn-primary" disabled={running}>
+            <Upload size={16} aria-hidden="true" />
             {running ? 'Importing…' : 'Import'}
           </button>
         </div>

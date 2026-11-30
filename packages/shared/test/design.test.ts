@@ -121,3 +121,34 @@ describe('contrast', () => {
     expect(contrastRatio('#336699', '#336699')).toBe(1)
   })
 })
+
+describe('hover effects', () => {
+  test('are kept when on the list, and taken away with undefined', async () => {
+    const { cleanDesign, withHover } = await import('../src')
+    expect(cleanDesign({ hover: 'glow' })).toEqual({ hover: 'glow' })
+    expect(cleanDesign({ hover: 'wobble' })).toBeNull()
+    expect(withHover({ hover: 'glow', animation: 'fade' }, undefined)).toEqual({
+      animation: 'fade',
+    })
+    expect(withHover(undefined, 'grow')).toEqual({ hover: 'grow' })
+    expect(withHover({ hover: 'grow' }, undefined)).toBeUndefined()
+  })
+})
+
+describe('widgets', () => {
+  test('keep their settings within limits, dropping what doesn’t fit', async () => {
+    const { counterOf, iconBoxOf, noticeOf, progressOf, ratingOf } = await import('../src')
+    expect(counterOf({ value: -5, prefix: '  £ ', label: 'x'.repeat(500) })).toEqual({
+      value: 0,
+      prefix: '£',
+      suffix: '',
+      label: 'x'.repeat(120),
+    })
+    expect(progressOf({ percent: '73.6' }).percent).toBe(74)
+    expect(noticeOf({ tone: 'danger' }).tone).toBe('danger')
+    expect(ratingOf({ value: 3.74 }).value).toBe(3.5)
+    expect(ratingOf({}).value).toBe(5)
+    const box = iconBoxOf({ icon: 'gift', href: 'data:text/html,hi', layout: 'sideways' })
+    expect(box).toMatchObject({ icon: 'gift', href: null, layout: 'stacked' })
+  })
+})

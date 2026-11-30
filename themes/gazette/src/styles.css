@@ -14,13 +14,13 @@
   --gz-body: var(--theme-font-body, Georgia, serif);
   --gz-ui:
     system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", sans-serif;
-  --gz-width: 70rem;
+  --gz-width: calc(70rem * var(--of-width-scale, 1));
   --gz-measure: 38rem;
-  --gz-gutter: clamp(1rem, 4vw, 2rem);
+  --gz-gutter: calc(clamp(1rem, 4vw, 2rem) * var(--of-space-scale, 1));
   --of-radius: 0.125rem;
   --of-button-radius: 0.125rem;
-  --of-content-width: 70rem;
-  --of-wide-width: 84rem;
+  --of-content-width: calc(70rem * var(--of-width-scale, 1));
+  --of-wide-width: calc(84rem * var(--of-width-scale, 1));
   --of-gutter: var(--gz-gutter);
 }
 

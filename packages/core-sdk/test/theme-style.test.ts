@@ -92,8 +92,77 @@ describe('the site’s chosen palette and fonts', () => {
   })
 })
 
+describe('the site’s layout choices', () => {
+  test('leave the theme’s own look in place until made', () => {
+    expect(themeStyleCss(theme, {})).not.toContain('scale')
+    expect(themeStyleCss(theme, {})).not.toContain('--of-radius')
+    expect(themeStyleCss({}, {})).toBe('')
+  })
+
+  test('become the shared tokens every theme reads', () => {
+    const css = themeStyleCss(theme, {
+      textSize: 'large',
+      width: 'wide',
+      spacing: 'compact',
+      corners: 'square',
+      buttons: 'pill',
+    })
+    for (const token of [
+      '--of-font-scale:1.0625',
+      '--of-width-scale:1.2',
+      '--of-space-scale:0.75',
+      '--of-radius:0',
+      '--of-radius-large:0',
+      '--of-button-radius:999px',
+    ]) {
+      expect(css).toContain(token)
+    }
+  })
+
+  test('apply to a theme without palettes too', () => {
+    expect(themeStyleCss({}, { corners: 'round', colorMode: 'dark' })).toBe(
+      ':root:root{--of-radius:1rem;--of-radius-small:0.5rem;--of-radius-large:1.5rem;color-scheme:dark}',
+    )
+  })
+
+  test('always light never switches, and always dark uses the palette’s dark colours', () => {
+    const light = themeStyleCss(theme, { colorMode: 'light' })
+    expect(light).not.toContain('prefers-color-scheme')
+    expect(light).toContain('color-scheme:light')
+    expect(light).toContain('--of-color-background:#ffffff')
+
+    const dark = themeStyleCss(theme, { colorMode: 'dark' })
+    expect(dark).not.toContain('prefers-color-scheme')
+    expect(dark).toContain('--of-color-background:#000000')
+    expect(dark).toContain('--of-color-accent:#8ab4ff')
+
+    // A palette without a dark version stays as it is.
+    expect(themeStyleCss(theme, { palette: 'second', colorMode: 'dark' })).toContain(
+      '--of-color-accent:#aa3300',
+    )
+  })
+
+  test('ignore values that aren’t on the list', () => {
+    const css = themeStyleCss(theme, {
+      corners: 'x;}</style>' as never,
+      width: 'enormous' as never,
+    })
+    expect(css).not.toContain('<')
+    expect(css).not.toContain('radius')
+    expect(css).not.toContain('width')
+  })
+})
+
 describe('defineTheme and styles', () => {
   const base = { slug: 'styled', name: 'Styled', version: '1.0.0', templates: { index: 'I' } }
+
+  test('says what kind of site a theme suits, as Other when it doesn’t say', () => {
+    expect(themeSummary(defineTheme({ ...base, category: 'shop' })).category).toBe('shop')
+    expect(themeSummary(defineTheme(base)).category).toBe('other')
+    expect(() => defineTheme({ ...base, category: 'casino' as never })).toThrow(
+      ThemeDefinitionError,
+    )
+  })
 
   test('accepts palettes and pairings, and tells the admin about them', () => {
     const defined = defineTheme({ ...base, style })

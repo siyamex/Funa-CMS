@@ -1,0 +1,104 @@
+---
+import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
+import Layout from '../components/Layout.astro'
+import WorkTile from '../components/WorkTile.astro'
+
+/**
+ * Lists as a studio's work: the home page opens with a bold statement, and every list shows its posts
+ * as large, numbered picture tiles.
+ */
+type Props = TemplateProps<Exclude<RenderableRoute, { kind: 'post' } | { kind: 'notFound' }>>
+
+const { page, route } = Astro.props
+const { site } = page
+const { listing } = route
+const front = route.kind === 'home' && listing.page === 1
+
+const heading =
+  route.kind === 'search'
+    ? route.query
+      ? `Search results for “${route.query}”`
+      : 'Search'
+    : route.kind === 'term'
+      ? route.term.name
+      : route.kind === 'author'
+        ? route.author.name
+        : route.kind === 'archive'
+          ? route.postType.plural
+          : 'Selected work'
+const kicker =
+  route.kind === 'term' ? route.taxonomy.name : route.kind === 'author' ? 'Work by' : null
+const description = route.kind === 'term' ? route.term.description : null
+const later = listing.page > 1 ? `Page ${listing.page}` : null
+const empty =
+  route.kind === 'search'
+    ? route.query
+      ? 'Nothing matched. Try other words.'
+      : 'What are you looking for?'
+    : 'Nothing has been published here yet.'
+// The statement on the home page: the tagline when there is one, the site's name otherwise.
+const statement = site.tagline || site.title
+// Numbered across pages: every page but the last is full, so the last starts where the others end.
+const first =
+  listing.page >= listing.totalPages
+    ? Math.max(0, listing.totalItems - listing.items.length)
+    : (listing.page - 1) * listing.items.length
+---
+
+<Layout page={page}>
+  {
+    front ? (
+      <section class="ag-hero">
+        <div class="ag-container">
+          <p class="ag-kicker">{site.title}</p>
+          <h1 class="ag-statement">{statement}</h1>
+          <div class="of-buttons">
+            {listing.items.length > 0 && (
+              <a class="of-button of-button--primary of-button--large" href="#work">
+                See our work
+              </a>
+            )}
+            {!page.parts.footer && (
+              <a class="of-button of-button--outline of-button--large" href="#contact">
+                Get in touch
+              </a>
+            )}
+          </div>
+        </div>
+      </section>
+    ) : (
+      <header class="ag-heading">
+        <div class="ag-container">
+          {kicker && <p class="ag-kicker">{kicker}</p>}
+          <h1>
+            {heading}
+            {later && <span class="ag-page-number">{later}</span>}
+          </h1>
+          {description && <p class="ag-lede">{description}</p>}
+        </div>
+      </header>
+    )
+  }
+  <div class="ag-container ag-section" id="work">
+    {route.kind === 'search' && <SearchForm query={route.query} />}
+    {front && listing.items.length > 0 && <h2 class="ag-section-title">{heading}</h2>}
+    {
+      listing.items.length === 0 ? (
+        <p class="ag-empty">{empty}</p>
+      ) : (
+        <div class="ag-work">
+          {listing.items.map((item, index) => (
+            <WorkTile
+              item={item}
+              index={first + index}
+              eager={index === 0 && listing.page === 1}
+            />
+          ))}
+        </div>
+      )
+    }
+    <Pagination listing={listing} />
+  </div>
+</Layout>

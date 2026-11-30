@@ -11,6 +11,7 @@ import {
 } from '@funa-cms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link, useBlocker } from '@tanstack/react-router'
+import { ArrowLeft } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ApiRequestError, call, describeError } from '../api'
 import { toDesigned } from '../builder/model'
@@ -18,6 +19,7 @@ import { PageBuilder } from '../builder/page-builder'
 import { builderSite } from '../builder/site-context'
 import { useTemplateSample } from '../builder/template-sample'
 import { ErrorAlert } from '../components/form'
+import { PageHeader } from '../components/page'
 import { Dialog } from '../components/ui'
 import { useAdmin } from '../context'
 import { ContentEditor } from '../editor/content-editor'
@@ -117,12 +119,15 @@ export function PostEditorPage() {
 
 function Missing({ title }: { title: string }) {
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <Link to="/" className="link">
-        Back to the dashboard
-      </Link>
-    </div>
+    <PageHeader
+      title={title}
+      description="It may have been deleted, or the address is wrong."
+      actions={
+        <Link to="/" className="btn btn-sm">
+          Back to the dashboard
+        </Link>
+      }
+    />
   )
 }
 
@@ -252,17 +257,23 @@ function EditorScreen({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {isPart ? (
-          <Link to="/settings" search={{ tab: 'appearance' }} className="link text-sm">
-            ← Appearance
+          <Link
+            to="/theme/edit"
+            search={{ panel: 'parts' }}
+            className="link link-hover inline-flex items-center gap-1 text-sm opacity-70"
+          >
+            <ArrowLeft size={14} aria-hidden="true" className="rtl:-scale-x-100" />
+            Header &amp; footer
           </Link>
         ) : (
           <Link
             to="/content/$type"
             params={{ type: postType.slug }}
             search={{}}
-            className="link text-sm"
+            className="link link-hover inline-flex items-center gap-1 text-sm opacity-70"
           >
-            ← All {postType.labels.plural.toLowerCase()}
+            <ArrowLeft size={14} aria-hidden="true" className="rtl:-scale-x-100" />
+            All {postType.labels.plural.toLowerCase()}
           </Link>
         )}
         <h1 className="sr-only">
@@ -270,13 +281,13 @@ function EditorScreen({
         </h1>
       </div>
       {isSaved ? (
-        <p className="text-sm opacity-80">
+        <p className="alert alert-info alert-soft text-sm">
           A saved section. Pages keeping it in sync show it as it’s saved here; pages that took a
           copy keep their own.
         </p>
       ) : null}
       {isPart ? (
-        <p className="text-sm opacity-80">
+        <p className="alert alert-info alert-soft block text-sm">
           {template === 'single'
             ? 'The site’s own template for blog posts, shown here with its latest post. Once published, every blog post is shown in it, unless it’s laid out in sections of its own.'
             : template === 'archive'

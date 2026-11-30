@@ -7,7 +7,7 @@ import type { AstDoc, AstNode } from './ast'
  * change it; anyone else who can edit the page may still move it or take it away.
  */
 
-/** The whole site's CSS, set under Appearance. */
+/** The whole site's CSS, set under Theme, Custom CSS. */
 export const MAX_SITE_CSS = 50_000
 /** One page's CSS, kept in its settings. */
 export const MAX_PAGE_CSS = 20_000

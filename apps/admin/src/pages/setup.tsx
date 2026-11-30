@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { call, describeError, signIn } from '../api'
+import { AuthFrame } from '../components/auth-frame'
 import { ErrorAlert, Field } from '../components/form'
 import { useAdmin } from '../context'
 
@@ -67,73 +68,71 @@ export function SetupPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-base-200 p-4">
-      <form onSubmit={submit} className="card w-full max-w-md bg-base-100 shadow" noValidate>
-        <div className="card-body gap-4">
-          <h1 className="card-title text-2xl">Set up your site</h1>
-          <p className="text-sm opacity-70">
-            Create the first administrator account. You can add more people afterwards.
-          </p>
-          {error ? <ErrorAlert>{error}</ErrorAlert> : null}
-          <Field
-            label="Setup token"
-            hint="Printed by the server when it first started, or the SETUP_TOKEN you configured."
-            autoComplete="off"
-            spellCheck={false}
-            required
-            value={form.token}
-            onChange={update('token')}
-          />
-          <Field
-            label="Site title"
-            hint="Optional. You can change it later."
-            maxLength={200}
-            value={form.siteTitle}
-            onChange={update('siteTitle')}
-          />
-          <Field
-            label="Your name"
-            autoComplete="name"
-            required
-            maxLength={100}
-            value={form.name}
-            onChange={update('name')}
-          />
-          <Field
-            label="Email"
-            type="email"
-            autoComplete="username"
-            required
-            maxLength={254}
-            value={form.email}
-            onChange={update('email')}
-          />
-          <Field
-            label="Password"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={MIN_PASSWORD_LENGTH}
-            maxLength={MAX_PASSWORD_LENGTH}
-            error={passwordProblem}
-            value={form.password}
-            onChange={update('password')}
-          />
-          <Field
-            label="Confirm password"
-            type="password"
-            autoComplete="new-password"
-            required
-            maxLength={MAX_PASSWORD_LENGTH}
-            error={confirmProblem}
-            value={form.confirm}
-            onChange={update('confirm')}
-          />
-          <button type="submit" className="btn btn-primary" disabled={pending}>
-            {pending ? 'Setting up…' : 'Create account'}
-          </button>
-        </div>
+    <AuthFrame
+      title="Set up your site"
+      description="Create the first administrator account. You can add more people afterwards."
+      wide
+    >
+      <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+        {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+        <Field
+          label="Setup token"
+          hint="Printed by the server when it first started, or the SETUP_TOKEN you configured."
+          autoComplete="off"
+          spellCheck={false}
+          required
+          value={form.token}
+          onChange={update('token')}
+        />
+        <Field
+          label="Site title"
+          hint="Optional. You can change it later."
+          maxLength={200}
+          value={form.siteTitle}
+          onChange={update('siteTitle')}
+        />
+        <Field
+          label="Your name"
+          autoComplete="name"
+          required
+          maxLength={100}
+          value={form.name}
+          onChange={update('name')}
+        />
+        <Field
+          label="Email"
+          type="email"
+          autoComplete="username"
+          required
+          maxLength={254}
+          value={form.email}
+          onChange={update('email')}
+        />
+        <Field
+          label="Password"
+          type="password"
+          autoComplete="new-password"
+          required
+          minLength={MIN_PASSWORD_LENGTH}
+          maxLength={MAX_PASSWORD_LENGTH}
+          error={passwordProblem}
+          value={form.password}
+          onChange={update('password')}
+        />
+        <Field
+          label="Confirm password"
+          type="password"
+          autoComplete="new-password"
+          required
+          maxLength={MAX_PASSWORD_LENGTH}
+          error={confirmProblem}
+          value={form.confirm}
+          onChange={update('confirm')}
+        />
+        <button type="submit" className="btn btn-primary mt-1" disabled={pending}>
+          {pending ? 'Setting up…' : 'Create account'}
+        </button>
       </form>
-    </main>
+    </AuthFrame>
   )
 }

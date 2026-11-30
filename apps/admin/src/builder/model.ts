@@ -69,6 +69,11 @@ export const CONTENT_TYPES = new Set([
   'slider',
   'icon',
   'socialLinks',
+  'counter',
+  'progressBar',
+  'notice',
+  'rating',
+  'iconBox',
   'map',
   'audio',
   'html',
@@ -409,6 +414,11 @@ export type ElementKind =
   | 'slider'
   | 'icon'
   | 'social'
+  | 'counter'
+  | 'progress'
+  | 'notice'
+  | 'rating'
+  | 'icon-box'
   | 'map'
   | 'audio'
   | 'html'
@@ -490,6 +500,26 @@ export function createElement(kind: ElementKind): AstNode {
       return { type: 'icon', attrs: { name: 'star', size: 'medium' } }
     case 'social':
       return { type: 'socialLinks', attrs: { links: [], size: 'medium', shape: 'plain' } }
+    case 'counter':
+      return { type: 'counter', attrs: { value: 250, suffix: '+', label: 'Happy customers' } }
+    case 'progress':
+      return { type: 'progressBar', attrs: { label: 'A skill', percent: 80 } }
+    case 'notice':
+      return {
+        type: 'notice',
+        attrs: { tone: 'info', title: 'Good to know', text: 'A short message worth noticing.' },
+      }
+    case 'rating':
+      return { type: 'rating', attrs: { value: 5, label: 'Loved by our customers' } }
+    case 'icon-box':
+      return {
+        type: 'iconBox',
+        attrs: {
+          icon: 'sparkle',
+          title: 'A feature',
+          text: 'A sentence or two about why it matters.',
+        },
+      }
     case 'map':
       return { type: 'map', attrs: { zoom: DEFAULT_MAP_ZOOM } }
     case 'audio':

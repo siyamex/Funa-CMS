@@ -157,6 +157,24 @@ const THEMES = [
     css: '.fo-tile',
   },
   {
+    slug: 'store',
+    options: { palette: 'fresh', font: 'classic' },
+    accent: '#15803d',
+    body: 'class="store"',
+    canvas: 'st-main st-canvas',
+    listingPart: 'st-card',
+    css: '.st-card',
+  },
+  {
+    slug: 'agency',
+    options: { palette: 'citrus', font: 'geometric' },
+    accent: '#d9480f',
+    body: 'class="agency"',
+    canvas: 'ag-main ag-canvas',
+    listingPart: 'ag-tile',
+    css: '.ag-tile',
+  },
+  {
     slug: 'gazette',
     options: { palette: 'navy', font: 'modern', accent: '#00AA55' },
     accent: '#00aa55',
@@ -225,7 +243,7 @@ const TEMPLATED_POST =
   '<section class="of-section of-section--contained of-pad-medium"><div class="of-section__inner"><h1 class="of-post-title">Hello from the template</h1></div></section>'
 
 const templatePages = Object.fromEntries(
-  ['default', 'harbor', 'folio', 'gazette'].flatMap((slug) => {
+  ['default', 'harbor', 'folio', 'gazette', 'store', 'agency'].flatMap((slug) => {
     const theme = { slug, options: {} }
     const listing = {
       items: [item(1)],
@@ -288,6 +306,8 @@ const OWN_PARTS = [
   { slug: 'harbor', header: 'class="hb-header"', footer: 'class="hb-footer"' },
   { slug: 'folio', header: 'class="fo-header"', footer: 'class="fo-footer"' },
   { slug: 'gazette', header: 'class="gz-masthead"', footer: 'class="gz-footer"' },
+  { slug: 'store', header: 'class="st-header"', footer: 'class="st-footer"' },
+  { slug: 'agency', header: 'class="ag-header"', footer: 'class="ag-footer"' },
 ] as const
 
 const BUILT_HEADER =
@@ -929,7 +949,7 @@ describe('private previews', () => {
     expect(response.headers.get('referrer-policy')).toBe('no-referrer')
   })
 
-  test('a look tried on under Appearance goes to the API the same way', async () => {
+  test('a look tried out on the Theme page goes to the API the same way', async () => {
     const response = await get('/category/travel?style-preview=payload.signature')
     expect(askedQueries.at(-1)).toContain('stylePreview=payload.signature')
     expect(response.headers.get('cache-control')).toBe('private, no-store')
@@ -990,6 +1010,17 @@ describe('the theme list', () => {
       ['harbor', 'Harbor'],
       ['folio', 'Folio'],
       ['gazette', 'Gazette'],
+      ['store', 'Store'],
+      ['agency', 'Agency'],
+    ])
+    // Each says what kind of site it suits, for the admin's gallery to filter by.
+    expect(themes.map((theme) => (theme as unknown as { category: string }).category)).toEqual([
+      'blog',
+      'business',
+      'portfolio',
+      'news',
+      'shop',
+      'agency',
     ])
     expect(themes[0]?.menus).toEqual({ primary: 'Main menu', footer: 'Footer' })
     // Every theme offers palettes and fonts, with what the admin needs to show them.

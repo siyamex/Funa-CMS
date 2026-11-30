@@ -458,6 +458,66 @@ function enhanceAnimations(root: ParentNode): void {
   document.documentElement.classList.add('of-anim-ready')
 }
 
+/**
+ * Counters and progress bars. A counter's number is grouped for the page's language straight away;
+ * then, unless the reader asks for less motion, it counts up from nothing as it comes into view, and a
+ * progress bar fills. Without the script, or the observer, both are simply shown as they are.
+ */
+function enhanceMeters(root: ParentNode): void {
+  const lang = document.documentElement.lang || undefined
+  let format: Intl.NumberFormat
+  try {
+    format = new Intl.NumberFormat(lang)
+  } catch {
+    format = new Intl.NumberFormat()
+  }
+  const counters = [...root.querySelectorAll<HTMLElement>('[data-of-count]')].filter(
+    (element) => !element.hasAttribute('data-of-count-seen'),
+  )
+  const bars = [...root.querySelectorAll<HTMLElement>('.of-progress')].filter(
+    (element) => !element.hasAttribute('data-of-meter-seen'),
+  )
+  for (const element of counters) {
+    element.setAttribute('data-of-count-seen', '')
+    const target = Number(element.dataset['ofCount'])
+    if (Number.isFinite(target)) element.textContent = format.format(target)
+  }
+  for (const element of bars) element.setAttribute('data-of-meter-seen', '')
+  if (counters.length === 0 && bars.length === 0) return
+  if (prefersLessMotion() || typeof IntersectionObserver !== 'function') return
+  if (typeof requestAnimationFrame !== 'function') return
+
+  const count = (element: HTMLElement) => {
+    const target = Number(element.dataset['ofCount'])
+    if (!Number.isFinite(target) || target <= 0) return
+    const start = performance.now()
+    const duration = 1400
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration)
+      // Quick at first, settling gently on the number.
+      const eased = 1 - (1 - progress) ** 3
+      element.textContent = format.format(Math.round(target * eased))
+      if (progress < 1) requestAnimationFrame(step)
+    }
+    element.textContent = format.format(0)
+    requestAnimationFrame(step)
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        const element = entry.target as HTMLElement
+        if (element.classList.contains('of-progress')) element.classList.add('is-in')
+        else count(element)
+        observer.unobserve(element)
+      }
+    },
+    { rootMargin: '0px 0px -8% 0px' },
+  )
+  for (const element of [...counters, ...bars]) observer.observe(element)
+  if (bars.length > 0) document.documentElement.classList.add('of-meters-ready')
+}
+
 export function enhanceBlocks(root: ParentNode = document): void {
   for (const element of root.querySelectorAll<HTMLElement>('[data-of-tabs]')) enhanceTabs(element)
   for (const element of root.querySelectorAll<HTMLElement>('.of-accordion[data-of-single]'))
@@ -469,4 +529,5 @@ export function enhanceBlocks(root: ParentNode = document): void {
   for (const element of root.querySelectorAll<HTMLFormElement>('form[data-of-form]'))
     enhanceForm(element)
   enhanceAnimations(root)
+  enhanceMeters(root)
 }

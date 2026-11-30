@@ -1,0 +1,41 @@
+---
+import type { ThemeListItem } from '@funa-cms/core-sdk'
+import Picture from '@funa-cms/theme-kit/Picture.astro'
+
+interface Props {
+  item: ThemeListItem
+  eager?: boolean
+}
+
+const { item, eager = false } = Astro.props
+const title = item.title || 'Untitled'
+// Without a picture, the card shows the name's first letter on the palette's surface instead.
+const initial = [...title.trim()][0]?.toUpperCase() ?? '?'
+---
+
+<article class="st-card">
+  <div class="st-card-media">
+    {
+      item.featuredImage ? (
+        <Picture
+          class="st-card-image"
+          image={item.featuredImage}
+          sizes="(min-width: 72rem) 17rem, (min-width: 48rem) 30vw, 50vw"
+          eager={eager}
+        />
+      ) : (
+        <span class="st-card-placeholder" aria-hidden="true">
+          {initial}
+        </span>
+      )
+    }
+  </div>
+  <div class="st-card-body">
+    <h2 class="st-card-title">
+      {/* The whole card is the link's target, through the title's link stretching over it. */}
+      {item.path ? <a href={item.path}>{title}</a> : title}
+    </h2>
+    {item.excerpt && <p class="st-card-excerpt">{item.excerpt}</p>}
+    {item.path && <span class="st-card-cta" aria-hidden="true">View</span>}
+  </div>
+</article>

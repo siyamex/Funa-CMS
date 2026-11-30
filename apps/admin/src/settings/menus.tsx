@@ -1,8 +1,20 @@
 import { identifierSchema, isSafeUrl, type NavItem, newId } from '@funa-cms/shared'
 import { useQuery } from '@tanstack/react-query'
+import {
+  ArrowDown,
+  ArrowUp,
+  FileText,
+  IndentDecrease,
+  IndentIncrease,
+  Link2,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { call } from '../api'
 import { ErrorAlert, Field } from '../components/form'
+import { Loading } from '../components/page'
 import { useAdmin } from '../context'
 import { themesQuery } from '../queries'
 import { useSetting } from './use-setting'
@@ -130,8 +142,11 @@ function AddLink({ onAdd }: { onAdd: (item: FlatItem) => void }) {
     setUrl('')
   }
   return (
-    <form onSubmit={submit} className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">Add a link</h3>
+    <form onSubmit={submit} className="card flex flex-col gap-3 bg-base-100 p-4">
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <Link2 size={15} className="opacity-60" aria-hidden="true" />
+        Add a link
+      </h3>
       {error ? <ErrorAlert>{error}</ErrorAlert> : null}
       <Field
         label="Link text"
@@ -179,8 +194,11 @@ function AddContent({ onAdd }: { onAdd: (item: FlatItem) => void }) {
       ).items,
   })
   return (
-    <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">Add a page or post</h3>
+    <div className="card flex flex-col gap-3 bg-base-100 p-4">
+      <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <FileText size={15} className="opacity-60" aria-hidden="true" />
+        Add a page or post
+      </h3>
       <div className="join">
         {['page', 'post'].map((value) => (
           <button
@@ -230,9 +248,7 @@ function AddContent({ onAdd }: { onAdd: (item: FlatItem) => void }) {
 
 export function MenuSettings() {
   const setting = useSetting('nav.menus')
-  if (setting.data === undefined) {
-    return <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
-  }
+  if (setting.data === undefined) return <Loading />
   return <MenuEditor initial={setting.data} setting={setting} />
 }
 
@@ -280,7 +296,7 @@ function MenuEditor({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="card flex-row flex-wrap items-end gap-3 bg-base-100 p-4">
         <div className="flex flex-col gap-1">
           <label htmlFor={menuId} className="text-sm font-medium">
             Menu
@@ -311,25 +327,31 @@ function MenuEditor({
             className="btn btn-sm"
             disabled={!identifierSchema.safeParse(newName.trim().toLowerCase()).success}
           >
+            <Plus size={14} aria-hidden="true" />
             Create
           </button>
         </form>
         {names.length > 1 ? (
           <button type="button" className="btn btn-ghost btn-sm text-error" onClick={removeMenu}>
+            <Trash2 size={14} aria-hidden="true" />
             Delete this menu
           </button>
         ) : null}
+        <p className="basis-full text-xs opacity-60">The theme decides where each menu appears.</p>
       </div>
-      <p className="text-sm opacity-70">The theme decides where each menu appears.</p>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <ol aria-label={`Items in ${current}`} className="flex flex-col gap-2">
-          {rows.length === 0 ? <li className="opacity-70">This menu is empty.</li> : null}
+          {rows.length === 0 ? (
+            <li className="card border-dashed bg-base-100/60 p-6 text-center text-sm opacity-70">
+              This menu is empty.
+            </li>
+          ) : null}
           {rows.map((row, index) => (
             <li
               key={row.item.id}
-              className="card bg-base-100 shadow-sm"
-              style={{ marginInlineStart: `${row.depth * 1.5}rem` }}
+              className="card bg-base-100"
+              style={{ marginInlineStart: `${Math.min(row.depth, 4) * 1.25}rem` }}
             >
               <div className="card-body flex-row flex-wrap items-center gap-2 p-3">
                 <label className="sr-only" htmlFor={`label-${row.item.id}`}>
@@ -358,7 +380,7 @@ function MenuEditor({
                     />
                   </>
                 ) : (
-                  <span className="badge badge-ghost badge-sm">Page or post</span>
+                  <span className="badge badge-soft badge-primary badge-sm">Page or post</span>
                 )}
                 <label className="label cursor-pointer gap-1 text-xs">
                   <input
@@ -369,46 +391,51 @@ function MenuEditor({
                   />
                   New tab
                 </label>
-                <div className="flex gap-1">
+                <div className="flex gap-0.5">
                   <button
                     type="button"
-                    className="btn btn-ghost btn-xs"
+                    className="btn btn-ghost btn-xs btn-square"
                     aria-label={`Move ${row.item.label} up`}
+                    title="Move up"
                     onClick={() => setRows(moveUp(rows, index))}
                   >
-                    ↑
+                    <ArrowUp size={14} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-xs"
+                    className="btn btn-ghost btn-xs btn-square"
                     aria-label={`Move ${row.item.label} down`}
+                    title="Move down"
                     onClick={() => setRows(moveDown(rows, index))}
                   >
-                    ↓
+                    <ArrowDown size={14} aria-hidden="true" />
                   </button>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-xs"
+                    className="btn btn-ghost btn-xs btn-square"
                     aria-label={`Move ${row.item.label} out`}
+                    title="Move out a level"
                     onClick={() => setRows(shift(rows, index, -1))}
                   >
-                    ⇤
+                    <IndentDecrease size={14} aria-hidden="true" className="rtl:-scale-x-100" />
                   </button>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-xs"
+                    className="btn btn-ghost btn-xs btn-square"
                     aria-label={`Move ${row.item.label} in`}
+                    title="Move in a level"
                     onClick={() => setRows(shift(rows, index, 1))}
                   >
-                    ⇥
+                    <IndentIncrease size={14} aria-hidden="true" className="rtl:-scale-x-100" />
                   </button>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-xs text-error"
+                    className="btn btn-ghost btn-xs btn-square text-error"
                     aria-label={`Remove ${row.item.label}`}
+                    title="Remove"
                     onClick={() => setRows(removeBlock(rows, index))}
                   >
-                    ×
+                    <X size={14} aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -426,10 +453,10 @@ function MenuEditor({
           event.preventDefault()
           void setting.save(menus)
         }}
-        className="flex flex-col gap-2"
+        className="flex flex-col gap-2 border-t border-base-content/8 pt-4"
       >
         {setting.error ? <ErrorAlert>{setting.error}</ErrorAlert> : null}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <button type="submit" className="btn btn-primary btn-sm" disabled={setting.saving}>
             Save menus
           </button>

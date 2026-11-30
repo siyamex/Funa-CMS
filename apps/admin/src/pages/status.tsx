@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { type ErrorComponentProps, Link, Outlet } from '@tanstack/react-router'
+import { Compass, TriangleAlert } from 'lucide-react'
 import { useEffect } from 'react'
 import { describeError } from '../api'
 import { useAdmin } from '../context'
@@ -26,10 +27,16 @@ export function Root() {
 
 export function NotFound() {
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4 p-8 text-center">
-      <h1 className="text-2xl font-semibold">Page not found</h1>
+    <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-16 text-center">
+      <span
+        aria-hidden="true"
+        className="grid size-16 place-items-center rounded-3xl bg-primary/10 text-primary"
+      >
+        <Compass size={30} strokeWidth={1.5} />
+      </span>
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Page not found</h1>
       <p className="opacity-70">This page doesn’t exist in the admin.</p>
-      <Link to="/" className="btn btn-primary self-center">
+      <Link to="/" className="btn btn-primary mt-2">
         Back to the dashboard
       </Link>
     </div>
@@ -38,12 +45,18 @@ export function NotFound() {
 
 export function RouteError({ error, reset }: ErrorComponentProps) {
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-4 p-8 text-center">
-      <h1 className="text-2xl font-semibold">Something went wrong</h1>
+    <div className="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-16 text-center">
+      <span
+        aria-hidden="true"
+        className="grid size-16 place-items-center rounded-3xl bg-error/10 text-error"
+      >
+        <TriangleAlert size={30} strokeWidth={1.5} />
+      </span>
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Something went wrong</h1>
       <p role="alert" className="opacity-70">
         {describeError(error)}
       </p>
-      <button type="button" className="btn btn-primary self-center" onClick={reset}>
+      <button type="button" className="btn btn-primary mt-2" onClick={reset}>
         Try again
       </button>
     </div>

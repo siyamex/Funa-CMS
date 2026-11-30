@@ -1,9 +1,11 @@
 import { identifierSchema } from '@funa-cms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import { FolderTree, ListTree, Lock, Pencil, Plus, Tags, Trash2 } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { call, describeError } from '../api'
 import { ErrorAlert, Field } from '../components/form'
+import { EmptyState, Loading, NoAccess, PageHeader, TableCard } from '../components/page'
 import { Dialog } from '../components/ui'
 import { useAdmin } from '../context'
 import { hasCapability, meQuery, postTypesQuery, type Taxonomy, taxonomiesQuery } from '../queries'
@@ -193,14 +195,13 @@ export function TaxonomiesPage() {
   const [deleting, setDeleting] = useState<Taxonomy | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
 
-  if (!me) return <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+  if (!me) return <Loading />
   const canManage = hasCapability(me, 'taxonomy.manage')
   if (!canManage) {
     return (
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Categories &amp; tags</h1>
-        <p>Your role doesn’t include managing categories and tags.</p>
-      </div>
+      <NoAccess module="taxonomies" title="Categories &amp; tags">
+        Your role doesn’t include managing categories and tags.
+      </NoAccess>
     )
   }
 
@@ -220,22 +221,27 @@ export function TaxonomiesPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Categories &amp; tags</h1>
-        <button
-          type="button"
-          className="btn btn-primary btn-sm"
-          onClick={() => setDialog({ editing: null })}
-        >
-          New taxonomy
-        </button>
-      </div>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        module="taxonomies"
+        title="Categories &amp; tags"
+        description="The ways posts are grouped, and the terms in each group."
+        actions={
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={() => setDialog({ editing: null })}
+          >
+            <Plus size={16} aria-hidden="true" />
+            New taxonomy
+          </button>
+        }
+      />
       {error ? <ErrorAlert>{describeError(error)}</ErrorAlert> : null}
       {isLoading ? (
-        <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+        <Loading />
       ) : (
-        <div className="overflow-x-auto rounded-box bg-base-100 shadow-sm">
+        <TableCard>
           <table className="table">
             <thead>
               <tr>
@@ -251,52 +257,78 @@ export function TaxonomiesPage() {
               {taxonomies.map((taxonomy) => (
                 <tr key={taxonomy.slug}>
                   <td>
-                    <Link
-                      to="/taxonomies/$slug"
-                      params={{ slug: taxonomy.slug }}
-                      className="link link-hover font-medium"
-                    >
-                      {taxonomy.name}
-                    </Link>
-                    <span className="ms-2 text-xs opacity-60">{taxonomy.slug}</span>
-                  </td>
-                  <td>{taxonomy.hierarchical ? 'Nested' : 'Flat'}</td>
-                  <td>{taxonomy.postTypes.map(typeLabel).join(', ')}</td>
-                  <td className="text-end">
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-xs"
-                      aria-label={`Edit ${taxonomy.name}`}
-                      onClick={() => setDialog({ editing: taxonomy })}
-                    >
-                      Edit
-                    </button>
-                    {taxonomy.protected ? (
+                    <div className="flex items-center gap-3">
                       <span
-                        className="badge badge-ghost badge-sm"
-                        title="Built in, or added by a plugin"
+                        aria-hidden="true"
+                        className="grid size-8 shrink-0 place-items-center rounded-lg bg-success/10 text-success"
                       >
-                        Required
+                        {taxonomy.hierarchical ? <ListTree size={15} /> : <Tags size={15} />}
                       </span>
-                    ) : (
+                      <span className="flex min-w-0 flex-col">
+                        <Link
+                          to="/taxonomies/$slug"
+                          params={{ slug: taxonomy.slug }}
+                          className="link link-hover font-medium"
+                        >
+                          {taxonomy.name}
+                        </Link>
+                        <span className="font-mono text-xs opacity-55">{taxonomy.slug}</span>
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <span className="badge badge-ghost badge-sm">
+                      {taxonomy.hierarchical ? 'Nested' : 'Flat'}
+                    </span>
+                  </td>
+                  <td className="text-sm">{taxonomy.postTypes.map(typeLabel).join(', ')}</td>
+                  <td>
+                    <div className="flex items-center justify-end gap-1">
                       <button
                         type="button"
-                        className="btn btn-ghost btn-xs text-error"
-                        aria-label={`Delete ${taxonomy.name}`}
-                        onClick={() => {
-                          setDeleteError(null)
-                          setDeleting(taxonomy)
-                        }}
+                        className="btn btn-sm"
+                        aria-label={`Edit ${taxonomy.name}`}
+                        onClick={() => setDialog({ editing: taxonomy })}
                       >
-                        Delete
+                        <Pencil size={14} aria-hidden="true" />
+                        Edit
                       </button>
-                    )}
+                      {taxonomy.protected ? (
+                        <span
+                          className="badge badge-ghost badge-sm gap-1"
+                          title="Built in, or added by a plugin"
+                        >
+                          <Lock size={11} aria-hidden="true" />
+                          Required
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm text-error"
+                          aria-label={`Delete ${taxonomy.name}`}
+                          onClick={() => {
+                            setDeleteError(null)
+                            setDeleting(taxonomy)
+                          }}
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                          Delete
+                        </button>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
+              {taxonomies.length === 0 ? (
+                <tr>
+                  <td colSpan={4}>
+                    <EmptyState icon={FolderTree} title="No taxonomies yet." />
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
-        </div>
+        </TableCard>
       )}
 
       <TaxonomyDialog

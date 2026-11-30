@@ -192,7 +192,7 @@ export interface ThemePage {
   }
   /**
    * Set when the page is a private preview: of a draft, through a link someone shared, or of a look
-   * tried under Appearance. Such a page is never cached or indexed; a theme may say it's a preview.
+   * tried on the Theme page. Such a page is never cached or indexed; a theme may say it's a preview.
    */
   preview: { kind: 'draft' | 'style' } | null
   /**
@@ -290,15 +290,29 @@ export interface ThemeStyle {
   fonts: ThemeFontPair[]
 }
 
+/** What kind of site a theme suits, for the admin to group and filter themes by. */
+export const themeCategories = [
+  'blog',
+  'news',
+  'shop',
+  'portfolio',
+  'business',
+  'agency',
+  'other',
+] as const
+export type ThemeCategory = (typeof themeCategories)[number]
+
 export interface ThemeDefinition<Template> {
   /** Matches the `theme.active` setting. Lower-case letters, digits and hyphens. */
   slug: string
   name: string
   version: string
   description?: string
+  /** What kind of site it suits. Left out, it's listed under Other. */
+  category?: ThemeCategory
   /** Menu locations the theme shows, by name, with a label for the admin. */
   menus: Record<string, string>
-  /** Palettes and fonts the site may choose from, under Appearance. */
+  /** Palettes and fonts the site may choose from, on the Theme page. */
   style?: ThemeStyle
   /** By template name. `index` is required: it renders anything nothing more specific does. */
   templates: Record<string, Template>
@@ -371,6 +385,7 @@ const themeShape = z.strictObject({
     .string()
     .regex(/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/, 'Use a semantic version such as 1.0.0'),
   description: z.string().max(500).optional(),
+  category: z.enum(themeCategories).optional(),
   style: themeStyleShape.optional(),
   menus: z.record(
     z.string().max(64).regex(NAME, 'Use lower-case letters, digits and single hyphens'),
@@ -616,36 +631,86 @@ function colorVariables(colors: ThemeColors, accent: string | null): string {
 
 const FONT_STACK = /^[A-Za-z0-9 ,"'.-]{1,300}$/
 
+/** The layout choices' values, as the shared tokens every theme reads. */
+const LAYOUT_TOKENS = {
+  textSize: {
+    small: ['--of-font-scale:0.9375'],
+    large: ['--of-font-scale:1.0625'],
+    larger: ['--of-font-scale:1.125'],
+  },
+  width: {
+    narrow: ['--of-width-scale:0.85'],
+    wide: ['--of-width-scale:1.2'],
+    full: ['--of-width-scale:100'],
+  },
+  spacing: { compact: ['--of-space-scale:0.75'], roomy: ['--of-space-scale:1.3'] },
+  corners: {
+    square: ['--of-radius:0', '--of-radius-small:0', '--of-radius-large:0'],
+    soft: ['--of-radius:0.5rem', '--of-radius-small:0.25rem', '--of-radius-large:0.75rem'],
+    round: ['--of-radius:1rem', '--of-radius-small:0.5rem', '--of-radius-large:1.5rem'],
+  },
+  buttons: {
+    square: ['--of-button-radius:0'],
+    rounded: ['--of-button-radius:0.5rem'],
+    pill: ['--of-button-radius:999px'],
+  },
+} as const satisfies Record<string, Record<string, readonly string[]>>
+
+/** The tokens for the layout choices made, or none: each choice left out keeps the theme's own. */
+function layoutVariables(choice: ThemeStyleChoice): string[] {
+  const out: string[] = []
+  for (const key of Object.keys(LAYOUT_TOKENS) as (keyof typeof LAYOUT_TOKENS)[]) {
+    const value = choice[key]
+    const tokens: Record<string, readonly string[]> = LAYOUT_TOKENS[key]
+    // Only the listed values, so nothing from the stored setting reaches the CSS as written.
+    if (typeof value === 'string' && Object.hasOwn(tokens, value))
+      out.push(...(tokens[value] ?? []))
+  }
+  return out
+}
+
 /**
- * The CSS for the site's chosen palette and fonts, as variables on `:root`: the layout blocks' `--of-*`
- * tokens and the theme's own `--theme-*` ones. Write it in a `<style>` in the page's head. Every value
- * is a colour checked as `#rrggbb` or a font stack checked by `defineTheme`, so it can't end the
- * `<style>` early. Empty for a theme without choices.
+ * The CSS for the site's chosen look, as variables on `:root`: the palette and fonts as the layout
+ * blocks' `--of-*` tokens and the theme's own `--theme-*` ones, then the layout choices as
+ * `--of-font-scale`, `--of-width-scale`, `--of-space-scale`, `--of-radius*` and `--of-button-radius`.
+ * Write it in a `<style>` in the page's head, after the theme's stylesheet. Every value is a colour
+ * checked as `#rrggbb`, a font stack checked by `defineTheme` or one of a fixed list, so it can't end
+ * the `<style>` early. Empty when nothing applies.
  */
 export function themeStyleCss(
   theme: { style?: ThemeStyle | undefined },
   choice: ThemeStyleChoice,
 ): string {
   const resolved = resolveThemeStyle(theme, choice)
-  if (!resolved) return ''
+  const layout = layoutVariables(choice)
+  const mode = choice.colorMode === 'light' || choice.colorMode === 'dark' ? choice.colorMode : null
+  const scheme = mode ? [`color-scheme:${mode}`] : []
+  // Themes set their own radius, widths and colour scheme on `:root`, and their stylesheet may come
+  // after this one, so the choices are written with a little more weight to win either way.
+  const declarations = [...layout, ...scheme]
+  const chosen = declarations.length > 0 ? `:root:root{${declarations.join(';')}}` : ''
+  if (!resolved) return chosen
   const { palette, font, accent } = resolved
   const fonts =
     FONT_STACK.test(font.heading) && FONT_STACK.test(font.body)
       ? `;--theme-font-heading:${font.heading};--theme-font-body:${font.body};--of-font-heading:${font.heading};--of-font-body:${font.body}`
       : ''
-  let css = `:root{${colorVariables(palette.colors, accent)}${fonts}}`
-  if (palette.dark) {
+  // Always dark uses the palette's dark colours where it has them; always light never switches.
+  const base = mode === 'dark' && palette.dark ? palette.dark : palette.colors
+  let css = `:root{${colorVariables(base, accent)}${fonts}}`
+  if (palette.dark && mode === null) {
     css += `@media (prefers-color-scheme: dark){:root{${colorVariables(palette.dark, accent)}}}`
   }
-  return css
+  return css + chosen
 }
 
-/** What the admin is told about an installed theme, to offer it under Settings, Appearance. */
+/** What the admin is told about an installed theme, to offer it on the Theme page. */
 export interface ThemeSummary {
   slug: string
   name: string
   version: string
   description: string | null
+  category: ThemeCategory
   /** Menu locations, by name, with the label the admin shows. */
   menus: Record<string, string>
   /** The palettes and fonts it offers, for the admin to show and choose from. Null for none. */
@@ -660,6 +725,7 @@ export const themeSummary = <Template>(theme: ThemeDefinition<Template>): ThemeS
   name: theme.name,
   version: theme.version,
   description: theme.description ?? null,
+  category: theme.category ?? 'other',
   menus: { ...theme.menus },
   style: theme.style
     ? {

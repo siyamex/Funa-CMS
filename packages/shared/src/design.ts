@@ -47,11 +47,19 @@ export const maxWidths = ['narrow', 'medium', 'wide', 'none'] as const
 
 /**
  * How an element comes into view as the reader scrolls to it: fading in, rising a little as it does,
- * or growing to its size. Never for readers who ask their device for less motion, and never without
- * the site's script, so nothing stays hidden.
+ * growing to its size, sliding in from the start or the end of the line (the left in English, the
+ * right in Arabic), or tipping up into place. Never for readers who ask their device for less motion,
+ * and never without the site's script, so nothing stays hidden.
  */
-export const animations = ['fade', 'rise', 'zoom'] as const
+export const animations = ['fade', 'rise', 'zoom', 'slide-start', 'slide-end', 'flip'] as const
 export type Animation = (typeof animations)[number]
+
+/**
+ * What an element does while the pointer is over it: lifting with a shadow, growing a little, glowing
+ * in the accent colour, or brightening. Movement is left out for readers who ask for less motion.
+ */
+export const hoverEffects = ['lift', 'grow', 'glow', 'brighten'] as const
+export type HoverEffect = (typeof hoverEffects)[number]
 
 /** A colour: one of the theme's, which follows the theme when it changes, or `#rrggbb`. */
 export const COLOR = 'color'
@@ -100,6 +108,8 @@ export interface Design {
   hidden?: Device[]
   /** How it comes into view, on every device. */
   animation?: Animation
+  /** What it does under the pointer, on every device. */
+  hover?: HoverEffect
 }
 
 /** Whether a value is one a property may take. */
@@ -145,6 +155,10 @@ export function cleanDesign(raw: unknown): Design | null {
   const animation = raw['animation']
   if (typeof animation === 'string' && (animations as readonly string[]).includes(animation)) {
     design.animation = animation as Animation
+  }
+  const hover = raw['hover']
+  if (typeof hover === 'string' && (hoverEffects as readonly string[]).includes(hover)) {
+    design.hover = hover as HoverEffect
   }
   return Object.keys(design).length > 0 ? design : null
 }
@@ -230,5 +244,14 @@ export function withAnimation(
   if (animation !== undefined && (animations as readonly string[]).includes(animation)) {
     next.animation = animation
   } else delete next.animation
+  return orUndefined(next)
+}
+
+/** A design with a hover effect, or with none when it's undefined. */
+export function withHover(design: unknown, hover: HoverEffect | undefined): Design | undefined {
+  const next: Design = { ...(cleanDesign(design) ?? {}) }
+  if (hover !== undefined && (hoverEffects as readonly string[]).includes(hover)) {
+    next.hover = hover
+  } else delete next.hover
   return orUndefined(next)
 }

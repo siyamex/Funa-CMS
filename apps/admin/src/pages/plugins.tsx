@@ -1,8 +1,10 @@
 import type { InferResponseType } from '@funa-cms/server/rpc'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Puzzle } from 'lucide-react'
 import { useState } from 'react'
 import { type AdminApi, call, describeError } from '../api'
 import { ErrorAlert } from '../components/form'
+import { EmptyState, Loading, NoAccess, PageHeader } from '../components/page'
 import { useAdmin } from '../context'
 import { hasCapability, meQuery } from '../queries'
 import { useSetting } from '../settings/use-setting'
@@ -18,6 +20,15 @@ const stateLabels: Record<string, string> = {
   failed: 'Failed to start',
   blocked: 'Waiting for a plugin it needs',
   missing: 'Not installed',
+}
+
+/** The dot beside each state, so a problem stands out at a glance. */
+const stateDots: Record<string, string> = {
+  active: 'bg-success',
+  inactive: 'bg-base-content/25',
+  failed: 'bg-error',
+  blocked: 'bg-warning',
+  missing: 'bg-error',
 }
 
 /**
@@ -38,13 +49,12 @@ export function PluginsPage() {
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  if (!me) return <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+  if (!me) return <Loading />
   if (!allowed) {
     return (
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Plugins</h1>
-        <p>Your role doesn’t include managing plugins.</p>
-      </div>
+      <NoAccess module="plugins" title="Plugins">
+        Your role doesn’t include managing plugins.
+      </NoAccess>
     )
   }
 
@@ -71,34 +81,55 @@ export function PluginsPage() {
 
   const items = installed.data ?? []
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Plugins</h1>
-      <p className="text-sm opacity-70">
-        Plugins are installed with the site’s code. Here you choose which of them run.
-      </p>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        module="plugins"
+        title="Plugins"
+        description="Plugins are installed with the site’s code. Here you choose which of them run."
+      />
       {error || active.error ? <ErrorAlert>{error ?? active.error}</ErrorAlert> : null}
       {installed.error ? <ErrorAlert>{describeError(installed.error)}</ErrorAlert> : null}
       {installed.isLoading ? (
-        <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+        <Loading />
       ) : items.length === 0 ? (
-        <p className="py-8 text-center opacity-70">No plugins are installed.</p>
+        <div className="card bg-base-100">
+          <EmptyState icon={Puzzle} title="No plugins are installed.">
+            Plugins are added to the site’s code by whoever runs it, then turned on here.
+          </EmptyState>
+        </div>
       ) : (
-        <ul aria-label="Installed plugins" className="flex flex-col gap-3">
+        <ul aria-label="Installed plugins" className="grid gap-4 md:grid-cols-2">
           {items.map((plugin) => {
             const isOn = (active.data ?? []).some((entry) => entry.slug === plugin.slug)
             return (
-              <li key={plugin.slug} className="card bg-base-100 shadow-sm">
-                <div className="card-body flex-row flex-wrap items-center justify-between gap-3 p-4">
-                  <div>
-                    <p className="font-medium">
-                      {plugin.name} <span className="text-xs opacity-60">{plugin.version}</span>
-                    </p>
-                    <p className="text-sm">
-                      {stateLabels[plugin.state] ?? plugin.state}
+              <li
+                key={plugin.slug}
+                className={`card bg-base-100 transition-[border-color] ${isOn ? 'border-primary/30' : ''}`}
+              >
+                <div className="card-body flex-row items-start justify-between gap-4 p-5">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className={`grid size-10 shrink-0 place-items-center rounded-xl transition-colors ${isOn ? 'bg-gradient-to-br from-[#2fd0e0] to-[#1599c6] text-white' : 'bg-base-200 text-base-content/50'}`}
+                    >
+                      <Puzzle size={18} />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-semibold">
+                        {plugin.name}{' '}
+                        <span className="text-xs font-normal opacity-55">{plugin.version}</span>
+                      </p>
+                      <p className="mt-1 flex items-center gap-1.5 text-sm">
+                        <span
+                          aria-hidden="true"
+                          className={`size-2 shrink-0 rounded-full ${stateDots[plugin.state] ?? 'bg-base-content/25'}`}
+                        />
+                        {stateLabels[plugin.state] ?? plugin.state}
+                      </p>
                       {plugin.message ? (
-                        <span className="text-error"> · {plugin.message}</span>
+                        <p className="mt-1 text-sm break-words text-error">{plugin.message}</p>
                       ) : null}
-                    </p>
+                    </div>
                   </div>
                   <label className="label cursor-pointer gap-2">
                     <input

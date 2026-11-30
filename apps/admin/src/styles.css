@@ -189,131 +189,6 @@
     }
   }
 
-  /* Cards: solid, with a hairline edge and a soft shadow that lifts on hover where they're links. */
-  .card {
-    border: 1px solid var(--of-hairline);
-    box-shadow: var(--of-shadow);
-  }
-  .card.shadow-sm,
-  .card.shadow {
-    box-shadow: var(--of-shadow);
-  }
-  .card-interactive {
-    transition:
-      transform 0.18s var(--of-ease),
-      box-shadow 0.18s var(--of-ease),
-      border-color 0.18s var(--of-ease);
-  }
-  .card-interactive:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--of-shadow-lift);
-    border-color: color-mix(in oklab, var(--color-primary) 30%, transparent);
-  }
-
-  /* Buttons: a gradient for the main action, quiet glass for the rest, and a press that answers. */
-  .btn {
-    font-weight: 550;
-    transition:
-      transform 0.12s var(--of-ease),
-      box-shadow 0.18s var(--of-ease),
-      background-color 0.18s var(--of-ease),
-      border-color 0.18s var(--of-ease),
-      color 0.18s var(--of-ease);
-  }
-  .btn:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-  .btn-primary:not(.btn-outline):not(.btn-ghost):not(.btn-link) {
-    border-color: transparent;
-    background-image: linear-gradient(
-      135deg,
-      var(--color-primary),
-      color-mix(in oklab, var(--color-primary) 55%, var(--color-secondary))
-    );
-    box-shadow:
-      0 1px 0 rgb(255 255 255 / 18%) inset,
-      0 6px 18px -8px color-mix(in oklab, var(--color-primary) 70%, transparent);
-  }
-  .btn-primary:not(.btn-outline):not(.btn-ghost):not(.btn-link):hover:not(:disabled) {
-    box-shadow:
-      0 1px 0 rgb(255 255 255 / 22%) inset,
-      0 10px 24px -8px color-mix(in oklab, var(--color-primary) 80%, transparent);
-  }
-  .btn:not(.btn-primary):not(.btn-ghost):not(.btn-link):not(.btn-error):not(.btn-success):not(
-    .btn-warning
-  ):not(.btn-info):not(.btn-secondary):not(.btn-accent):not(.btn-neutral):not(.btn-active) {
-    background: var(--of-glass-strong);
-    border-color: var(--of-hairline);
-  }
-
-  /* Fields: calm until focused, then an unmistakable ring. */
-  :is(.input, .select, .textarea, .file-input) {
-    border-color: var(--of-hairline);
-    background-color: color-mix(in oklab, var(--color-base-100) 92%, transparent);
-    transition:
-      border-color 0.15s var(--of-ease),
-      box-shadow 0.15s var(--of-ease);
-  }
-  :is(.input, .select, .textarea, .file-input):focus,
-  :is(.input, .select, .textarea, .file-input):focus-within {
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-primary) 18%, transparent);
-    outline: none;
-  }
-
-  /* Tables: a rounded frame, hairline rows and a gentle row highlight. */
-  .table {
-    font-size: 0.875rem;
-  }
-  .table :where(thead) th {
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
-  }
-  .table :where(tbody tr) {
-    transition: background-color 0.12s var(--of-ease);
-  }
-  .table :where(tbody tr:hover) {
-    background-color: color-mix(in oklab, var(--color-primary) 5%, transparent);
-  }
-
-  /* Dialogs: glass over a dimmed, blurred page, and a quick rise as they open. */
-  .modal-box {
-    border: 1px solid var(--of-hairline);
-    background: var(--of-glass-strong);
-    box-shadow: var(--of-shadow-lift);
-    backdrop-filter: blur(24px) saturate(1.6);
-    -webkit-backdrop-filter: blur(24px) saturate(1.6);
-  }
-  .modal::backdrop,
-  .modal-backdrop {
-    background: rgb(10 12 24 / 38%);
-    backdrop-filter: blur(4px);
-  }
-  .modal[open] .modal-box {
-    animation: of-rise 0.22s var(--of-ease);
-  }
-
-  /* Menus and dropdowns float on glass too. */
-  .dropdown-content,
-  .menu.dropdown-content {
-    border: 1px solid var(--of-hairline);
-    background: var(--of-glass-strong);
-    box-shadow: var(--of-shadow-lift);
-    backdrop-filter: blur(20px) saturate(1.6);
-    -webkit-backdrop-filter: blur(20px) saturate(1.6);
-  }
-
-  .badge {
-    font-weight: 550;
-  }
-
-  .alert {
-    border: 1px solid var(--of-hairline);
-  }
-
   /* The top bar's menus rise into place as they open. */
   .popover-panel {
     /* Inside the glass top bar, a menu can't blur the page beneath it, so it is solid. */
@@ -359,6 +234,140 @@
     );
     background-size: 200% 100%;
     animation: of-shimmer 1.4s ease-in-out infinite;
+  }
+}
+
+/*
+ * Our look for daisyUI's own components. daisyUI places them in nested layers inside Tailwind's
+ * utilities layer, which outranks the components layer, so these sit in a layer of their own declared
+ * after daisyUI's: they win over daisyUI, and utility classes written on an element still win over them.
+ */
+@layer utilities {
+  @layer of-skin {
+    /* Cards: solid, with a hairline edge and a soft shadow that lifts on hover where they're links. */
+    .card {
+      border: 1px solid var(--of-hairline);
+      box-shadow: var(--of-shadow);
+    }
+    .card.shadow-sm,
+    .card.shadow {
+      box-shadow: var(--of-shadow);
+    }
+    .card-interactive {
+      transition:
+        transform 0.18s var(--of-ease),
+        box-shadow 0.18s var(--of-ease),
+        border-color 0.18s var(--of-ease);
+    }
+    .card-interactive:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--of-shadow-lift);
+      border-color: color-mix(in oklab, var(--color-primary) 30%, transparent);
+    }
+
+    /* Buttons: a gradient for the main action, quiet glass for the rest, and a press that answers. */
+    .btn {
+      font-weight: 550;
+      transition:
+        transform 0.12s var(--of-ease),
+        box-shadow 0.18s var(--of-ease),
+        background-color 0.18s var(--of-ease),
+        border-color 0.18s var(--of-ease),
+        color 0.18s var(--of-ease);
+    }
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+    .btn-primary:not(.btn-outline):not(.btn-ghost):not(.btn-link) {
+      border-color: transparent;
+      background-image: linear-gradient(
+        135deg,
+        var(--color-primary),
+        color-mix(in oklab, var(--color-primary) 55%, var(--color-secondary))
+      );
+      box-shadow:
+        0 1px 0 rgb(255 255 255 / 18%) inset,
+        0 6px 18px -8px color-mix(in oklab, var(--color-primary) 70%, transparent);
+    }
+    .btn-primary:not(.btn-outline):not(.btn-ghost):not(.btn-link):hover:not(:disabled) {
+      box-shadow:
+        0 1px 0 rgb(255 255 255 / 22%) inset,
+        0 10px 24px -8px color-mix(in oklab, var(--color-primary) 80%, transparent);
+    }
+    .btn:not(.btn-primary):not(.btn-ghost):not(.btn-link):not(.btn-error):not(.btn-success):not(
+        .btn-warning
+      ):not(.btn-info):not(.btn-secondary):not(.btn-accent):not(.btn-neutral):not(.btn-active) {
+      background: var(--of-glass-strong);
+      border-color: var(--of-hairline);
+    }
+
+    /* Fields: calm until focused, then an unmistakable ring. */
+    :is(.input, .select, .textarea, .file-input) {
+      border-color: var(--of-hairline);
+      background-color: color-mix(in oklab, var(--color-base-100) 92%, transparent);
+      transition:
+        border-color 0.15s var(--of-ease),
+        box-shadow 0.15s var(--of-ease);
+    }
+    :is(.input, .select, .textarea, .file-input):focus,
+    :is(.input, .select, .textarea, .file-input):focus-within {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-primary) 18%, transparent);
+      outline: none;
+    }
+
+    /* Tables: a rounded frame, hairline rows and a gentle row highlight. */
+    .table {
+      font-size: 0.875rem;
+    }
+    .table :where(thead) th {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: color-mix(in oklab, var(--color-base-content) 60%, transparent);
+    }
+    .table :where(tbody tr) {
+      transition: background-color 0.12s var(--of-ease);
+    }
+    .table :where(tbody tr:hover) {
+      background-color: color-mix(in oklab, var(--color-primary) 5%, transparent);
+    }
+
+    /* Dialogs: glass over a dimmed, blurred page, and a quick rise as they open. */
+    .modal-box {
+      border: 1px solid var(--of-hairline);
+      background: var(--of-glass-strong);
+      box-shadow: var(--of-shadow-lift);
+      backdrop-filter: blur(24px) saturate(1.6);
+      -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    }
+    .modal::backdrop,
+    .modal-backdrop {
+      background: rgb(10 12 24 / 38%);
+      backdrop-filter: blur(4px);
+    }
+    .modal[open] .modal-box {
+      animation: of-rise 0.22s var(--of-ease);
+    }
+
+    /* Menus and dropdowns float on glass too. */
+    .dropdown-content,
+    .menu.dropdown-content {
+      border: 1px solid var(--of-hairline);
+      background: var(--of-glass-strong);
+      box-shadow: var(--of-shadow-lift);
+      backdrop-filter: blur(20px) saturate(1.6);
+      -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    }
+
+    .badge {
+      font-weight: 550;
+    }
+
+    .alert {
+      border: 1px solid var(--of-hairline);
+    }
   }
 }
 
@@ -581,18 +590,33 @@
   .builder-palette-item {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 0.1rem;
-    border: 1px solid var(--color-base-300);
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-block-size: 4.25rem;
+    border: 1px solid var(--of-hairline);
     border-radius: var(--radius-field);
-    padding: 0.4rem 0.5rem;
-    text-align: start;
-    font-size: 0.8125rem;
+    padding: 0.55rem 0.3rem;
+    background: var(--color-base-100);
+    text-align: center;
+    font-size: 0.75rem;
     cursor: grab;
     touch-action: none;
+    transition:
+      border-color 0.15s var(--of-ease),
+      color 0.15s var(--of-ease),
+      box-shadow 0.15s var(--of-ease),
+      transform 0.15s var(--of-ease);
   }
   .builder-palette-item:hover {
     border-color: var(--color-primary);
+    color: var(--color-primary);
+    box-shadow: var(--of-shadow);
+    transform: translateY(-1px);
+  }
+  .builder-palette-item:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
   }
   .builder-outline-item {
     display: flex;

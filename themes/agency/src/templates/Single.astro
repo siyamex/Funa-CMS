@@ -1,0 +1,101 @@
+---
+import {
+  formatDate,
+  pageLanguage,
+  type RenderableRoute,
+  type TemplateProps,
+} from '@funa-cms/core-sdk'
+import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
+import Picture from '@funa-cms/theme-kit/Picture.astro'
+import Layout from '../components/Layout.astro'
+
+/**
+ * A post as a case study: a large title band with what it was, the picture at full width, then the
+ * story in a reading column. A page built in sections fills the width.
+ */
+type Props = TemplateProps<Extract<RenderableRoute, { kind: 'post' }>>
+
+const { page, route } = Astro.props
+const { site } = page
+const { post } = route
+const isPage = post.type === 'page'
+const own = pageLanguage(page)
+const lang = own.lang !== site.locale ? own.lang : undefined
+const dir = own.dir !== site.direction ? own.dir : undefined
+const title = post.title || 'Untitled'
+---
+
+<Layout page={page} wide={post.designed}>
+  {
+    post.designed ? (
+      <article class="ag-designed" lang={lang} dir={dir}>
+        {!post.templated && <h1 class="visually-hidden">{title}</h1>}
+        <div class="ag-designed-content" set:html={post.contentHtml} />
+      </article>
+    ) : (
+      <article class={`ag-entry ag-entry-${post.type}`} lang={lang} dir={dir}>
+        <header class="ag-heading ag-case-heading">
+          <div class="ag-container">
+            {!isPage && post.terms[0] && (
+              <p class="ag-kicker">
+                <a href={post.terms[0].path}>{post.terms[0].name}</a>
+              </p>
+            )}
+            <h1>{title}</h1>
+            {post.excerpt && <p class="ag-lede">{post.excerpt}</p>}
+            {!isPage && (
+              <dl class="ag-facts">
+                {post.publishedAt && (
+                  <div>
+                    <dt>Date</dt>
+                    <dd>
+                      <time datetime={post.publishedAt}>{formatDate(post.publishedAt, site.locale, site.timezone)}</time>
+                    </dd>
+                  </div>
+                )}
+                {post.author && (
+                  <div>
+                    <dt>By</dt>
+                    <dd>
+                      <a href={post.author.path}>{post.author.name}</a>
+                    </dd>
+                  </div>
+                )}
+                {post.terms.length > 0 && (
+                  <div>
+                    <dt>Filed under</dt>
+                    <dd>
+                      {post.terms.map((term, index) => (
+                        <>
+                          {index > 0 && ', '}
+                          <a href={term.path} rel="tag">
+                            {term.name}
+                          </a>
+                        </>
+                      ))}
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            )}
+          </div>
+        </header>
+        {post.featuredImage && (
+          <div class="ag-container ag-case-image">
+            <Picture image={post.featuredImage} sizes="(min-width: 80rem) 76rem, 100vw" eager />
+          </div>
+        )}
+        <div class="ag-container ag-narrow ag-section">
+          <div class="ag-content" set:html={post.contentHtml} />
+        </div>
+      </article>
+    )
+  }
+  {
+    route.comments && (
+      <div class="ag-container ag-narrow ag-section">
+        <Comments discussion={route.comments} post={post} site={site} />
+      </div>
+    )
+  }
+</Layout>

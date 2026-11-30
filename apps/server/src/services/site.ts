@@ -840,7 +840,7 @@ export async function sitePage(
     commentPage?: number
     /** A preview link's token: the draft it shares is shown, published or not. */
     preview?: string | undefined
-    /** A signed look from Appearance, shown in place of the saved theme and style. */
+    /** A signed look from the Theme page, shown in place of the saved theme and style. */
     stylePreview?: string | undefined
   } = {},
 ) {

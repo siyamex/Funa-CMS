@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': { target: api },
         '/media': { target: api },
-        // The website's list of themes, for Settings, Appearance. The API server passes it on.
+        // The website's list of themes, for the Theme page. The API server passes it on.
         '/funa-cms-themes.json': { target: api },
       },
     },

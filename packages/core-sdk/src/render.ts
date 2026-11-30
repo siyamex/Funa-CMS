@@ -8,6 +8,7 @@ import {
   buttonStyles,
   colorTokens,
   columnGaps,
+  counterOf,
   type DesignProperty,
   type DesignValues,
   type Device,
@@ -23,6 +24,7 @@ import {
   formFileTypes,
   HEX_COLOR,
   DEFAULT_HTML_HEIGHT as HTML_HEIGHT,
+  iconBoxOf,
   iconSizes,
   identifierSchema,
   isIconName,
@@ -40,6 +42,7 @@ import {
   MAX_OVERLAY,
   MAX_POST_LIST,
   MAX_POST_LIST_COLUMNS,
+  MAX_RATING,
   MAX_SEARCH_LENGTH,
   MAX_SHORT_ANSWER,
   MAX_SLIDES,
@@ -52,9 +55,12 @@ import {
   mapLinkUrl,
   mapPlaceOf,
   menuLayouts,
+  noticeOf,
   postListLayouts,
   postListSources,
+  progressOf,
   READING_WORDS_PER_MINUTE,
+  ratingOf,
   readsBestOn,
   resolveDesign,
   type ShareNetwork,
@@ -509,6 +515,7 @@ export function designPresentation(attrs: Attrs, device?: Device): DesignPresent
   for (const hidden of design.hidden ?? []) classNames.push(`of-hide-${hidden}`)
   // Only on the site: the builder shows everything where it ends up.
   if (design.animation) classNames.push('of-anim', `of-anim--${design.animation}`)
+  if (design.hover) classNames.push(`of-hover--${design.hover}`)
   return { classNames, style }
 }
 
@@ -841,6 +848,94 @@ function iconHtml(node: AstNode, options: Context): string {
     'aria-label': label || undefined,
     'aria-hidden': label ? undefined : 'true',
   })}>${iconSvg(name)}</div>`
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Widgets: a counter, a progress bar, a notice, a star rating and an icon box
+// ---------------------------------------------------------------------------------------------------
+
+/**
+ * A number with what goes before and after it, and a label. It's written as plain digits, which read
+ * right in every language; the site's script counts up to it, grouped for the page's language, as it
+ * comes into view.
+ */
+function counterHtml(node: AstNode, options: Context): string {
+  const { value, prefix, suffix, label } = counterOf(node.attrs)
+  const look = withDesign(node.attrs, options, {
+    className: classes('of-counter', alignClass(node.attrs)),
+  })
+  const number = `${escapeHtml(prefix)}<span${attributes({
+    class: 'of-counter__value',
+    'data-of-count': value,
+  })}>${value}</span>${escapeHtml(suffix)}`
+  return `<div${attributes({ class: look.class, style: look.style })}><p class="of-counter__number">${number}</p>${
+    label ? `<p class="of-counter__label">${escapeHtml(label)}</p>` : ''
+  }</div>`
+}
+
+/** A labelled bar, its share also given as a number for screen readers. */
+function progressHtml(node: AstNode, options: Context): string {
+  const { label, percent } = progressOf(node.attrs)
+  const look = withDesign(node.attrs, options, { className: 'of-progress' })
+  return `<div${attributes({ class: look.class, style: look.style })}><div class="of-progress__head"><span>${escapeHtml(label)}</span><span>${percent}%</span></div><div${attributes(
+    {
+      class: 'of-progress__track',
+      role: 'progressbar',
+      'aria-label': label || undefined,
+      'aria-valuemin': 0,
+      'aria-valuemax': 100,
+      'aria-valuenow': percent,
+    },
+  )}><span${attributes({ class: 'of-progress__bar', style: `--of-progress:${percent}%` })}></span></div></div>`
+}
+
+const NOTICE_ICONS = { info: 'info', success: 'check', warning: 'alert', danger: 'x' } as const
+
+/** A highlighted message. A warning or danger is announced as a note, never as an alert. */
+function noticeHtml(node: AstNode, options: Context): string {
+  const { tone, title, text } = noticeOf(node.attrs)
+  if (!title && !text) return ''
+  const look = withDesign(node.attrs, options, {
+    className: classes('of-notice', `of-notice--${tone}`),
+  })
+  return `<aside${attributes({ class: look.class, style: look.style, role: 'note' })}><span class="of-notice__icon" aria-hidden="true">${iconSvg(NOTICE_ICONS[tone])}</span><div class="of-notice__body">${
+    title ? `<p class="of-notice__title">${escapeHtml(title)}</p>` : ''
+  }${text ? `<p class="of-notice__text">${escapeHtml(text)}</p>` : ''}</div></aside>`
+}
+
+const STAR =
+  '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2.5l2.94 6.08 6.56.84-4.82 4.6 1.2 6.6L12 17.4l-5.88 3.22 1.2-6.6-4.82-4.6 6.56-.84z"/></svg>'
+
+/** Stars out of five: a faint row with a full one over it, cut to the score. */
+function ratingHtml(node: AstNode, options: Context): string {
+  const { value, label } = ratingOf(node.attrs)
+  const look = withDesign(node.attrs, options, {
+    className: classes('of-rating', alignClass(node.attrs)),
+  })
+  const stars = STAR.repeat(MAX_RATING)
+  const said = `${value} out of ${MAX_RATING}`
+  return `<div${attributes({ class: look.class, style: look.style })}><span${attributes({
+    class: 'of-rating__stars',
+    role: 'img',
+    'aria-label': said,
+  })}><span class="of-rating__empty">${stars}</span><span${attributes({
+    class: 'of-rating__full',
+    style: `--of-rating:${(value / MAX_RATING) * 100}%`,
+  })}>${stars}</span></span>${label ? `<span class="of-rating__label">${escapeHtml(label)}</span>` : ''}</div>`
+}
+
+/** An icon, a title and a few words, and a link when it leads somewhere. */
+function iconBoxHtml(node: AstNode, options: Context): string {
+  const { icon, title, text, href, linkLabel, layout } = iconBoxOf(node.attrs)
+  const look = withDesign(node.attrs, options, {
+    className: classes('of-icon-box', `of-icon-box--${layout}`, alignClass(node.attrs)),
+  })
+  const link = href
+    ? `<a${attributes({ class: 'of-icon-box__link', href })}>${escapeHtml(linkLabel)}</a>`
+    : ''
+  return `<div${attributes({ class: look.class, style: look.style })}><span class="of-icon-box__icon" aria-hidden="true">${iconSvg(icon)}</span><div class="of-icon-box__body">${
+    title ? `<h3 class="of-icon-box__title">${escapeHtml(title)}</h3>` : ''
+  }${text ? `<p class="of-icon-box__text">${escapeHtml(text)}</p>` : ''}${link}</div></div>`
 }
 
 /** Links to the site's other places, each shown by its mark and named for screen readers. */
@@ -1644,6 +1739,16 @@ function renderNode(node: AstNode, options: Context): string {
       return iconHtml(node, options)
     case 'socialLinks':
       return socialHtml(node, options)
+    case 'counter':
+      return counterHtml(node, options)
+    case 'progressBar':
+      return progressHtml(node, options)
+    case 'notice':
+      return noticeHtml(node, options)
+    case 'rating':
+      return ratingHtml(node, options)
+    case 'iconBox':
+      return iconBoxHtml(node, options)
     case 'map':
       return mapHtml(node, options)
     case 'audio':

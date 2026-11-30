@@ -3,7 +3,7 @@ import type { APIRoute } from 'astro'
 import { themes } from '../themes'
 
 /**
- * The installed themes, for the admin's Appearance settings. Themes are installed in this app, so it's
+ * The installed themes, for the admin's Theme page. Themes are installed in this app, so it's
  * the one that knows. Public, as it says no more than the pages' own markup does.
  */
 export const GET: APIRoute = () =>

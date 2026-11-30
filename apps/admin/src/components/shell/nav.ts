@@ -35,7 +35,6 @@ const moduleOfType = (slug: string): ModuleName =>
 
 export const SETTINGS_TABS = [
   { id: 'general', label: 'General' },
-  { id: 'appearance', label: 'Appearance' },
   { id: 'menus', label: 'Menus' },
   { id: 'comments', label: 'Comments' },
   { id: 'media', label: 'Media' },
@@ -51,7 +50,7 @@ export function navGroups(
   const content: NavEntry[] = []
   if (can('post.create')) {
     for (const type of postTypes) {
-      // The header, footer and templates are built from Settings, Appearance.
+      // The header, footer and templates are built from Theme, Header & footer.
       if (type.slug === SITE_PART_TYPE) continue
       content.push({
         key: `type:${type.slug}`,
@@ -101,6 +100,23 @@ export function navGroups(
   }
 
   const manage: NavEntry[] = []
+  if (can('settings.manage')) {
+    manage.push({
+      key: 'theme',
+      label: 'Theme',
+      module: 'themes',
+      link: { to: '/theme', search: {} },
+      children: [
+        { key: 'theme:all', label: 'All themes', link: { to: '/theme', search: {} } },
+        { key: 'theme:edit', label: 'Customize', link: { to: '/theme/edit', search: {} } },
+        {
+          key: 'theme:parts',
+          label: 'Header & footer',
+          link: { to: '/theme/edit', search: { panel: 'parts' } },
+        },
+      ],
+    })
+  }
   if (can('user.read')) {
     manage.push({ key: 'users', label: 'Users', module: 'users', link: { to: '/users' } })
   }

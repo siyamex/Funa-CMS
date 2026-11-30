@@ -96,7 +96,7 @@ export const PREVIEW_LINK_DEFAULT_DAYS = 7
 export const PREVIEW_LINK_MAX_DAYS = 30
 /** More than anyone shares a draft with, and a bound on what one post can collect. */
 export const MAX_PREVIEW_LINKS_PER_POST = 10
-/** How long a look tried on under Appearance can be previewed before the admin asks for another. */
+/** How long a look tried out on the Theme page can be previewed before the admin asks for another. */
 export const STYLE_PREVIEW_MINUTES = 30
 
 export const previewLinkCreateSchema = z.strictObject({

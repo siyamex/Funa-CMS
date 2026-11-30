@@ -11,7 +11,7 @@ import { ADMIN, startTestServer, type TestServer } from './helpers'
 /**
  * The whole site, beyond its pages: a header and footer built with the page builder, a page as the
  * home page with another listing the posts, private links to drafts, and a look tried on under
- * Appearance before it's saved.
+ * the Theme page before it's saved.
  */
 type Json = Record<string, unknown>
 const text = (value: string) => ({ type: 'text', text: value })
@@ -433,7 +433,7 @@ describe.each(engineNames)('%s', (name) => {
     })
   })
 
-  describe('a look tried on under Appearance', () => {
+  describe('a look tried out on the Theme page', () => {
     test('shows the site in another theme and style, for half an hour, without saving', async () => {
       const response = await call('POST', '/api/site/style-preview', admin, {
         theme: 'harbor',

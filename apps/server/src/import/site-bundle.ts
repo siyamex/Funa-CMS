@@ -1244,7 +1244,7 @@ class SiteImport {
         this.report.menus.imported += Object.keys(value as Record<string, unknown>).length
       } else if (key === 'theme.active') {
         this.noteOnce(
-          'The site uses the old site’s theme and look. If this site doesn’t have that theme, it shows its default one until you choose another in Settings › Appearance.',
+          'The site uses the old site’s theme and look. If this site doesn’t have that theme, it shows its default one until you choose another under Theme.',
         )
       }
       writes.push({ key, value })

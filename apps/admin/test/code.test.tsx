@@ -159,8 +159,8 @@ describe('code in the page builder', () => {
 })
 
 describe('the site’s CSS', () => {
-  test('a super admin sets it under Appearance', async () => {
-    openAdmin(browserAs('super_admin'), '/admin/settings?tab=appearance')
+  test('a super admin sets it under Theme', async () => {
+    openAdmin(browserAs('super_admin'), '/admin/theme?tab=css')
     const heading = await screen.findByRole('heading', { name: 'Custom CSS' }, { timeout: 10_000 })
     const section = heading.closest('section') as HTMLElement
     const box = await within(section).findByRole('textbox', {}, { timeout: 10_000 })

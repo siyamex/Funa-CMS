@@ -1,9 +1,23 @@
 import { type CommentStatus, commentStatuses } from '@funa-cms/shared'
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
+import {
+  Check,
+  type LucideIcon,
+  MessageSquare,
+  Pencil,
+  Reply,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  Undo2,
+  X,
+} from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { call, describeError } from '../api'
 import { ErrorAlert } from '../components/form'
+import { EmptyState, Loading, NoAccess, PageHeader, Toolbar } from '../components/page'
 import { formatDate } from '../components/ui'
 import { useAdmin } from '../context'
 import { commentCountsQuery, hasCapability, meQuery, type QueuedComment } from '../queries'
@@ -18,6 +32,31 @@ const statusLabels: Record<CommentStatus, string> = {
 }
 
 type Action = { label: string; status: CommentStatus } | { label: string; remove: true }
+
+/** Each action's icon and colour, the same on a card and in the bulk bar. */
+const actionLooks: Record<string, { icon: LucideIcon; tone: string }> = {
+  Approve: { icon: Check, tone: 'btn-success btn-soft' },
+  Unapprove: { icon: Undo2, tone: '' },
+  Spam: { icon: ShieldAlert, tone: '' },
+  'Not spam': { icon: ShieldCheck, tone: '' },
+  Trash: { icon: Trash2, tone: '' },
+  Restore: { icon: RotateCcw, tone: '' },
+  'Delete permanently': { icon: X, tone: 'btn-error btn-soft' },
+}
+
+/** A soft colour for someone's initial, picked from their name so it stays the same. */
+const avatarTones = [
+  'bg-primary/15 text-primary',
+  'bg-secondary/15 text-secondary',
+  'bg-accent/15 text-accent',
+  'bg-info/15 text-info',
+  'bg-success/15 text-success',
+  'bg-warning/15 text-warning',
+]
+const toneFor = (name: string) =>
+  avatarTones[
+    [...name].reduce((sum, char) => sum + (char.codePointAt(0) ?? 0), 0) % avatarTones.length
+  ]
 
 /** What can happen to a comment from where it is now. */
 function actionsFor(status: CommentStatus): Action[] {
@@ -81,13 +120,12 @@ export function CommentsPage() {
     enabled: !!me && hasCapability(me, 'comment.moderate'),
   })
 
-  if (!me) return <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+  if (!me) return <Loading />
   if (!hasCapability(me, 'comment.moderate')) {
     return (
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Comments</h1>
-        <p>Your role doesn’t include moderating comments.</p>
-      </div>
+      <NoAccess module="comments" title="Comments">
+        Your role doesn’t include moderating comments.
+      </NoAccess>
     )
   }
 
@@ -141,70 +179,104 @@ export function CommentsPage() {
     })
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-semibold">Comments</h1>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        module="comments"
+        title="Comments"
+        description="What readers write, waiting for you to approve it, and anything caught as spam."
+      >
         {search.post ? (
-          <p className="text-sm">
+          <p className="mt-2 text-sm">
             On one post only.{' '}
             <Link to="/comments" search={{ status }} className="link">
               Show all
             </Link>
           </p>
         ) : null}
-      </div>
+      </PageHeader>
 
-      <div role="tablist" aria-label="Status" className="tabs tabs-box tabs-sm self-start">
-        {commentStatuses.map((value) => (
-          <Link
-            key={value}
-            role="tab"
-            aria-selected={status === value}
-            className={`tab ${status === value ? 'tab-active' : ''}`}
-            to="/comments"
-            search={{ status: value, ...(search.post ? { post: search.post } : {}) }}
-            onClick={() => setSelected(new Set())}
-          >
-            {statusLabels[value]}
-            {counts ? ` (${counts[value]})` : ''}
-          </Link>
-        ))}
-      </div>
+      <Toolbar>
+        <div
+          role="tablist"
+          aria-label="Status"
+          className="tabs tabs-box tabs-sm max-w-full overflow-x-auto"
+        >
+          {commentStatuses.map((value) => (
+            <Link
+              key={value}
+              role="tab"
+              aria-selected={status === value}
+              className={`tab gap-1.5 ${status === value ? 'tab-active' : ''}`}
+              to="/comments"
+              search={{ status: value, ...(search.post ? { post: search.post } : {}) }}
+              onClick={() => setSelected(new Set())}
+              aria-label={
+                counts ? `${statusLabels[value]} (${counts[value]})` : statusLabels[value]
+              }
+            >
+              {statusLabels[value]}
+              {counts ? (
+                <span
+                  aria-hidden="true"
+                  className={`badge badge-xs tabular-nums ${value === 'pending' && counts[value] > 0 ? 'badge-warning' : 'badge-ghost'}`}
+                >
+                  {counts[value]}
+                </span>
+              ) : null}
+            </Link>
+          ))}
+        </div>
+
+        {items.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="label cursor-pointer gap-2 px-1 text-sm">
+              <input
+                type="checkbox"
+                className="checkbox checkbox-sm"
+                checked={allSelected}
+                onChange={toggleAll}
+              />
+              Select all
+              {selected.size > 0 ? (
+                <span className="opacity-60">({selected.size} chosen)</span>
+              ) : null}
+            </label>
+            {actionsFor(status).map((action) => {
+              const look = actionLooks[action.label]
+              const Icon = look?.icon
+              return (
+                <button
+                  key={action.label}
+                  type="button"
+                  className={`btn btn-sm ${look?.tone ?? ''}`}
+                  disabled={busy || selected.size === 0}
+                  onClick={() => apply([...selected], action)}
+                >
+                  {Icon ? <Icon size={14} aria-hidden="true" /> : null}
+                  {action.label} selected
+                </button>
+              )
+            })}
+          </div>
+        ) : null}
+      </Toolbar>
 
       {error ? <ErrorAlert>{error}</ErrorAlert> : null}
 
-      {items.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="label cursor-pointer gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="checkbox checkbox-sm"
-              checked={allSelected}
-              onChange={toggleAll}
-            />
-            Select all
-          </label>
-          {actionsFor(status).map((action) => (
-            <button
-              key={action.label}
-              type="button"
-              className={`btn btn-sm ${'remove' in action ? 'btn-error btn-outline' : ''}`}
-              disabled={busy || selected.size === 0}
-              onClick={() => apply([...selected], action)}
-            >
-              {action.label} selected
-            </button>
-          ))}
-        </div>
-      ) : null}
-
       {list.error ? <ErrorAlert>{describeError(list.error)}</ErrorAlert> : null}
       {list.isLoading ? (
-        <span className="loading loading-dots" role="progressbar" aria-label="Loading" />
+        <Loading />
       ) : items.length === 0 ? (
-        <p className="py-8 text-center opacity-70">
-          No {statusLabels[status].toLowerCase()} comments.
-        </p>
+        <div className="card bg-base-100">
+          <EmptyState
+            icon={MessageSquare}
+            title={`No ${statusLabels[status].toLowerCase()} comments.`}
+          >
+            {status === 'pending'
+              ? 'You’re all caught up. New comments wait here until you approve them.'
+              : 'Comments moved here are listed on this tab.'}
+          </EmptyState>
+        </div>
       ) : (
         <ul aria-label="Comments" className="flex flex-col gap-3">
           {items.map((comment) => (
@@ -295,24 +367,37 @@ function CommentCard({
   }
 
   return (
-    <li className="card bg-base-100 shadow-sm">
-      <article className="card-body gap-2 p-4" aria-label={`Comment by ${comment.authorName}`}>
-        <div className="flex flex-wrap items-start gap-3">
+    <li
+      className={`card bg-base-100 transition-[border-color,box-shadow] ${selected ? 'border-primary/40 ring-2 ring-primary/15' : ''}`}
+    >
+      <article
+        className="card-body gap-3 p-4 sm:p-5"
+        aria-label={`Comment by ${comment.authorName}`}
+      >
+        <div className="flex items-start gap-3">
           <input
             type="checkbox"
-            className="checkbox checkbox-sm mt-1"
+            className="checkbox checkbox-sm mt-2.5"
             aria-label={`Select the comment by ${comment.authorName}`}
             checked={selected}
             onChange={onToggle}
           />
+          <span
+            aria-hidden="true"
+            className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold ${toneFor(comment.authorName)}`}
+          >
+            {[...(comment.authorName.trim() || '?')][0]?.toUpperCase()}
+          </span>
           <div className="min-w-0 flex-1">
             <p className="font-medium">
               {comment.authorName}
               {comment.authorEmail ? (
-                <span className="ms-2 text-sm font-normal opacity-70">{comment.authorEmail}</span>
+                <span className="ms-2 break-all text-sm font-normal opacity-60">
+                  {comment.authorEmail}
+                </span>
               ) : null}
             </p>
-            <p className="text-xs opacity-70">
+            <p className="text-xs opacity-60">
               {formatDate(comment.createdAt)}
               {comment.ipAddress ? ` · ${comment.ipAddress}` : ''}
               {comment.authorUrl ? (
@@ -320,7 +405,7 @@ function CommentCard({
                   {' · '}
                   <a
                     href={comment.authorUrl}
-                    className="link"
+                    className="link break-all"
                     rel="nofollow noopener noreferrer"
                     target="_blank"
                   >
@@ -329,13 +414,13 @@ function CommentCard({
                 </>
               ) : null}
             </p>
-            <p className="text-xs">
-              On{' '}
+            <p className="mt-0.5 text-xs">
+              <span className="opacity-60">On</span>{' '}
               <Link
                 to="/content/$type/edit"
                 params={{ type: comment.postType }}
                 search={{ id: comment.postId }}
-                className="link"
+                className="link font-medium"
               >
                 {comment.postTitle || '(no title)'}
               </Link>
@@ -344,7 +429,9 @@ function CommentCard({
         </div>
 
         {mode === 'view' ? (
-          <p className="whitespace-pre-wrap break-words">{comment.content}</p>
+          <p className="whitespace-pre-wrap break-words rounded-xl bg-base-200/70 px-4 py-3">
+            {comment.content}
+          </p>
         ) : (
           <form onSubmit={submit} className="flex flex-col gap-2">
             <label className="text-sm font-medium" htmlFor={mode === 'edit' ? editId : replyId}>
@@ -384,26 +471,33 @@ function CommentCard({
         ) : null}
 
         {mode === 'view' ? (
-          <div className="flex flex-wrap gap-1">
-            {actionsFor(comment.status).map((action) => (
-              <button
-                key={action.label}
-                type="button"
-                className={`btn btn-ghost btn-xs ${'remove' in action ? 'text-error' : ''}`}
-                disabled={busy}
-                onClick={() => onAction(action)}
-              >
-                {action.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap gap-2">
+            {actionsFor(comment.status).map((action) => {
+              const look = actionLooks[action.label]
+              const Icon = look?.icon
+              return (
+                <button
+                  key={action.label}
+                  type="button"
+                  className={`btn btn-sm ${look?.tone ?? ''}`}
+                  disabled={busy}
+                  onClick={() => onAction(action)}
+                >
+                  {Icon ? <Icon size={14} aria-hidden="true" /> : null}
+                  {action.label}
+                </button>
+              )
+            })}
             {comment.status !== 'trash' ? (
-              <button type="button" className="btn btn-ghost btn-xs" onClick={() => open('edit')}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => open('edit')}>
+                <Pencil size={14} aria-hidden="true" />
                 Edit
               </button>
             ) : null}
             {/* Replies hang off visible comments only, as the server requires. */}
             {comment.status === 'approved' ? (
-              <button type="button" className="btn btn-ghost btn-xs" onClick={() => open('reply')}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => open('reply')}>
+                <Reply size={14} aria-hidden="true" />
                 Reply
               </button>
             ) : null}

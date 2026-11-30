@@ -1,11 +1,13 @@
 import { chooseTheme } from '@funa-cms/core-sdk'
+import agency from '@funa-cms/theme-agency'
 import defaultTheme from '@funa-cms/theme-default'
 import folio from '@funa-cms/theme-folio'
 import gazette from '@funa-cms/theme-gazette'
 import harbor from '@funa-cms/theme-harbor'
+import store from '@funa-cms/theme-store'
 
 /** The installed themes. To add one, install its package and list it here. */
-export const themes = [defaultTheme, harbor, folio, gazette]
+export const themes = [defaultTheme, harbor, folio, gazette, store, agency]
 
 /** Used when the site's `theme.active` setting names a theme that isn't installed. */
 export const FALLBACK_THEME = 'default'

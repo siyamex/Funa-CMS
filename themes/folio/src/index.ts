@@ -11,6 +11,7 @@ export default defineTheme<AstroComponentFactory>({
   slug: 'folio',
   name: 'Folio',
   version: '1.0.0',
+  category: 'portfolio',
   description:
     'For a portfolio: quiet type, work listed as image tiles, and each piece shown large. Featured images matter here.',
   menus: { primary: 'Main menu', footer: 'Footer' },

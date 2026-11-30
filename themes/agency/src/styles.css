@@ -1,0 +1,599 @@
+/*
+ * Agency: a studio's look. A bold statement on the home page, work as large numbered tiles, case
+ * studies with the picture at full width, and an invitation to get in touch at the foot of each page.
+ * The site's chosen palette and fonts arrive as --theme-* and --of-color-* variables on :root, and
+ * its layout choices as the --of-*-scale and radius tokens. Logical properties throughout, for
+ * right-to-left.
+ */
+:root {
+  color-scheme: light dark;
+  --ag-text: var(--theme-text, #f4f4f8);
+  --ag-muted: var(--theme-muted, #a3a3b8);
+  --ag-border: var(--theme-border, #2a2a38);
+  --ag-background: var(--of-color-background, #0b0b12);
+  --ag-surface: var(--of-color-surface, #16161f);
+  --ag-accent: var(--of-color-accent, #8b7bff);
+  --ag-heading: var(--theme-font-heading, "Helvetica Neue", Arial, sans-serif);
+  --ag-body: var(--theme-font-body, system-ui, sans-serif);
+  --ag-container: calc(80rem * var(--of-width-scale, 1));
+  --ag-narrow: calc(44rem * var(--of-width-scale, 1));
+  --ag-gutter: calc(clamp(1.25rem, 5vw, 3rem) * var(--of-space-scale, 1));
+  --ag-section: calc(clamp(3rem, 8vw, 6rem) * var(--of-space-scale, 1));
+  --of-radius: 1rem;
+  --of-radius-large: 1.5rem;
+  --of-button-radius: 999px;
+  --of-content-width: calc(80rem * var(--of-width-scale, 1));
+  --of-wide-width: calc(96rem * var(--of-width-scale, 1));
+  --of-gutter: var(--ag-gutter);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ag-background);
+  color: var(--ag-text);
+  font-family: var(--ag-body);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--ag-heading);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+a {
+  color: var(--ag-accent);
+  text-underline-offset: 0.18em;
+}
+
+img,
+video,
+iframe {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+picture {
+  display: block;
+}
+
+main:focus {
+  outline: none;
+}
+
+.ag-container {
+  inline-size: 100%;
+  max-inline-size: calc(var(--ag-container) + 2 * var(--ag-gutter));
+  margin-inline: auto;
+  padding-inline: var(--ag-gutter);
+}
+
+.ag-narrow {
+  max-inline-size: calc(var(--ag-narrow) + 2 * var(--ag-gutter));
+}
+
+.ag-section {
+  padding-block: var(--ag-section);
+}
+
+.ag-canvas {
+  padding-block-end: 0;
+}
+
+/* Header */
+
+.ag-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  border-block-end: 1px solid var(--ag-border);
+  background: color-mix(in srgb, var(--ag-background) 85%, transparent);
+  backdrop-filter: saturate(1.4) blur(12px);
+}
+
+.ag-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 2rem;
+  min-block-size: 4.5rem;
+  padding-block: 0.5rem;
+}
+
+.ag-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: inherit;
+  font-family: var(--ag-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.ag-brand-mark {
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
+  border-radius: 999px;
+  background: var(--ag-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ag-accent) 25%, transparent);
+}
+
+.ag-nav {
+  flex: 1;
+}
+
+.ag-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ag-nav li {
+  position: relative;
+}
+
+.ag-nav a {
+  display: inline-block;
+  padding-block: 0.35rem;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ag-nav .submenu {
+  position: absolute;
+  inset-inline-start: -0.75rem;
+  inset-block-start: 100%;
+  display: none;
+  flex-direction: column;
+  gap: 0;
+  min-inline-size: 12rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ag-border);
+  border-radius: var(--of-radius);
+  background: var(--ag-background);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 25%);
+}
+
+.ag-header-cta {
+  margin-inline-start: auto;
+  padding: 0.6rem 1.2rem;
+  border-radius: var(--of-button-radius);
+  background: var(--ag-accent);
+  color: var(--of-color-on-accent, #0b0b12);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: filter 0.2s ease;
+}
+
+/* The home page's statement, and other pages' headings */
+
+.ag-hero {
+  padding-block: calc(clamp(4rem, 13vw, 9rem) * var(--of-space-scale, 1));
+  background:
+    radial-gradient(
+      50rem 28rem at 90% 10%,
+      color-mix(in srgb, var(--ag-accent) 22%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      40rem 24rem at 0% 100%,
+      color-mix(in srgb, var(--ag-accent) 10%, transparent),
+      transparent 70%
+    );
+}
+
+.ag-hero-center {
+  text-align: center;
+}
+
+.ag-statement {
+  max-inline-size: 16ch;
+  margin-block: 0 2rem;
+  font-size: clamp(2.75rem, 8.5vw, 6.5rem);
+}
+
+.ag-hero-center .ag-statement {
+  margin-inline: auto;
+}
+
+.ag-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-block: 0 1.25rem;
+  color: var(--ag-muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ag-kicker::before {
+  inline-size: 2rem;
+  block-size: 2px;
+  background: var(--ag-accent);
+  content: "";
+}
+
+.ag-hero-center .ag-kicker::before {
+  display: none;
+}
+
+.ag-kicker a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ag-heading {
+  padding-block: calc(clamp(3rem, 9vw, 6rem) * var(--of-space-scale, 1))
+    calc(clamp(2rem, 5vw, 3rem) * var(--of-space-scale, 1));
+  border-block-end: 1px solid var(--ag-border);
+}
+
+.ag-heading h1 {
+  max-inline-size: 20ch;
+  margin-block: 0;
+  font-size: clamp(2.5rem, 6.5vw, 5rem);
+}
+
+.ag-lede {
+  max-inline-size: 42rem;
+  margin-block: 1.25rem 0;
+  color: var(--ag-muted);
+  font-size: 1.25rem;
+}
+
+.ag-page-number {
+  display: block;
+  margin-block-start: 0.5rem;
+  color: var(--ag-muted);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* Work */
+
+.ag-section-title {
+  margin-block: 0 2rem;
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.ag-work {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  gap: calc(clamp(1.5rem, 4vw, 3rem) * var(--of-space-scale, 1));
+}
+
+.ag-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-inline-size: 0;
+}
+
+.ag-tile-media {
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--of-radius-large);
+  background: var(--ag-surface);
+}
+
+.ag-tile-image,
+.ag-tile-image img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.ag-tile-image img {
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ag-tile-placeholder {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 100%;
+  background:
+    radial-gradient(
+      circle at 30% 20%,
+      color-mix(in srgb, var(--ag-accent) 45%, transparent),
+      transparent 60%
+    ),
+    var(--ag-surface);
+  color: color-mix(in srgb, var(--ag-text) 85%, transparent);
+  font-family: var(--ag-heading);
+  font-size: clamp(3rem, 9vw, 6rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.ag-tile-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: start;
+}
+
+.ag-tile-number {
+  padding-block-start: 0.35rem;
+  color: var(--ag-accent);
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ag-tile-title {
+  margin: 0;
+  font-size: clamp(1.375rem, 2.5vw, 1.75rem);
+  letter-spacing: -0.02em;
+}
+
+.ag-tile-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The title's link covers the whole tile, so the tile is one target. */
+.ag-tile-title a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.ag-tile-title a:focus-visible {
+  outline: none;
+}
+
+.ag-tile-excerpt {
+  margin-block: 0.4rem 0;
+  color: var(--ag-muted);
+}
+
+.ag-tile-arrow {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid var(--ag-border);
+  border-radius: 999px;
+  font-size: 1.125rem;
+  transition:
+    background 0.25s ease,
+    color 0.25s ease,
+    transform 0.25s ease;
+}
+
+[dir="rtl"] .ag-tile-arrow {
+  transform: scaleX(-1);
+}
+
+.ag-empty {
+  color: var(--ag-muted);
+}
+
+/* A case study */
+
+.ag-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 3rem;
+  margin-block: 2.5rem 0;
+}
+
+.ag-facts dt {
+  color: var(--ag-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ag-facts dd {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
+
+.ag-facts a {
+  color: inherit;
+}
+
+.ag-case-image {
+  padding-block-start: calc(clamp(2rem, 5vw, 3rem) * var(--of-space-scale, 1));
+}
+
+.ag-case-image img {
+  display: block;
+  inline-size: 100%;
+  border-radius: var(--of-radius-large);
+}
+
+.ag-content > * {
+  margin-block: 0 1.25em;
+}
+
+.ag-content h2 {
+  margin-block-start: 2em;
+  font-size: 2rem;
+}
+
+.ag-content h3 {
+  margin-block-start: 1.75em;
+  font-size: 1.5rem;
+}
+
+.ag-content blockquote {
+  margin-inline: 0;
+  padding: 0.5rem 0 0.5rem 1.5rem;
+  border-inline-start: 4px solid var(--ag-accent);
+  font-family: var(--ag-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ag-content pre {
+  overflow-x: auto;
+  padding: 1rem;
+  border-radius: var(--of-radius);
+  background: var(--ag-surface);
+}
+
+.ag-content table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.ag-content th,
+.ag-content td {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ag-border);
+  text-align: start;
+}
+
+.ag-content img {
+  border-radius: var(--of-radius);
+}
+
+.ag-designed-content :is(h1, h2, h3) {
+  margin-block: 0 0.5em;
+}
+
+.ag-designed-content .of-flow {
+  padding-block: 2rem;
+}
+
+/* Footer: an invitation, then the site's details */
+
+.ag-footer {
+  padding-block: calc(clamp(3.5rem, 10vw, 7rem) * var(--of-space-scale, 1)) 2rem;
+  background: var(--ag-surface);
+  border-block-start: 1px solid var(--ag-border);
+}
+
+.ag-footer a {
+  color: inherit;
+}
+
+.ag-footer-kicker {
+  margin: 0;
+  color: var(--ag-muted);
+  font-weight: 600;
+}
+
+.ag-footer-statement {
+  margin-block: 0.5rem 3rem;
+  font-family: var(--ag-heading);
+  font-size: clamp(2.5rem, 8vw, 6rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.ag-footer-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2rem;
+  padding-block-start: 2rem;
+  border-block-start: 1px solid var(--ag-border);
+}
+
+.ag-footer-title {
+  margin: 0;
+  font-family: var(--ag-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.ag-footer-tagline {
+  max-inline-size: 28rem;
+  margin-block: 0.5rem 0;
+  color: var(--ag-muted);
+}
+
+.ag-footer-menu ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ag-footer-menu .submenu {
+  display: none;
+}
+
+.ag-copyright {
+  margin-block: 2.5rem 0;
+  color: var(--ag-muted);
+  font-size: 0.875rem;
+}
+
+/* Hover and focus states, last so they win over the plainer rules above. */
+
+.ag-nav a:hover,
+.ag-nav a[aria-current="page"] {
+  color: var(--ag-accent);
+}
+
+.ag-nav li:hover > .submenu,
+.ag-nav li:focus-within > .submenu {
+  display: flex;
+}
+
+.ag-header-cta:hover {
+  filter: brightness(1.1);
+}
+
+.ag-tile:hover .ag-tile-image img {
+  transform: scale(1.05);
+}
+
+.ag-tile:hover .ag-tile-arrow {
+  border-color: var(--ag-accent);
+  background: var(--ag-accent);
+  color: var(--of-color-on-accent, #0b0b12);
+}
+
+.ag-tile:has(.ag-tile-title a:focus-visible) {
+  outline: 3px solid var(--ag-accent);
+  outline-offset: 6px;
+  border-radius: var(--of-radius-large);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ag-tile-image img,
+  .ag-tile-arrow {
+    transition: none;
+  }
+}

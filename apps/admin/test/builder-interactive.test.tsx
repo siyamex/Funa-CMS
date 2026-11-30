@@ -84,7 +84,7 @@ describe('interactive elements in the page builder', () => {
     await within(outline()).findByRole('button', { name: 'Item: Is parking free?' })
 
     // An icon that means something.
-    await add(/^Icon/)
+    await add(/^Icon A small picture/)
     await userEvent.click(within(settings()).getByRole('button', { name: 'heart' }))
     await userEvent.type(within(settings()).getByLabelText('What it means'), 'Loved')
     await waitFor(() =>
@@ -158,6 +158,79 @@ describe('interactive elements in the page builder', () => {
       expect(saved.contentHtml).toContain(
         '<audio controls="" preload="metadata" src="/media/talk.mp3"',
       )
+    })
+  }, 30_000)
+  test('widgets and motion: added from the palette, set up, and saved for the site', async () => {
+    const view = openAdmin(browserAs('super_admin'), '/admin/content/page/edit')
+    await userEvent.type(await screen.findByLabelText('Title'), 'Widgets')
+    await userEvent.click(screen.getByRole('button', { name: 'Design' }))
+    await within(outline()).findByRole('button', { name: /^Heading 2/ })
+
+    await add(/^Counter/)
+    await retype('Number', '1200')
+    await retype('What it counts', 'Trees planted')
+    await waitFor(() =>
+      expect(canvas().querySelector('[data-of-count]')?.getAttribute('data-of-count')).toBe('1200'),
+    )
+
+    await add(/^Progress bar/)
+    await retype('Label', 'Funding')
+
+    await add(/^Notice/)
+    await userEvent.click(within(settings()).getByRole('button', { name: 'Warning' }))
+    await waitFor(() => expect(canvas().querySelector('.of-notice--warning')).not.toBeNull())
+
+    await add(/^Star rating/)
+    await userEvent.click(within(settings()).getByRole('button', { name: '4.5 out of 5' }))
+    await waitFor(() =>
+      expect(canvas().querySelector('.of-rating__stars')?.getAttribute('aria-label')).toBe(
+        '4.5 out of 5',
+      ),
+    )
+
+    await add(/^Icon box/)
+    await userEvent.click(within(settings()).getByRole('button', { name: 'truck' }))
+    await retype('Title', 'Free delivery')
+    await userEvent.type(within(settings()).getByLabelText('Link'), '/delivery')
+    await within(outline()).findByRole('button', { name: 'Icon box: Free delivery' })
+
+    // A hover effect and one of the newer ways in, for the icon box.
+    await userEvent.click(screen.getByRole('tab', { name: 'Settings' }))
+    await userEvent.selectOptions(
+      within(settings()).getByLabelText('When the pointer is over it'),
+      'lift',
+    )
+    await userEvent.selectOptions(
+      within(settings()).getByLabelText('As it scrolls into view'),
+      'slide-start',
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    await waitFor(() => expect(view.history.location.search).toContain('id='), {
+      timeout: 10_000,
+    })
+    const id = new URLSearchParams(view.history.location.search).get('id') ?? ''
+    await waitFor(async () => {
+      const response = await server.request(`/api/posts/${id}`, {
+        headers: { cookie: cookies.super_admin },
+      })
+      const saved = (await response.json()) as { contentAst: AstDoc; contentHtml: string }
+      expect(find(saved.contentAst, 'counter')?.attrs).toMatchObject({
+        value: 1200,
+        label: 'Trees planted',
+      })
+      expect(find(saved.contentAst, 'notice')?.attrs).toMatchObject({ tone: 'warning' })
+      expect(find(saved.contentAst, 'rating')?.attrs).toMatchObject({ value: 4.5 })
+      expect(find(saved.contentAst, 'iconBox')?.attrs).toMatchObject({
+        icon: 'truck',
+        title: 'Free delivery',
+        href: '/delivery',
+        design: { hover: 'lift', animation: 'slide-start' },
+      })
+      expect(saved.contentHtml).toContain('role="progressbar"')
+      expect(saved.contentHtml).toContain('aria-label="Funding"')
+      expect(saved.contentHtml).toContain('of-hover--lift')
+      expect(saved.contentHtml).toContain('of-anim--slide-start')
     })
   }, 30_000)
 })

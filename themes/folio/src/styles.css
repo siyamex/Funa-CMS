@@ -12,12 +12,12 @@
   --fo-accent: var(--of-color-accent, #111111);
   --fo-heading: var(--theme-font-heading, "Helvetica Neue", Arial, sans-serif);
   --fo-body: var(--theme-font-body, "Helvetica Neue", Arial, sans-serif);
-  --fo-gutter: clamp(1rem, 4vw, 3rem);
-  --fo-measure: 40rem;
+  --fo-gutter: calc(clamp(1rem, 4vw, 3rem) * var(--of-space-scale, 1));
+  --fo-measure: calc(40rem * var(--of-width-scale, 1));
   --of-radius: 0;
   --of-button-radius: 0;
-  --of-content-width: 76rem;
-  --of-wide-width: 96rem;
+  --of-content-width: calc(76rem * var(--of-width-scale, 1));
+  --of-wide-width: calc(96rem * var(--of-width-scale, 1));
   --of-gutter: var(--fo-gutter);
 }
 

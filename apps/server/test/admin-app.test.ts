@@ -58,7 +58,7 @@ describe('serving the built admin', () => {
     expect(policy).toContain("script-src 'self'")
     expect(policy).toContain("frame-ancestors 'none'")
     expect(policy).toContain("connect-src 'self'")
-    // Only the site itself, for Appearance's live preview, and the players the page builder shows:
+    // Only the site itself, for the Theme page's live preview, and the players the page builder shows:
     // videos and maps.
     expect(policy).toContain(
       "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com https://www.openstreetmap.org",

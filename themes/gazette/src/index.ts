@@ -11,6 +11,7 @@ export default defineTheme<AstroComponentFactory>({
   slug: 'gazette',
   name: 'Gazette',
   version: '1.0.0',
+  category: 'news',
   description:
     'For a magazine or news site: a masthead with the date, a lead story above a grid of the rest, and serif reading.',
   menus: { primary: 'Sections bar', footer: 'Footer' },

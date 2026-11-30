@@ -300,38 +300,45 @@ describe('settings', () => {
     ])
   })
 
-  test('the theme is chosen from those the website has installed', async () => {
+  test('the themes are shown with the one in use, and another is activated after asking', async () => {
     // Options belong to a theme, so they go when it does.
     await api('PUT', '/api/settings/theme.active', 'super_admin', {
       value: { slug: 'default', options: { accent: 'teal' } },
     })
-    openAdmin(browserAs('super_admin'), '/admin/settings?tab=appearance')
-    const current = await screen.findByRole('radio', { name: /Default/ })
-    expect((current as HTMLInputElement).checked).toBe(true)
-    await screen.findByText('Plain and readable.')
-    await screen.findByText('Menus: Main menu, Footer')
-    await userEvent.click(screen.getByRole('radio', { name: /Quiet/ }))
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await screen.findByText('Saved')
+    openAdmin(browserAs('super_admin'), '/admin/theme')
+    const current = await screen.findByRole('region', { name: 'The theme in use' })
+    expect(within(current).getByRole('heading', { name: 'Default' })).toBeTruthy()
+    const card = screen.getByRole('listitem', { name: 'Default' })
+    await within(card).findByText('Plain and readable.')
+    within(card).getByText('Menus: Main menu, Footer')
+    within(card).getByText('Active')
+    await userEvent.click(screen.getByRole('button', { name: 'Activate Quiet' }))
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Activate' }))
+    await screen.findByText('Saved. The site uses Quiet now.')
     expect(await setting('theme.active')).toEqual({ slug: 'quiet', options: {} })
     await api('PUT', '/api/settings/theme.active', 'super_admin', {
       value: { slug: 'default', options: {} },
     })
   })
 
-  test('a theme’s palette, accent and fonts are chosen with it, and go when it does', async () => {
+  test('a theme’s palette, accent and fonts are chosen in the editor, and go when it does', async () => {
     await api('PUT', '/api/settings/theme.active', 'super_admin', {
       value: { slug: 'default', options: {} },
     })
-    openAdmin(browserAs('super_admin'), '/admin/settings?tab=appearance')
-    await userEvent.click(await screen.findByRole('radio', { name: /Quiet/ }))
+    // Previewed from the gallery: tried unsaved, with its own look.
+    openAdmin(browserAs('super_admin'), '/admin/theme/edit?theme=quiet')
+    await screen.findByText('Trying it out: not on your site yet')
     // The theme's first palette and pairing are where it starts.
-    expect((screen.getByRole('radio', { name: /Day/ }) as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByRole('radio', { name: /^Serif/ }) as HTMLInputElement).checked).toBe(false)
+    expect(((await screen.findByRole('radio', { name: /Day/ })) as HTMLInputElement).checked).toBe(
+      true,
+    )
     await userEvent.click(screen.getByRole('radio', { name: /Dusk/ }))
-    await screen.findByText('With a dark version')
-    await userEvent.click(screen.getByRole('radio', { name: /^Serif/ }))
+    await screen.findAllByText('With a dark version')
     fireEvent.input(screen.getByLabelText('Accent colour'), { target: { value: '#00aa55' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Fonts' }))
+    expect((screen.getByRole('radio', { name: /^Serif/ }) as HTMLInputElement).checked).toBe(false)
+    await userEvent.click(screen.getByRole('radio', { name: /^Serif/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await screen.findByText('Saved')
     expect(await setting('theme.active')).toEqual({
@@ -339,7 +346,9 @@ describe('settings', () => {
       options: { palette: 'dusk', font: 'serif', accent: '#00aa55' },
     })
 
-    // Back to the palette's own accent.
+    // Back to the palette's own accent, after trying one of the ready-made ones.
+    await userEvent.click(screen.getByRole('button', { name: 'Colours' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Teal accent' }))
     await userEvent.click(screen.getByRole('button', { name: 'Use the palette’s accent' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(async () =>
@@ -350,12 +359,75 @@ describe('settings', () => {
     )
 
     // Another theme starts afresh, and the default theme here offers no choices.
+    await userEvent.click(screen.getByRole('button', { name: 'Theme' }))
     await userEvent.click(screen.getByRole('radio', { name: /Default/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Colours' }))
     expect(htmlOf(screen.queryByRole('radio', { name: /Dusk/ }))).toBeNull()
+    await screen.findByText(/doesn’t offer colour or font choices/)
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(async () =>
       expect(await setting('theme.active')).toEqual({ slug: 'default', options: {} }),
     )
+  })
+
+  test('text size, width, spacing, corners, buttons and light or dark are chosen for any theme', async () => {
+    await api('PUT', '/api/settings/theme.active', 'super_admin', {
+      value: { slug: 'default', options: {} },
+    })
+    openAdmin(browserAs('super_admin'), '/admin/theme/edit?panel=fonts')
+    await userEvent.click(await screen.findByRole('radio', { name: 'Larger' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Layout' }))
+    await userEvent.click(await screen.findByRole('radio', { name: 'Full width' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Roomy' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Round' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Pill' }))
+    await screen.findByText('Not saved yet')
+
+    // Undo takes back the last change, and redo puts it back.
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect((screen.getByRole('radio', { name: 'Pill' }) as HTMLInputElement).checked).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Redo' }))
+    expect((screen.getByRole('radio', { name: 'Pill' }) as HTMLInputElement).checked).toBe(true)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Saved')
+    expect(await setting('theme.active')).toEqual({
+      slug: 'default',
+      options: {
+        textSize: 'large',
+        width: 'full',
+        spacing: 'roomy',
+        corners: 'round',
+        buttons: 'pill',
+      },
+    })
+
+    // Back to the theme's own: the choice leaves the options rather than being stored.
+    await userEvent.click(screen.getByRole('button', { name: 'Fonts' }))
+    await userEvent.click(screen.getAllByRole('radio', { name: 'The theme’s' })[0] as HTMLElement)
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(async () =>
+      expect(await setting('theme.active')).toEqual({
+        slug: 'default',
+        options: { width: 'full', spacing: 'roomy', corners: 'round', buttons: 'pill' },
+      }),
+    )
+    await api('PUT', '/api/settings/theme.active', 'super_admin', {
+      value: { slug: 'default', options: {} },
+    })
+  })
+
+  test('discarding changes goes back to what’s saved, and old addresses still work', async () => {
+    openAdmin(browserAs('super_admin'), '/admin/settings?tab=appearance')
+    await screen.findByRole('heading', { name: 'Theme', level: 1 })
+    cleanup()
+
+    openAdmin(browserAs('super_admin'), '/admin/theme?tab=design')
+    await userEvent.click(await screen.findByRole('button', { name: 'Layout' }))
+    await userEvent.click(await screen.findByRole('radio', { name: 'Compact' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
+    expect(htmlOf(screen.queryByText('Not saved yet'))).toBeNull()
+    expect((screen.getByRole('radio', { name: 'Compact' }) as HTMLInputElement).checked).toBe(false)
   })
 
   test('a theme that isn’t installed, or a website that can’t be reached, is said plainly', async () => {
@@ -363,13 +435,13 @@ describe('settings', () => {
       value: { slug: 'gone', options: {} },
     })
     try {
-      openAdmin(browserAs('super_admin'), '/admin/settings?tab=appearance')
+      openAdmin(browserAs('super_admin'), '/admin/theme')
       const warning = await screen.findByRole('alert')
       expect(warning.textContent).toContain('“gone”, which isn’t installed')
       cleanup()
 
       siteUp = false
-      openAdmin(browserAs('super_admin'), '/admin/settings?tab=appearance')
+      openAdmin(browserAs('super_admin'), '/admin/theme')
       expect((await screen.findByRole('alert')).textContent).toContain('can’t be reached')
       expect((screen.getByLabelText('Theme') as HTMLInputElement).value).toBe('gone')
     } finally {
