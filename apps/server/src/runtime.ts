@@ -131,7 +131,7 @@ export async function createRuntime(options: RuntimeOptions): Promise<Runtime> {
     config,
     media,
     cache,
-    auth: createAuth({ handle, config, quiet }),
+    auth: createAuth({ handle, config, quiet, socialSignIn: plugins.socialSignIn() }),
     hooks,
     content,
     plugins,

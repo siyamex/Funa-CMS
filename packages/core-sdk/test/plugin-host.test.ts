@@ -505,3 +505,63 @@ describe('core validators', () => {
     expect(failures.length).toBe(1)
   })
 })
+
+describe('sign-in services', () => {
+  test('each service plugins ask for is offered once, in the usual order', async () => {
+    const { host } = setup()
+    await host.load({
+      installed: [
+        plugin('a', { setup: ({ auth }) => auth.enableSocialSignIn('github') }),
+        plugin('b', {
+          setup: ({ auth }) => {
+            auth.enableSocialSignIn('google')
+            auth.enableSocialSignIn('github')
+          },
+        }),
+      ],
+      active: refs('a', 'b'),
+    })
+    expect(host.socialSignIn()).toEqual(['google', 'github'])
+  })
+
+  test('a service the site doesn’t know fails the plugin, and what a failed plugin asked for is dropped', async () => {
+    const { host } = setup()
+    const statuses = await host.load({
+      installed: [
+        plugin('typo', {
+          setup: ({ auth }) => auth.enableSocialSignIn('myspace' as never),
+        }),
+        plugin('half', {
+          setup: ({ auth }) => {
+            auth.enableSocialSignIn('discord')
+            throw new Error('Broke after asking')
+          },
+        }),
+      ],
+      active: refs('typo', 'half'),
+    })
+    expect(stateOf(statuses)).toEqual({ typo: 'failed', half: 'failed' })
+    expect(statuses.find((status) => status.slug === 'typo')?.message).toContain('myspace')
+    expect(host.socialSignIn()).toEqual([])
+  })
+
+  test('nothing is offered once the plugins are shut down', async () => {
+    const { host } = setup()
+    let later: ((provider: 'google') => void) | null = null
+    await host.load({
+      installed: [
+        plugin('a', {
+          setup: ({ auth }) => {
+            auth.enableSocialSignIn('microsoft')
+            later = (provider) => auth.enableSocialSignIn(provider)
+          },
+        }),
+      ],
+      active: refs('a'),
+    })
+    expect(host.socialSignIn()).toEqual(['microsoft'])
+    await host.dispose()
+    expect(host.socialSignIn()).toEqual([])
+    expect(() => later?.('google')).toThrow('no longer active')
+  })
+})

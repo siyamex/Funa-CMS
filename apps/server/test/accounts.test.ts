@@ -68,8 +68,18 @@ describe.each(engineNames)('%s', (name) => {
   test('the sign-in pages are told what the server can do', async () => {
     const flags = async (on: TestServer) =>
       ((await (await on.request('/api/settings/public')).json()) as { accounts: Json }).accounts
-    expect(await flags(server)).toEqual({ email: true, signUp: true, confirmEmail: true })
-    expect(await flags(plain)).toEqual({ email: false, signUp: false, confirmEmail: false })
+    expect(await flags(server)).toEqual({
+      email: true,
+      signUp: true,
+      confirmEmail: true,
+      social: [],
+    })
+    expect(await flags(plain)).toEqual({
+      email: false,
+      signUp: false,
+      confirmEmail: false,
+      social: [],
+    })
   })
 
   test('someone who forgot their password chooses a new one from an emailed link', async () => {
@@ -114,14 +124,14 @@ describe.each(engineNames)('%s', (name) => {
     })
     expect(asked.status).toBe(200)
     expect(mail.length).toBe(before)
-    // A request naming another site still gets a link to this one: the token never leaves it.
-    await post(server, '/api/auth/request-password-reset', {
+    // A request naming another site is refused, and nothing is sent: the token never leaves it.
+    const sent = mail.length
+    const elsewhere = await post(server, '/api/auth/request-password-reset', {
       email: ADMIN.email,
       redirectTo: 'https://attacker.example/steal',
     })
-    const message = lastMailTo(ADMIN.email)
-    expect(message).not.toContain('attacker.example')
-    expect(`${linkIn(message).origin}${linkIn(message).pathname}`).toBe(RESET_PAGE)
+    expect(elsewhere.status).toBe(403)
+    expect(mail.length).toBe(sent)
   })
 
   test('an invited person chooses their own first password', async () => {
@@ -178,12 +188,20 @@ describe.each(engineNames)('%s', (name) => {
   })
 
   test('a new sign-up confirms their address before signing in', async () => {
+    // Asked to send people on to another site afterwards: refused, and no account is made.
+    const elsewhere = await post(server, '/api/auth/sign-up/email', {
+      name: 'Reader',
+      email: 'reader@example.com',
+      password: 'a reader password',
+      callbackURL: 'https://attacker.example/after',
+    })
+    expect(elsewhere.status).toBe(403)
     const signedUp = await post(server, '/api/auth/sign-up/email', {
       name: 'Reader',
       email: 'reader@example.com',
       password: 'a reader password',
       // Ignored: the link goes back to the admin's own sign-in page.
-      callbackURL: 'https://attacker.example/after',
+      callbackURL: '/somewhere-else',
     })
     expect(signedUp.status).toBe(200)
     // No session until the address is confirmed.

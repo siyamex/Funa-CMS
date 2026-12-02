@@ -3,10 +3,12 @@ import {
   commentStatusSchema,
   FORM_ID,
   idSchema,
+  isSocialProvider,
   type MediaKind,
   mediaKindSchema,
   type PostStatus,
   postStatusSchema,
+  type SocialProvider,
 } from '@funa-cms/shared'
 import type { QueryClient } from '@tanstack/react-query'
 import {
@@ -65,6 +67,9 @@ const signInRoute = createRoute({
       ? { notice: search['notice'] }
       : {}),
     ...(typeof search['error'] === 'string' ? { error: search['error'].slice(0, 100) } : {}),
+    ...(isSocialProvider(search['via']) || search['via'] === 'service'
+      ? { via: search['via'] }
+      : {}),
   }),
   beforeLoad: async ({ context, search }) => {
     const { queryClient, api } = context
@@ -86,6 +91,18 @@ export interface SignInSearch {
   redirect?: string
   return?: string
   notice?: 'confirmed' | 'password'
+  error?: string
+  /**
+   * The service someone came back from, when `error` is its code rather than a link's: `service` when
+   * the server couldn't tell which.
+   */
+  via?: SocialProvider | 'service'
+}
+
+/** Coming back to the profile from connecting a service: which one, and its error code if it failed. */
+export interface ProfileSearch {
+  linked?: SocialProvider
+  via?: SocialProvider
   error?: string
 }
 
@@ -330,6 +347,11 @@ const importRoute = createRoute({
 const profileRoute = createRoute({
   getParentRoute: () => authedRoute,
   path: '/profile',
+  validateSearch: (search: Record<string, unknown>): ProfileSearch => ({
+    ...(isSocialProvider(search['linked']) ? { linked: search['linked'] } : {}),
+    ...(isSocialProvider(search['via']) ? { via: search['via'] } : {}),
+    ...(typeof search['error'] === 'string' ? { error: search['error'].slice(0, 100) } : {}),
+  }),
   component: ProfilePage,
 })
 

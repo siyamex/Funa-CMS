@@ -1,3 +1,4 @@
+import { type SocialProvider, socialProviderInfo, socialProviders } from '@funa-cms/shared'
 import { z } from 'zod'
 
 const MIN_SECRET_LENGTH = 32
@@ -98,6 +99,60 @@ export interface ServerConfig {
      */
     publicUrl: string | null
   }
+  /**
+   * Each sign-in service's app, from `<NAME>_CLIENT_ID` and `<NAME>_CLIENT_SECRET`. A half that's
+   * missing is null, so the admin can say which. Never sent to the browser, nor logged.
+   */
+  social: Record<SocialProvider, SocialCredentials>
+}
+
+export interface SocialCredentials {
+  clientId: string | null
+  clientSecret: string | null
+  /** Microsoft's directory: `common` for any account, or one organisation's. */
+  tenantId?: string
+}
+
+/** Whether a service has both halves of its app, so it can be offered. */
+export const hasCredentials = (
+  credentials: SocialCredentials,
+): credentials is SocialCredentials & { clientId: string; clientSecret: string } =>
+  credentials.clientId !== null && credentials.clientSecret !== null
+
+/** A credential from the environment: text without spaces, or null when it's missing or blank. */
+function credential(env: Record<string, unknown>, name: string): string | null {
+  const value = env[name]
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  if (trimmed === '') return null
+  if (trimmed.length > 500 || /\s/.test(trimmed)) {
+    throw new ConfigError(
+      `Invalid server configuration:\n  ${name} must be one value, without spaces`,
+    )
+  }
+  return trimmed
+}
+
+function socialFromEnv(env: Record<string, unknown>): Record<SocialProvider, SocialCredentials> {
+  const tenant = credential(env, 'MICROSOFT_TENANT_ID') ?? 'common'
+  if (!/^[A-Za-z0-9.-]{1,100}$/.test(tenant)) {
+    throw new ConfigError(
+      'Invalid server configuration:\n  MICROSOFT_TENANT_ID must be common, organizations, consumers or a tenant id',
+    )
+  }
+  return Object.fromEntries(
+    socialProviders.map((provider) => {
+      const prefix = socialProviderInfo[provider].env
+      return [
+        provider,
+        {
+          clientId: credential(env, `${prefix}_CLIENT_ID`),
+          clientSecret: credential(env, `${prefix}_CLIENT_SECRET`),
+          ...(provider === 'microsoft' ? { tenantId: tenant } : {}),
+        },
+      ]
+    }),
+  ) as Record<SocialProvider, SocialCredentials>
 }
 
 /** Reports the variable names and rules only, so secrets never reach the logs. */
@@ -148,5 +203,6 @@ export function parseConfig(env: Record<string, unknown>): ServerConfig {
       MAIL_PROVIDER === 'none'
         ? null
         : { provider: MAIL_PROVIDER, apiKey: MAIL_API_KEY ?? null, from: MAIL_FROM ?? null },
+    social: socialFromEnv(env),
   }
 }

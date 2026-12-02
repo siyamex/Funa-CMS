@@ -1,7 +1,13 @@
 import { commonQueries } from '@funa-cms/db/common'
-import { settingsDefaults, settingsSchemas } from '@funa-cms/shared'
+import {
+  settingsDefaults,
+  settingsSchemas,
+  socialProviderInfo,
+  socialProviders,
+} from '@funa-cms/shared'
 import { eq } from 'drizzle-orm'
 import { type Context, Hono } from 'hono'
+import { hasCredentials } from '../config'
 import { ApiError } from '../errors'
 import { type AppEnv, currentActor, requireCapability } from '../middleware'
 import { checkPackage } from '../plugin-uploads/check'
@@ -106,6 +112,36 @@ export const pluginRoutes = new Hono<AppEnv>()
         platform: store?.platform ?? ('workers' as const),
         installsAllowed: store?.installsAllowed ?? false,
       },
+    })
+  })
+  /**
+   * Where each sign-in service stands: whether a plugin asked for it, whether its app's keys are on the
+   * server (naming the variables that are missing, never their values) and what to set up at the
+   * service. For the settings of a plugin that offers them.
+   */
+  .get('/social-sign-in', requireCapability('plugin.manage'), (c) => {
+    const { config, plugins } = c.get('runtime')
+    const asked = new Set(plugins.socialSignIn())
+    return c.json({
+      signUp: config.allowRegistration,
+      providers: socialProviders.map((id) => {
+        const info = socialProviderInfo[id]
+        const credentials = config.social[id]
+        const configured = hasCredentials(credentials)
+        return {
+          id,
+          name: info.name,
+          requested: asked.has(id),
+          configured,
+          offered: configured && asked.has(id),
+          missing: [
+            ...(credentials.clientId === null ? [`${info.env}_CLIENT_ID`] : []),
+            ...(credentials.clientSecret === null ? [`${info.env}_CLIENT_SECRET`] : []),
+          ],
+          callbackUrl: `${config.baseUrl}/api/auth/callback/${id}`,
+          console: info.console,
+        }
+      }),
     })
   })
   .post(

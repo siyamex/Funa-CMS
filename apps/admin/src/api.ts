@@ -103,6 +103,55 @@ export const signIn = (api: AdminApi, email: string, password: string) =>
 
 export const signOut = (api: AdminApi) => authRequest(api, 'sign-out', {})
 
+/**
+ * Starts signing in with a service, or connecting one to the account signed in, and returns the
+ * service's page to send the browser to. Each URL is a path on this site; the server refuses others.
+ */
+export async function socialRedirect(
+  api: AdminApi,
+  action: 'sign-in/social' | 'link-social',
+  body: { provider: string; callbackURL: string; errorCallbackURL: string },
+): Promise<string> {
+  const response = await api.request(`/api/auth/${action}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...body, disableRedirect: true }),
+  })
+  if (!response.ok) throw await errorFrom(response)
+  const { url } = (await response.json()) as { url?: unknown }
+  if (typeof url !== 'string' || !/^https:\/\//.test(url)) {
+    throw new ApiRequestError(502, 'no_redirect', 'The sign-in service didn’t answer. Try again.')
+  }
+  return url
+}
+
+/** What went wrong signing in with a service, from the code it sends back, said plainly. */
+export function socialSignInProblem(code: string, service: string): string {
+  switch (code) {
+    case 'signup_disabled':
+      return `There’s no account here for your ${service} address, and this site doesn’t take new accounts. Ask an administrator to add you, then try again.`
+    case 'account_not_linked':
+      return `An account here already uses that address, but ${service} hasn’t confirmed it’s yours, so they can’t be joined. Sign in with your password, then connect ${service} from your profile.`
+    case 'unable_to_link_account':
+    case 'account_already_linked_to_different_user':
+      return `That ${service} account is already connected to someone else’s account here.`
+    case 'email_not_found':
+      return `${service} didn’t share an email address, and this site needs one. Let it share your address, or use your email instead.`
+    case 'email_not_verified':
+      return 'Confirm your email address first: open the link we’ve emailed you, then sign in.'
+    case 'access_denied':
+      return `You cancelled signing in with ${service}.`
+    case 'state_mismatch':
+    case 'state_not_found':
+    case 'please_restart_the_process':
+      return 'That sign-in took too long, or was finished in another browser. Start again here.'
+    case 'unable_to_create_user':
+      return 'Your account couldn’t be created. Try again, or ask an administrator.'
+    default:
+      return `Signing in with ${service} didn’t work. Try again, or use your email instead.`
+  }
+}
+
 /** A message for people, from any error a request can throw. */
 export function describeError(error: unknown): string {
   if (error instanceof ApiRequestError) {

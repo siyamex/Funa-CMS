@@ -20,6 +20,7 @@
         "@fontsource-variable/inter": "^5.3.0",
         "@funa-cms/core-sdk": "workspace:*",
         "@funa-cms/plugin-seo": "workspace:*",
+        "@funa-cms/plugin-social-sign-in": "workspace:*",
         "@funa-cms/server": "workspace:*",
         "@funa-cms/shared": "workspace:*",
         "@tanstack/react-query": "^5.107.1",
@@ -59,6 +60,7 @@
         "@funa-cms/core-sdk": "workspace:*",
         "@funa-cms/db": "workspace:*",
         "@funa-cms/plugin-seo": "workspace:*",
+        "@funa-cms/plugin-social-sign-in": "workspace:*",
         "@funa-cms/shared": "workspace:*",
         "@funa-cms/wxr-import": "workspace:*",
         "@hono/zod-validator": "^0.9.1",
@@ -171,6 +173,23 @@
     },
     "plugins/seo": {
       "name": "@funa-cms/plugin-seo",
+      "version": "1.0.0",
+      "dependencies": {
+        "@funa-cms/core-sdk": "workspace:*",
+        "@funa-cms/shared": "workspace:*",
+        "lucide-react": "^1.84.0",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.4",
+        "@types/react": "^19.3.0",
+        "react": "^19.3.1",
+      },
+      "peerDependencies": {
+        "react": "^19.0.0",
+      },
+    },
+    "plugins/social-sign-in": {
+      "name": "@funa-cms/plugin-social-sign-in",
       "version": "1.0.0",
       "dependencies": {
         "@funa-cms/core-sdk": "workspace:*",
@@ -536,6 +555,8 @@
     "@funa-cms/db": ["@funa-cms/db@workspace:packages/db"],
 
     "@funa-cms/plugin-seo": ["@funa-cms/plugin-seo@workspace:plugins/seo"],
+
+    "@funa-cms/plugin-social-sign-in": ["@funa-cms/plugin-social-sign-in@workspace:plugins/social-sign-in"],
 
     "@funa-cms/server": ["@funa-cms/server@workspace:apps/server"],
 

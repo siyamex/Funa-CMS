@@ -5,6 +5,7 @@ import {
   MIN_PASSWORD_LENGTH,
   newId,
   roles,
+  type SocialProvider,
 } from '@funa-cms/shared'
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
@@ -21,7 +22,7 @@ import {
 } from './account-mail'
 import { cacheTags, invalidate } from './cache/tags'
 import { CLIENT_IP_HEADER } from './client-ip'
-import type { ServerConfig } from './config'
+import { hasCredentials, type ServerConfig } from './config'
 
 export { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH }
 
@@ -62,6 +63,8 @@ const authRoles = Object.fromEntries(
 export interface AuthOptions {
   handle: DatabaseHandle
   config: ServerConfig
+  /** The services plugins asked to offer. Each is offered once its app's keys are on the server. */
+  socialSignIn?: readonly SocialProvider[]
   /** Silences Better-Auth's own logging, for tests. */
   quiet?: boolean
 }
@@ -72,7 +75,34 @@ export interface AuthOptions {
  */
 export const confirmsEmail = (config: ServerConfig) => config.allowRegistration && !!config.mail
 
-export function createAuth({ handle, config, quiet = false }: AuthOptions) {
+/** The services that can actually be offered: asked for by a plugin, with keys on the server. */
+export const offeredSocialSignIn = (
+  config: ServerConfig,
+  asked: readonly SocialProvider[],
+): SocialProvider[] => asked.filter((provider) => hasCredentials(config.social[provider]))
+
+/**
+ * Better-Auth's settings for each service offered. People new to the site get an account only where
+ * sign-ups are open, as for email; anyone else signs in to the account they have, matched by an address
+ * the service says it has confirmed.
+ */
+function socialProvidersFor(config: ServerConfig, offered: readonly SocialProvider[]) {
+  const providers: Record<string, Record<string, unknown>> = {}
+  for (const provider of offered) {
+    const credentials = config.social[provider]
+    if (!hasCredentials(credentials)) continue
+    providers[provider] = {
+      clientId: credentials.clientId,
+      clientSecret: credentials.clientSecret,
+      disableSignUp: !config.allowRegistration,
+      ...(provider === 'microsoft' ? { tenantId: credentials.tenantId ?? 'common' } : {}),
+    }
+  }
+  return providers
+}
+
+export function createAuth({ handle, config, socialSignIn = [], quiet = false }: AuthOptions) {
+  const offered = offeredSocialSignIn(config, socialSignIn)
   const canEmail = !!config.mail
   const confirming = confirmsEmail(config)
   if (config.allowRegistration && !canEmail && !quiet) {
@@ -84,6 +114,10 @@ export function createAuth({ handle, config, quiet = false }: AuthOptions) {
   return betterAuth({
     secret: config.authSecret,
     baseURL: config.baseUrl,
+    // A return from a sign-in service that can't be matched to the sign-in it began from, such as one
+    // finished in another browser or after the attempt expired, comes back to the sign-in page to say
+    // so, rather than to Better-Auth's bare error page.
+    onAPIError: { errorURL: `${config.baseUrl}/admin/sign-in?via=service` },
     basePath: '/api/auth',
     trustedOrigins: config.trustedOrigins,
     telemetry: { enabled: false },
@@ -125,6 +159,13 @@ export function createAuth({ handle, config, quiet = false }: AuthOptions) {
       // The link came to their inbox, so the address is theirs.
       onPasswordReset: async ({ user }) => markConfirmed(handle, user.id),
     },
+    socialProviders: socialProvidersFor(config, offered),
+    account: {
+      // Signing in with a service joins the account with the same address, but only when the service
+      // says it has confirmed that address: otherwise anyone could claim someone else's account.
+      // Connecting one from your own profile may use another address, as you've proved both.
+      accountLinking: { enabled: true, trustedProviders: [], allowDifferentEmails: true },
+    },
     emailVerification: {
       ...(canEmail
         ? {
@@ -147,6 +188,9 @@ export function createAuth({ handle, config, quiet = false }: AuthOptions) {
       }),
     ],
     advanced: {
+      // Better-Auth skips its origin and callback address checks under test runners. Set here, they
+      // run everywhere, so the tests hold the site to what it does in production.
+      disableOriginCheck: false,
       database: { generateId: () => newId() },
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
     },
@@ -158,6 +202,7 @@ export function createAuth({ handle, config, quiet = false }: AuthOptions) {
       max: 100,
       customRules: {
         '/sign-in/email': { window: 60, max: 5 },
+        '/sign-in/social': { window: 60, max: 10 },
         '/sign-up/email': { window: 3600, max: 10 },
         // Each sends an email, so a few an hour from one address is plenty.
         '/request-password-reset': { window: 3600, max: 5 },

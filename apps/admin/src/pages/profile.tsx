@@ -1,18 +1,30 @@
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@funa-cms/shared'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { getRouteApi, Link } from '@tanstack/react-router'
 import { type FormEvent, useState } from 'react'
 import { authRequest, describeError } from '../api'
+import { ConnectedAccounts, linkedAccountsQuery } from '../components/connected-accounts'
 import { ErrorAlert, Field } from '../components/form'
 import { Loading, PageHeader } from '../components/page'
 import { ThemeSwitcher } from '../components/theme-switcher'
 import { useAdmin } from '../context'
 import { meQuery, roleLabels } from '../queries'
 
-/** Anyone's own account: their name, and their password. Roles are changed by an administrator. */
+const route = getRouteApi('/authed/profile')
+
+/**
+ * Anyone's own account: their name, their password and the services they sign in with. Roles are
+ * changed by an administrator.
+ */
 export function ProfilePage() {
   const { api } = useAdmin()
   const queryClient = useQueryClient()
+  const returned = route.useSearch()
   const { data: me } = useQuery(meQuery(api))
+  const { data: accounts } = useQuery(linkedAccountsQuery(api))
+  // Someone who only ever signed in with a service has no password to change yet.
+  const hasPassword =
+    accounts === undefined || accounts.some((account) => account.providerId === 'credential')
   const [name, setName] = useState<string | null>(null)
   const [nameState, setNameState] = useState<{ error: string | null; saved: boolean }>({
     error: null,
@@ -129,49 +141,73 @@ export function ProfilePage() {
             </div>
             <ThemeSwitcher />
           </section>
+
+          <ConnectedAccounts returned={returned} />
         </div>
 
-        <form onSubmit={changePassword} className="card flex flex-col gap-4 bg-base-100 p-5 sm:p-6">
-          <h2 className="text-base font-semibold">Password</h2>
-          {passwordState.error ? <ErrorAlert>{passwordState.error}</ErrorAlert> : null}
-          <Field
-            label="Current password"
-            type="password"
-            autoComplete="current-password"
-            required
-            value={passwords.current}
-            onChange={(event) => setPasswords({ ...passwords, current: event.target.value })}
-          />
-          <Field
-            label="New password"
-            type="password"
-            autoComplete="new-password"
-            required
-            maxLength={MAX_PASSWORD_LENGTH}
-            hint={`At least ${MIN_PASSWORD_LENGTH} characters. Other devices are signed out.`}
-            value={passwords.next}
-            onChange={(event) => setPasswords({ ...passwords, next: event.target.value })}
-          />
-          <Field
-            label="Confirm new password"
-            type="password"
-            autoComplete="new-password"
-            required
-            maxLength={MAX_PASSWORD_LENGTH}
-            value={passwords.confirm}
-            onChange={(event) => setPasswords({ ...passwords, confirm: event.target.value })}
-          />
-          <div className="flex items-center gap-3 border-t border-base-content/8 pt-4">
-            <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
-              Change password
-            </button>
-            {passwordState.saved ? (
-              <span role="status" className="text-sm text-success">
-                Password changed
-              </span>
-            ) : null}
-          </div>
-        </form>
+        {hasPassword ? (
+          <form
+            onSubmit={changePassword}
+            className="card flex flex-col gap-4 bg-base-100 p-5 sm:p-6"
+          >
+            <h2 className="text-base font-semibold">Password</h2>
+            {passwordState.error ? <ErrorAlert>{passwordState.error}</ErrorAlert> : null}
+            <Field
+              label="Current password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={passwords.current}
+              onChange={(event) => setPasswords({ ...passwords, current: event.target.value })}
+            />
+            <Field
+              label="New password"
+              type="password"
+              autoComplete="new-password"
+              required
+              maxLength={MAX_PASSWORD_LENGTH}
+              hint={`At least ${MIN_PASSWORD_LENGTH} characters. Other devices are signed out.`}
+              value={passwords.next}
+              onChange={(event) => setPasswords({ ...passwords, next: event.target.value })}
+            />
+            <Field
+              label="Confirm new password"
+              type="password"
+              autoComplete="new-password"
+              required
+              maxLength={MAX_PASSWORD_LENGTH}
+              value={passwords.confirm}
+              onChange={(event) => setPasswords({ ...passwords, confirm: event.target.value })}
+            />
+            <div className="flex items-center gap-3 border-t border-base-content/8 pt-4">
+              <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>
+                Change password
+              </button>
+              {passwordState.saved ? (
+                <span role="status" className="text-sm text-success">
+                  Password changed
+                </span>
+              ) : null}
+            </div>
+          </form>
+        ) : (
+          <section
+            aria-labelledby="password-heading"
+            className="card flex flex-col gap-3 bg-base-100 p-5 sm:p-6"
+          >
+            <h2 id="password-heading" className="text-base font-semibold">
+              Password
+            </h2>
+            <p className="text-sm opacity-80">
+              You sign in with a connected account, so you don’t have a password here. To add one,
+              sign out and choose{' '}
+              <Link to="/forgot-password" className="link">
+                Forgot your password?
+              </Link>{' '}
+              on the sign-in page: we’ll email you a link to set it.
+            </p>
+          </section>
+        )}
       </div>
     </div>
   )

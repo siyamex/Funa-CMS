@@ -415,7 +415,8 @@ describe('HTTP behavior', () => {
 
     test.each([
       ['a cross-site origin', { origin: 'http://evil.test' }],
-      ['only a cross-site fetch marker', { 'sec-fetch-site': 'cross-site' }],
+      // An empty origin is sent as none at all.
+      ['only a cross-site fetch marker', { origin: '', 'sec-fetch-site': 'cross-site' }],
     ])('a bodyless DELETE with %s is blocked', async (_label, headers) => {
       const response = await server.request(`/api/posts/${newId()}`, { method: 'DELETE', headers })
       expect(response.status).toBe(403)
@@ -424,7 +425,8 @@ describe('HTTP behavior', () => {
     test('a bodyless DELETE from a script, or a trusted origin, gets past CSRF', async () => {
       const path = `/api/posts/${newId()}`
       // 401 comes from the sign-in check, which runs after CSRF.
-      expect((await server.request(path, { method: 'DELETE' })).status).toBe(401)
+      const script = { origin: '' }
+      expect((await server.request(path, { method: 'DELETE', headers: script })).status).toBe(401)
       const trusted = { origin: 'http://admin.test' }
       expect((await server.request(path, { method: 'DELETE', headers: trusted })).status).toBe(401)
     })

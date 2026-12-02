@@ -105,6 +105,35 @@ describe('media settings in parseConfig', () => {
   })
 })
 
+describe('sign-in services in parseConfig', () => {
+  test('each service’s keys are read, a missing half is null, and Microsoft takes any account', () => {
+    const { social } = parseConfig({
+      ...valid,
+      GOOGLE_CLIENT_ID: ' google-id ',
+      GOOGLE_CLIENT_SECRET: 'google-secret',
+      GITHUB_CLIENT_ID: 'github-id',
+      DISCORD_CLIENT_SECRET: '',
+    })
+    expect(social.google).toEqual({ clientId: 'google-id', clientSecret: 'google-secret' })
+    expect(social.github).toEqual({ clientId: 'github-id', clientSecret: null })
+    expect(social.discord).toEqual({ clientId: null, clientSecret: null })
+    expect(social.microsoft).toEqual({ clientId: null, clientSecret: null, tenantId: 'common' })
+    expect(
+      parseConfig({ ...valid, MICROSOFT_TENANT_ID: 'organizations' }).social.microsoft.tenantId,
+    ).toBe('organizations')
+  })
+
+  test('a key pasted with a space, or a tenant that isn’t one, is named without its value', () => {
+    const spaced = errorFrom({ ...valid, FACEBOOK_CLIENT_SECRET: 'two words-secret-value' })
+    expect(spaced).toBeInstanceOf(ConfigError)
+    expect(spaced.message).toContain('FACEBOOK_CLIENT_SECRET')
+    expect(spaced.message).not.toContain('secret-value')
+    expect(errorFrom({ ...valid, MICROSOFT_TENANT_ID: 'https://evil' }).message).toContain(
+      'MICROSOFT_TENANT_ID',
+    )
+  })
+})
+
 describe('parseStorageEnv', () => {
   const s3 = {
     MEDIA_STORAGE: 's3',

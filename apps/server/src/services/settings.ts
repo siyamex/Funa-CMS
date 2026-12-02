@@ -14,10 +14,11 @@ import {
   settingsKeySchema,
   settingsSchemas,
   siteIconTypes,
+  socialProviderInfo,
   themeStyleChoiceOf,
 } from '@funa-cms/shared'
 import { and, eq, inArray } from 'drizzle-orm'
-import { confirmsEmail } from '../auth'
+import { confirmsEmail, offeredSocialSignIn } from '../auth'
 import { cacheTags, invalidate } from '../cache/tags'
 import { ApiError } from '../errors'
 import type { Runtime } from '../runtime'
@@ -294,11 +295,16 @@ export async function readPublicSettings(runtime: Runtime) {
       slug: read('theme.active').slug,
       style: themeStyleChoiceOf(read('theme.active').options),
     },
-    // What the sign-in pages offer: links by email, signing up, and whether sign-ups confirm first.
+    // What the sign-in pages offer: links by email, signing up, whether sign-ups confirm first, and
+    // the services people can sign in with, by name only.
     accounts: {
       email: !!runtime.config.mail,
       signUp: runtime.config.allowRegistration,
       confirmEmail: confirmsEmail(runtime.config),
+      social: offeredSocialSignIn(runtime.config, runtime.plugins.socialSignIn()).map((id) => ({
+        id,
+        name: socialProviderInfo[id].name,
+      })),
     },
   }
 }

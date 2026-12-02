@@ -1,4 +1,10 @@
-import { identifierSchema, type SettingsValue } from '@funa-cms/shared'
+import {
+  identifierSchema,
+  isSocialProvider,
+  type SettingsValue,
+  type SocialProvider,
+  socialProviders,
+} from '@funa-cms/shared'
 import { z } from 'zod'
 import type { ContentApi, ContentRegistry } from './content-registry'
 import type { HookApi, HookEngine } from './hook-engine'
@@ -12,12 +18,23 @@ export interface PluginLogger {
   error(message: string, ...details: unknown[]): void
 }
 
+/** What a plugin may change about signing in. */
+export interface AuthApi {
+  /**
+   * Offers signing in with a service, beside an email and password. It shows only once the server has
+   * that service's client ID and secret in its environment; until then the plugin can say what's
+   * missing. Asking twice is the same as asking once.
+   */
+  enableSocialSignIn(provider: SocialProvider): void
+}
+
 export interface PluginContext<TOptions> {
   slug: string
   /** The plugin's options from site settings, already validated. */
   options: TOptions
   hooks: HookApi
   content: ContentApi
+  auth: AuthApi
   log: PluginLogger
 }
 
@@ -78,6 +95,8 @@ export interface PluginHost {
    */
   load(options: LoadOptions): Promise<PluginStatus[]>
   statuses(): PluginStatus[]
+  /** The services active plugins asked to offer for signing in, in the order of `socialProviders`. */
+  socialSignIn(): SocialProvider[]
   /** Tears down active plugins in reverse order. To apply new settings, build a fresh host and swap. */
   dispose(): Promise<void>
 }
@@ -138,6 +157,8 @@ export function createPluginHost(options: PluginHostOptions): PluginHost {
 
   const statuses = new Map<string, PluginStatus>()
   const activeInOrder: ActivePlugin[] = []
+  // Who asked for which sign-in services, so a plugin that fails or goes takes its own with it.
+  const signIn = new Map<string, Set<SocialProvider>>()
   let loaded = false
 
   const setStatus = (
@@ -153,9 +174,25 @@ export function createPluginHost(options: PluginHostOptions): PluginHost {
     const { slug, version } = definition
     const scopedHooks = hooks.scoped(slug)
     const scopedContent = content.scoped(slug)
+    let closed = false
+    const auth: AuthApi = {
+      enableSocialSignIn(provider) {
+        if (closed) throw new Error('This plugin is no longer active')
+        if (!isSocialProvider(provider)) {
+          throw new Error(
+            `"${String(provider)}" isn't a service this site can sign in with: use one of ${socialProviders.join(', ')}`,
+          )
+        }
+        const mine = signIn.get(slug) ?? new Set()
+        mine.add(provider)
+        signIn.set(slug, mine)
+      },
+    }
     const close = () => {
+      closed = true
       scopedHooks.close()
       scopedContent.close()
+      signIn.delete(slug)
     }
     try {
       const parsedOptions = definition.options
@@ -168,6 +205,7 @@ export function createPluginHost(options: PluginHostOptions): PluginHost {
             options: parsedOptions,
             hooks: scopedHooks.api,
             content: scopedContent.api,
+            auth,
             log: createLogger(slug),
           }),
         setupTimeoutMs,
@@ -266,6 +304,11 @@ export function createPluginHost(options: PluginHostOptions): PluginHost {
     },
 
     statuses: () => Array.from(statuses.values()),
+
+    socialSignIn() {
+      const asked = new Set([...signIn.values()].flatMap((each) => [...each]))
+      return socialProviders.filter((provider) => asked.has(provider))
+    },
 
     async dispose() {
       while (activeInOrder.length > 0) {

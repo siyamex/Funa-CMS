@@ -104,8 +104,17 @@ export async function startTestServer(
     site: options.site ?? null,
   })
 
-  const request: TestServer['request'] = async (path, init, ip = freshIp()) =>
-    app.fetch(withClientIp(new Request(`http://localhost:3000${path}`, init), ip))
+  // Browsers name the page a write comes from, and Better-Auth refuses a signed-in write that doesn't.
+  // Tests that send their own origin, or none on purpose with `origin: ''`, keep theirs.
+  const request: TestServer['request'] = async (path, init, ip = freshIp()) => {
+    const outgoing = new Request(`http://localhost:3000${path}`, init)
+    if (outgoing.method !== 'GET' && outgoing.method !== 'HEAD') {
+      const origin = outgoing.headers.get('origin')
+      if (origin === null) outgoing.headers.set('origin', new URL(config.baseUrl).origin)
+      else if (origin === '') outgoing.headers.delete('origin')
+    }
+    return app.fetch(withClientIp(outgoing, ip))
+  }
 
   const postJson: TestServer['postJson'] = (path, body, init = {}, ip) =>
     request(

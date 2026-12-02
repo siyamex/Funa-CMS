@@ -98,7 +98,8 @@ Self-hosting, themes, plugins and a friendly admin, built on a modern, typed fou
 - 🖥️ **A modern admin** in light and dark, with search (<kbd>Ctrl</kbd>+<kbd>K</kbd>), quick
   create and what's waiting at a glance
 - 👥 **Roles and capabilities**: super admin, editor, author, contributor, subscriber
-- 🔐 **Accounts**: invitations, password reset and email confirmation
+- 🔐 **Accounts**: invitations, password reset, email confirmation, and signing in with Google,
+  GitHub, Microsoft, Facebook or Discord
 - 🖼️ **Media library** with image variants, alt text and storage on disk, S3 or R2
 - 📦 **Export and import** a whole site as one file
 
@@ -277,9 +278,25 @@ With email set up (`MAIL_PROVIDER`), people look after their own passwords:
 - **Signing up**, where `ALLOW_REGISTRATION=true`, asks people to confirm their address first: they're
   emailed a link, and can't sign in until they've opened it. Trying to sign in sends a fresh one.
 
-The links always lead to this site's own pages, whatever a request asks for, so a reset token can't be
-sent anywhere else. Each address can ask for five links an hour. Without email, an administrator sets
-passwords under Users, and sign-ups, if open, aren't confirmed.
+A request that names another site to go to afterwards is refused, and the links always lead to this
+site's own pages, so a reset token can't be sent anywhere else. Each address can ask for five links an
+hour. Without email, an administrator sets passwords under Users, and sign-ups, if open, aren't
+confirmed.
+
+### Signing in with another account
+
+With the **Social sign-in** plugin on, the sign-in page offers **Continue with Google**, GitHub,
+Microsoft, Facebook or Discord. Each service needs an app made in its developer console, and that
+app's keys go in the server's environment (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and so on), never
+in the database. The plugin's tab under Settings says which keys are missing and gives the address to
+paste into the service. [The guide](docs/SOCIAL-SIGN-IN.md) walks through each one.
+
+- Someone new gets an account only where sign-ups are open (`ALLOW_REGISTRATION=true`), as with email.
+- Someone who already has an account is signed in to it when the service has confirmed the address is
+  theirs. Otherwise they're asked to sign in with their password and connect the service from their
+  profile, so nobody can claim an account by making a service account with its address.
+- Under **Your profile**, anyone can connect or disconnect services. Someone who only ever signed in
+  with a service can add a password with **Forgot your password?**
 
 ## 🖼️ Media
 
@@ -778,15 +795,17 @@ A plugin that fails to start is left off and reported there, and the site carrie
 
 ### Plugins that come with it
 
-| Plugin                  | What it does                                                                                                                                                                                                                                                                                                                            |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **SEO** (`plugins/seo`) | Title style and separator, a default sharing image, the site's X handle, verification codes for search consoles, who's behind the site for search engines, and lists to keep out of results, under Settings › SEO. Beside each post and page, an **SEO check**: a focus keyphrase, a score, a search result preview, and what to change |
+| Plugin                                        | What it does                                                                                                                                                                                                                                                                                                                            |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Social sign-in** (`plugins/social-sign-in`) | **Continue with** Google, GitHub, Microsoft, Facebook or Discord on the sign-in page, chosen under Settings › Social sign-in, which also says which keys each still needs and where to make them. Accounts connect from the profile. See [Signing in with another account](#signing-in-with-another-account)                            |
+| **SEO** (`plugins/seo`)                       | Title style and separator, a default sharing image, the site's X handle, verification codes for search consoles, who's behind the site for search engines, and lists to keep out of results, under Settings › SEO. Beside each post and page, an **SEO check**: a focus keyphrase, a score, a search result preview, and what to change |
 
 Turn one on under **Plugins**. Each is also a worked example of a plugin with both halves.
 
 The server half's `setup` gets `hooks`, for actions and filters, and `content`, which can register post
 types and taxonomies, add fields of its own to a post type's `meta` with `extendPostMeta`, and add
-blocks to the page builder with `registerBlock`. Write schemas with the `z` the SDK exports, which is
+blocks to the page builder with `registerBlock`. `auth.enableSocialSignIn('github')` asks the site to
+offer a sign-in service, which it does once that service's keys are on the server. Write schemas with the `z` the SDK exports, which is
 the Zod it checks them with.
 
 ```ts
