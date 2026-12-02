@@ -180,9 +180,16 @@ export function createSlotRegistry(): SlotRegistry {
   }
 }
 
+/**
+ * Calls the site's API as the person signed in, as the admin itself does: `path` is the API's, such as
+ * `/api/settings/plugins.active`. The server still checks every request against their role.
+ */
+export type AdminRequest = (path: string, init?: RequestInit) => Promise<Response>
+
 export interface AdminPluginContext {
   slug: string
   slots: SlotApi
+  request: AdminRequest
 }
 
 /** The browser half of a plugin. Kept apart from `definePlugin` so servers never load React code. */
@@ -205,12 +212,14 @@ export interface AdminPluginFailure {
 export function loadAdminPlugins(
   plugins: readonly AdminPluginDefinition[],
   registry: SlotRegistry,
+  request: AdminRequest = () =>
+    Promise.reject(new Error('This admin gives plugins no way to call the API')),
 ): AdminPluginFailure[] {
   const failures: AdminPluginFailure[] = []
   for (const plugin of plugins) {
     const scoped = registry.scoped(plugin.slug)
     try {
-      plugin.setup({ slug: plugin.slug, slots: scoped.api })
+      plugin.setup({ slug: plugin.slug, slots: scoped.api, request })
     } catch (error) {
       scoped.close()
       failures.push({

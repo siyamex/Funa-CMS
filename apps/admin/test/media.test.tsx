@@ -323,3 +323,63 @@ describe('the site icon', () => {
     expect((await server.request('/favicon.ico')).status).toBe(204)
   }, 60_000)
 })
+
+describe('the site’s own fonts, under Theme', () => {
+  const setting = async (key: string) => {
+    const response = await server.request(`/api/settings/${key}`, {
+      headers: { cookie: cookies.super_admin },
+    })
+    return ((await response.json()) as { value: unknown }).value
+  }
+
+  test('a font is uploaded, named, chosen for headings, and pages read right to left', async () => {
+    openAdmin(browserAs('super_admin'), '/admin/theme/edit?panel=fonts')
+    await screen.findByText(/None yet\. Upload a WOFF2/)
+    const woff2 = new File(
+      [new Uint8Array([0x77, 0x4f, 0x46, 0x32, 0, 1, 0, 0, 0, 0, 0, 0])],
+      'brand-bold.woff2',
+    )
+    await userEvent.upload(screen.getByLabelText('Font file'), woff2)
+    // A name to start from, taken from the file's.
+    expect((screen.getByLabelText('Font name') as HTMLInputElement).value).toBe('brand')
+    await userEvent.clear(screen.getByLabelText('Font name'))
+    await userEvent.type(screen.getByLabelText('Font name'), 'Brand Sans')
+    await userEvent.selectOptions(screen.getByLabelText('Weight'), '700')
+    await userEvent.click(screen.getByRole('button', { name: 'Upload the font' }))
+    await screen.findByText('Added Brand Sans Bold.')
+    const fonts = (await setting('theme.fonts')) as {
+      families: { id: string; name: string; faces: { weight: number }[] }[]
+    }
+    expect(fonts.families).toMatchObject([
+      { id: 'brand-sans', name: 'Brand Sans', faces: [{ weight: 700, style: 'normal' }] },
+    ])
+
+    // A file that isn't a font is refused, and nothing is added, even when the chooser's filter is
+    // set aside, as people can.
+    await userEvent
+      .setup({ applyAccept: false })
+      .upload(
+        screen.getByLabelText('Font file'),
+        new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])], 'notes.pdf'),
+      )
+    await userEvent.click(screen.getByRole('button', { name: 'Upload the font' }))
+    await screen.findByText('That file isn’t a font. Use a WOFF2, WOFF, TTF or OTF file.')
+
+    await userEvent.selectOptions(screen.getByLabelText('Headings font'), 'brand-sans')
+    await userEvent.click(screen.getByRole('button', { name: 'Direction' }))
+    await userEvent.click(await screen.findByRole('radio', { name: 'Right to left' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByText('Saved')
+    expect(await setting('theme.active')).toMatchObject({
+      options: { headingFont: 'brand-sans', direction: 'rtl' },
+    })
+
+    // Removing the last file of a family takes it away, and the look stops using it.
+    await userEvent.click(screen.getByRole('button', { name: 'Fonts' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Remove Brand Sans Bold' }))
+    await waitFor(async () =>
+      expect(((await setting('theme.fonts')) as { families: unknown[] }).families).toEqual([]),
+    )
+    await screen.findByText('Not saved yet')
+  }, 60_000)
+})

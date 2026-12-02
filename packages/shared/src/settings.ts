@@ -58,6 +58,11 @@ export const themeStyleChoiceSchema = z.object({
     .optional()
     .catch(undefined),
   textSize: z.enum(['small', 'large', 'larger']).optional().catch(undefined),
+  /** One of the site's own fonts, under `theme.fonts`, for headings and for text. */
+  headingFont: identifierSchema.optional().catch(undefined),
+  bodyFont: identifierSchema.optional().catch(undefined),
+  /** The theme laid out right to left, or left to right, whatever the site's language says. */
+  direction: z.enum(['ltr', 'rtl']).optional().catch(undefined),
   width: z.enum(['narrow', 'wide', 'full']).optional().catch(undefined),
   spacing: z.enum(['compact', 'roomy']).optional().catch(undefined),
   corners: z.enum(['square', 'soft', 'round']).optional().catch(undefined),
@@ -105,8 +110,16 @@ export const themeLayoutChoices = {
     { value: 'light', label: 'Always light' },
     { value: 'dark', label: 'Always dark' },
   ],
+  direction: [
+    { value: undefined, label: 'Follow the site’s language' },
+    { value: 'ltr', label: 'Left to right' },
+    { value: 'rtl', label: 'Right to left' },
+  ],
 } as const satisfies {
-  [Key in Exclude<keyof ThemeStyleChoice, 'palette' | 'font' | 'accent'>]: readonly {
+  [Key in Exclude<
+    keyof ThemeStyleChoice,
+    'palette' | 'font' | 'accent' | 'headingFont' | 'bodyFont'
+  >]: readonly {
     value: ThemeStyleChoice[Key]
     label: string
   }[]
@@ -120,6 +133,57 @@ export function themeStyleChoiceOf(options: unknown): ThemeStyleChoice {
     Object.entries(parsed.data).filter(([, value]) => value !== undefined),
   ) as ThemeStyleChoice
 }
+
+export const MAX_FONT_FAMILIES = 12
+export const MAX_FONT_FACES = 8
+export const fontWeights100 = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const
+export const fontFaceStyles = ['normal', 'italic'] as const
+
+/**
+ * A font family's name as people see it, and as CSS uses it: letters, digits, spaces and hyphens, so it
+ * can be written in a stylesheet without escaping.
+ */
+export const fontFamilyNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Give the font a name')
+  .max(60, 'Keep the name to 60 characters')
+  .regex(/^[\p{L}\p{N}][\p{L}\p{N} -]*$/u, 'Use letters, digits, spaces and hyphens only')
+
+/**
+ * The site's own fonts, uploaded under Theme: families, each with one file per weight and style. A theme's
+ * look picks one for headings and one for text, by `headingFont` and `bodyFont`.
+ */
+export const themeFontsSchema = z.strictObject({
+  families: z
+    .array(
+      z.strictObject({
+        id: identifierSchema,
+        name: fontFamilyNameSchema,
+        faces: z
+          .array(
+            z.strictObject({
+              mediaId: idSchema,
+              weight: z.union(fontWeights100.map((weight) => z.literal(weight))),
+              style: z.enum(fontFaceStyles),
+            }),
+          )
+          .min(1)
+          .max(MAX_FONT_FACES)
+          .refine(
+            (faces) =>
+              new Set(faces.map((face) => `${face.weight}:${face.style}`)).size === faces.length,
+            'Each weight and style once',
+          ),
+      }),
+    )
+    .max(MAX_FONT_FAMILIES)
+    .refine(
+      (families) => new Set(families.map((family) => family.id)).size === families.length,
+      'Font ids must differ',
+    ),
+})
+export type ThemeFonts = z.output<typeof themeFontsSchema>
 
 const pluginRefSchema = z.strictObject({
   slug: identifierSchema,
@@ -160,6 +224,7 @@ export const settingsSchemas = {
     slug: identifierSchema,
     options: z.record(z.string(), z.unknown()),
   }),
+  'theme.fonts': themeFontsSchema,
   'plugins.active': z.array(pluginRefSchema),
   'nav.menus': navMenusSchema,
   'comments.policy': z.strictObject({
@@ -196,6 +261,7 @@ export const settingsDefaults: { [K in SettingsKey]: SettingsValue<K> } = {
   },
   'site.reading': { homePage: null, postsPage: null },
   'theme.active': { slug: 'default', options: {} },
+  'theme.fonts': { families: [] },
   'plugins.active': [],
   'nav.menus': { primary: [] },
   'comments.policy': { requireSignIn: false, holdForModeration: true },

@@ -15,6 +15,7 @@ export default defineTheme<AstroComponentFactory>({
   name: 'Default',
   version: '1.0.0',
   category: 'blog',
+  rtl: true,
   description:
     'A plain, readable theme that works in any language, left-to-right or right-to-left.',
   menus: { primary: 'Main menu', footer: 'Footer' },

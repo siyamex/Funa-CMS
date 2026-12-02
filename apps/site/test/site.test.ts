@@ -128,7 +128,7 @@ const pageWith = (route: ThemeRoute, overrides: Partial<ThemePage> = {}): ThemeP
   site,
   head: titled('Field Notes'),
   menus,
-  theme: { slug: 'default', options: {} },
+  theme: { slug: 'default', options: {}, fonts: [] },
   parts: { header: null, footer: null, main: null },
   preview: null,
   customCss: null,
@@ -187,7 +187,7 @@ const THEMES = [
 
 const themedPages = Object.fromEntries(
   THEMES.flatMap(({ slug, options }) => {
-    const theme = { slug, options: { ...options } }
+    const theme = { slug, options: { ...options }, fonts: [] }
     return [
       [
         `/t/${slug}/home`,
@@ -244,7 +244,7 @@ const TEMPLATED_POST =
 
 const templatePages = Object.fromEntries(
   ['default', 'harbor', 'folio', 'gazette', 'store', 'agency'].flatMap((slug) => {
-    const theme = { slug, options: {} }
+    const theme = { slug, options: {}, fonts: [] }
     const listing = {
       items: [item(1)],
       page: 1,
@@ -325,7 +325,7 @@ const builtPages = Object.fromEntries(
       pageWith(
         { kind: 'notFound' },
         {
-          theme: { slug, options: {} },
+          theme: { slug, options: {}, fonts: [] },
           parts: { header: BUILT_HEADER, footer: BUILT_FOOTER, main: null },
         },
       ),
@@ -334,19 +334,25 @@ const builtPages = Object.fromEntries(
       `/t/${slug}/half`,
       pageWith(
         { kind: 'notFound' },
-        { theme: { slug, options: {} }, parts: { header: null, footer: BUILT_FOOTER, main: null } },
+        {
+          theme: { slug, options: {}, fonts: [] },
+          parts: { header: null, footer: BUILT_FOOTER, main: null },
+        },
       ),
     ],
     [
       `/t/${slug}/styled`,
-      pageWith({ kind: 'notFound' }, { theme: { slug, options: {} }, customCss: CUSTOM_CSS }),
+      pageWith(
+        { kind: 'notFound' },
+        { theme: { slug, options: {}, fonts: [] }, customCss: CUSTOM_CSS },
+      ),
     ],
     [
       `/t/${slug}/previewed`,
       pageWith(
         { kind: 'post', post, comments: null },
         {
-          theme: { slug, options: {} },
+          theme: { slug, options: {}, fonts: [] },
           preview: { kind: 'draft' },
         },
       ),
@@ -451,7 +457,35 @@ const routes: Record<string, ThemePage> = {
     { kind: 'notFound' },
     { site: { ...site, locale: 'he', direction: 'rtl' } },
   ),
-  '/themed': pageWith({ kind: 'notFound' }, { theme: { slug: 'not-installed', options: {} } }),
+  '/themed': pageWith(
+    { kind: 'notFound' },
+    { theme: { slug: 'not-installed', options: {}, fonts: [] } },
+  ),
+  '/own-fonts': pageWith(
+    { kind: 'notFound' },
+    {
+      theme: {
+        slug: 'store',
+        options: { headingFont: 'brand', bodyFont: 'naskh' },
+        fonts: [
+          {
+            id: 'brand',
+            name: 'Brand Sans',
+            faces: [
+              { url: '/media/2026/11/brand.woff2', weight: 700, style: 'normal', format: 'woff2' },
+            ],
+          },
+          {
+            id: 'naskh',
+            name: 'نسخ',
+            faces: [
+              { url: '/media/2026/11/naskh.ttf', weight: 400, style: 'normal', format: 'truetype' },
+            ],
+          },
+        ],
+      },
+    },
+  ),
   ...builtPages,
   ...templatePages,
 }
@@ -646,6 +680,16 @@ describe('the default theme', () => {
     const response = await get('/caf%C3%A9')
     expect(asked).toContain('/caf%C3%A9')
     expect(await response.text()).toContain('<html lang="he" dir="rtl">')
+  })
+
+  test('the site’s own fonts are given to the page, for headings and text', async () => {
+    const html = await (await get('/own-fonts')).text()
+    expect(html).toContain(
+      '@font-face{font-family:"funa-brand";src:url("/media/2026/11/brand.woff2") format("woff2");font-weight:700',
+    )
+    expect(html).toContain('format("truetype")')
+    expect(html).toContain('--theme-font-heading:"funa-brand"')
+    expect(html).toContain('--theme-font-body:"funa-naskh"')
   })
 
   test('a theme that isn’t installed falls back to the default', async () => {

@@ -1,13 +1,15 @@
 import type { InferResponseType } from '@funa-cms/server/rpc'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Puzzle } from 'lucide-react'
+import { Puzzle, Trash2, Upload } from 'lucide-react'
 import { useState } from 'react'
-import { type AdminApi, call, describeError } from '../api'
+import { type AdminApi, call, describeError, errorFrom } from '../api'
 import { ErrorAlert } from '../components/form'
 import { EmptyState, Loading, NoAccess, PageHeader } from '../components/page'
+import { Dialog } from '../components/ui'
 import { useAdmin } from '../context'
 import { hasCapability, meQuery } from '../queries'
 import { useSetting } from '../settings/use-setting'
+import { AddPlugin } from './plugin-upload'
 
 type InstalledPlugin = InferResponseType<
   AdminApi['client']['api']['plugins']['$get'],
@@ -42,12 +44,13 @@ export function PluginsPage() {
   const allowed = !!me && hasCapability(me, 'plugin.manage')
   const installed = useQuery({
     queryKey: ['plugins'],
-    queryFn: async () => (await call(api.client.api.plugins.$get())).items,
+    queryFn: () => call(api.client.api.plugins.$get()),
     enabled: allowed,
   })
   const active = useSetting('plugins.active')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<InstalledPlugin | null>(null)
 
   if (!me) return <Loading />
   if (!allowed) {
@@ -79,13 +82,32 @@ export function PluginsPage() {
     setBusy(null)
   }
 
-  const items = installed.data ?? []
+  const remove = async () => {
+    if (!removing) return
+    setError(null)
+    const response = await api.request(
+      `/api/plugins/uploaded/${encodeURIComponent(removing.slug)}`,
+      {
+        method: 'DELETE',
+      },
+    )
+    if (!response.ok) {
+      setError(describeError(await errorFrom(response)))
+    } else {
+      await queryClient.invalidateQueries({ queryKey: ['plugins'] })
+      await queryClient.invalidateQueries({ queryKey: ['setting', 'plugins.active'] })
+    }
+    setRemoving(null)
+  }
+
+  const items = installed.data?.items ?? []
+  const writesCode = hasCapability(me, 'code.manage')
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         module="plugins"
         title="Plugins"
-        description="Plugins are installed with the site’s code. Here you choose which of them run."
+        description="Choose which plugins run. They come with the site’s code, or are uploaded here."
       />
       {error || active.error ? <ErrorAlert>{error ?? active.error}</ErrorAlert> : null}
       {installed.error ? <ErrorAlert>{describeError(installed.error)}</ErrorAlert> : null}
@@ -94,7 +116,7 @@ export function PluginsPage() {
       ) : items.length === 0 ? (
         <div className="card bg-base-100">
           <EmptyState icon={Puzzle} title="No plugins are installed.">
-            Plugins are added to the site’s code by whoever runs it, then turned on here.
+            Plugins come with the site’s code, or are uploaded below, then turned on here.
           </EmptyState>
         </div>
       ) : (
@@ -115,9 +137,15 @@ export function PluginsPage() {
                       <Puzzle size={18} />
                     </span>
                     <div className="min-w-0">
-                      <p className="font-semibold">
+                      <p className="flex flex-wrap items-center gap-x-2 font-semibold">
                         {plugin.name}{' '}
                         <span className="text-xs font-normal opacity-55">{plugin.version}</span>
+                        {plugin.source === 'upload' ? (
+                          <span className="badge badge-ghost badge-sm gap-1 font-normal">
+                            <Upload size={11} aria-hidden="true" />
+                            Uploaded
+                          </span>
+                        ) : null}
                       </p>
                       <p className="mt-1 flex items-center gap-1.5 text-sm">
                         <span
@@ -128,6 +156,17 @@ export function PluginsPage() {
                       </p>
                       {plugin.message ? (
                         <p className="mt-1 text-sm break-words text-error">{plugin.message}</p>
+                      ) : null}
+                      {plugin.source === 'upload' && writesCode ? (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-xs mt-2 text-error"
+                          aria-label={`Remove ${plugin.name}`}
+                          onClick={() => setRemoving(plugin)}
+                        >
+                          <Trash2 size={12} aria-hidden="true" />
+                          Remove
+                        </button>
                       ) : null}
                     </div>
                   </div>
@@ -147,6 +186,26 @@ export function PluginsPage() {
           })}
         </ul>
       )}
+      {writesCode && installed.data ? <AddPlugin uploads={installed.data.uploads} /> : null}
+      <Dialog
+        open={removing !== null}
+        title={`Remove ${removing?.name ?? ''}?`}
+        onClose={() => setRemoving(null)}
+        actions={
+          <>
+            <button type="button" className="btn" onClick={() => setRemoving(null)}>
+              Keep it
+            </button>
+            <button type="button" className="btn btn-error" onClick={() => void remove()}>
+              Remove
+            </button>
+          </>
+        }
+      >
+        <p>
+          It’s turned off and its files are deleted. Its settings stay, in case you upload it again.
+        </p>
+      </Dialog>
     </div>
   )
 }

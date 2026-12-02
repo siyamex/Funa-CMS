@@ -208,3 +208,73 @@ describe('defineTheme and styles', () => {
     ).toContain('Palette ids must differ')
   })
 })
+
+describe('the site’s own fonts', () => {
+  const families = [
+    {
+      id: 'brand',
+      name: 'Brand Sans',
+      faces: [
+        {
+          url: '/media/2026/11/brand.woff2',
+          weight: 400,
+          style: 'normal' as const,
+          format: 'woff2',
+        },
+        {
+          url: '/media/2026/11/brand-bold.woff2',
+          weight: 700,
+          style: 'normal' as const,
+          format: 'woff2',
+        },
+      ],
+    },
+    {
+      id: 'naskh',
+      name: 'Naskh',
+      faces: [
+        { url: '/media/naskh.ttf', weight: 400, style: 'normal' as const, format: 'truetype' },
+      ],
+    },
+  ]
+
+  test('are written only when chosen, ahead of the theme’s own fonts', () => {
+    expect(themeStyleCss(theme, {}, families)).not.toContain('@font-face')
+    const css = themeStyleCss(theme, { headingFont: 'brand', font: 'serif' }, families)
+    expect(css.match(/@font-face/g)).toHaveLength(2)
+    expect(css).toContain('src:url("/media/2026/11/brand.woff2") format("woff2");font-weight:400')
+    expect(css).toContain('font-display:swap')
+    expect(css).toContain('--theme-font-heading:"funa-brand", "Iowan Old Style", Georgia, serif')
+    // Text keeps the theme's pairing.
+    expect(css).not.toContain('--theme-font-body:"funa')
+  })
+
+  test('one family for both is written once, and works for a theme without palettes', () => {
+    const css = themeStyleCss({}, { headingFont: 'naskh', bodyFont: 'naskh' }, families)
+    expect(css.match(/@font-face/g)).toHaveLength(1)
+    expect(css).toContain('--of-font-body:"funa-naskh", system-ui, sans-serif')
+  })
+
+  test('a family that’s gone, or a file that can’t be written safely, is left out', () => {
+    expect(themeStyleCss(theme, { headingFont: 'gone' }, families)).not.toContain('funa-')
+    const sneaky = [
+      {
+        id: 'bad',
+        name: 'Bad',
+        faces: [
+          {
+            url: '/x.woff2");}body{color:red',
+            weight: 400,
+            style: 'normal' as const,
+            format: 'woff2',
+          },
+          { url: 'javascript:alert(1)', weight: 400, style: 'normal' as const, format: 'woff2' },
+          { url: '/ok.woff2', weight: 400, style: 'normal' as const, format: 'svg' },
+        ],
+      },
+    ]
+    const css = themeStyleCss(theme, { headingFont: 'bad' }, sneaky)
+    expect(css).not.toContain('@font-face')
+    expect(css).not.toContain('funa-bad')
+  })
+})

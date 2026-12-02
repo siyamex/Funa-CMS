@@ -6,18 +6,22 @@ import {
   type RenderPost,
   type RenderSite,
   readingMinutesOf,
+  type ThemeFontFamily,
 } from '@funa-cms/core-sdk'
 import type { Media, Post } from '@funa-cms/db'
 import { type CommonQueries, commonQueries } from '@funa-cms/db/common'
 import {
   authorPath,
   cssForStyleElement,
+  fontTypes,
+  isFontMimeType,
   isReservedFirstSegment,
   MAX_SEARCH_LENGTH,
   type NavItem,
   pageCssOf,
   pagedPath,
   postTypeArchivePath,
+  type SettingsValue,
   SITE_PART_TYPE,
   searchPath,
   settingsDefaults,
@@ -369,6 +373,7 @@ export async function readSite(queries: CommonQueries) {
         'site.reading',
         'site.css',
         'site.icon',
+        'theme.fonts',
       ]),
     )
   const stored = new Map(rows.map((row) => [row.key, row.value]))
@@ -379,7 +384,8 @@ export async function readSite(queries: CommonQueries) {
       | 'theme.active'
       | 'site.reading'
       | 'site.css'
-      | 'site.icon',
+      | 'site.icon'
+      | 'theme.fonts',
   >(
     key: K,
   ) => {
@@ -393,7 +399,48 @@ export async function readSite(queries: CommonQueries) {
     reading: read('site.reading'),
     css: read('site.css').css,
     iconId: read('site.icon').mediaId,
+    fonts: read('theme.fonts'),
   }
+}
+
+/**
+ * The site's own fonts, with where each file is served from and its `@font-face` format. A file
+ * that's gone from the library, or isn't a font, is left out, and so is a family with none left.
+ */
+export async function siteFonts(
+  runtime: Runtime,
+  queries: CommonQueries,
+  fonts: SettingsValue<'theme.fonts'>,
+): Promise<ThemeFontFamily[]> {
+  const ids = [
+    ...new Set(fonts.families.flatMap((family) => family.faces.map((face) => face.mediaId))),
+  ]
+  if (ids.length === 0) return []
+  const { db, schema } = queries
+  const rows = await db
+    .select({
+      id: schema.media.id,
+      storageKey: schema.media.storageKey,
+      mimeType: schema.media.mimeType,
+    })
+    .from(schema.media)
+    .where(inArray(schema.media.id, ids))
+  const files = new Map(rows.map((row) => [row.id, row]))
+  return fonts.families.flatMap((family) => {
+    const faces = family.faces.flatMap((face) => {
+      const file = files.get(face.mediaId)
+      if (!file || !isFontMimeType(file.mimeType)) return []
+      return [
+        {
+          url: mediaUrl(runtime.config, file.storageKey),
+          weight: face.weight,
+          style: face.style,
+          format: fontTypes[file.mimeType],
+        },
+      ]
+    })
+    return faces.length > 0 ? [{ id: family.id, name: family.name, faces }] : []
+  })
 }
 
 /** The site's icon, where it's served from and what kind of image it is, or null for none. */
@@ -945,6 +992,8 @@ export async function sitePage(
         ? ({ kind: 'style' } as const)
         : null
   const theme = look ?? { slug: site.theme.slug, options: site.theme.options }
+  const choice = themeStyleChoiceOf(theme.options)
+  const fonts = await siteFonts(runtime, queries, site.fonts)
   const pageCss = route.kind === 'post' ? await pageCssFor(queries, route.post.id, draft) : ''
   const customCss = [site.css, pageCss].filter((css) => css.trim() !== '').join('\n')
   return {
@@ -954,11 +1003,12 @@ export async function sitePage(
       tagline: site.general.tagline,
       url: site.general.url,
       locale: site.general.locale,
-      direction: site.general.direction,
+      // A theme's look may set the direction itself, whatever the site's language says.
+      direction: choice.direction ?? site.general.direction,
       timezone: site.general.timezone,
     },
     menus,
-    theme: { slug: theme.slug, options: themeStyleChoiceOf(theme.options) },
+    theme: { slug: theme.slug, options: choice, fonts },
     parts,
     preview,
     customCss: customCss === '' ? null : cssForStyleElement(customCss),

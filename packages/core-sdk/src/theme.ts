@@ -175,7 +175,12 @@ export interface ThemePage {
   /** Every menu, by location name, with unpublished targets already left out. */
   menus: Record<string, ThemeMenuItem[]>
   /** The active theme, and the palette, fonts and accent the site chose for it. */
-  theme: { slug: string; options: ThemeStyleChoice }
+  theme: {
+    slug: string
+    options: ThemeStyleChoice
+    /** The site's own fonts, uploaded under Theme, which `options` may pick for headings or text. */
+    fonts: ThemeFontFamily[]
+  }
   /**
    * A header and footer the site built with the page builder, as HTML to show in place of the theme's
    * own, inside `<header>` and `<footer>`. Rendered and sanitised by the server. Null where the site
@@ -251,6 +256,13 @@ export function templateCandidates(route: RenderableRoute): string[] {
 // Defining a theme
 // ---------------------------------------------------------------------------------------------------
 
+/** One of the site's own fonts: its files, each a weight and style, served by the site. */
+export interface ThemeFontFamily {
+  id: string
+  name: string
+  faces: { url: string; weight: number; style: 'normal' | 'italic'; format: string }[]
+}
+
 /**
  * A palette's colours, as `#rrggbb`. `text` and `muted` are for writing on the background; each
  * `on…` colour is for writing on the colour before it. These become the layout blocks' tokens, so
@@ -310,6 +322,11 @@ export interface ThemeDefinition<Template> {
   description?: string
   /** What kind of site it suits. Left out, it's listed under Other. */
   category?: ThemeCategory
+  /**
+   * Whether it lays pages out right to left, for Arabic, Hebrew, Persian or Urdu: written with logical
+   * properties throughout, so it mirrors by the page's `dir` alone. Shown as a badge in the admin.
+   */
+  rtl?: boolean
   /** Menu locations the theme shows, by name, with a label for the admin. */
   menus: Record<string, string>
   /** Palettes and fonts the site may choose from, on the Theme page. */
@@ -386,6 +403,7 @@ const themeShape = z.strictObject({
     .regex(/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/, 'Use a semantic version such as 1.0.0'),
   description: z.string().max(500).optional(),
   category: z.enum(themeCategories).optional(),
+  rtl: z.boolean().optional(),
   style: themeStyleShape.optional(),
   menus: z.record(
     z.string().max(64).regex(NAME, 'Use lower-case letters, digits and single hyphens'),
@@ -677,9 +695,63 @@ function layoutVariables(choice: ThemeStyleChoice): string[] {
  * checked as `#rrggbb`, a font stack checked by `defineTheme` or one of a fixed list, so it can't end
  * the `<style>` early. Empty when nothing applies.
  */
+/** What a font file's address and format must look like to be written into a stylesheet. */
+const FONT_URL = /^(?:\/|https:\/\/)[A-Za-z0-9/_.~%+=&?:-]{1,1000}$/
+const FONT_FORMATS = new Set(['woff2', 'woff', 'truetype', 'opentype'])
+const FONT_ID = /^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/
+
+/** The family's name in CSS: its id, prefixed, so it can never clash with a font on the device. */
+export const fontFamilyCssName = (id: string) => `funa-${id}`
+
+/**
+ * The `@font-face` rules for the families chosen, and the stack each is used in: the family first, then
+ * the theme's own fonts, so text shows at once and swaps when the file arrives. Anything not checked
+ * as safe is left out, leaving the theme's fonts.
+ */
+function customFonts(
+  choice: ThemeStyleChoice,
+  families: readonly ThemeFontFamily[],
+  fallback: { heading: string; body: string },
+): { faces: string; heading: string | null; body: string | null } {
+  const usable = (id: string | undefined) => {
+    if (!id || !FONT_ID.test(id)) return null
+    const family = families.find((each) => each.id === id)
+    if (!family) return null
+    const faces = family.faces.filter(
+      (face) =>
+        FONT_URL.test(face.url) &&
+        FONT_FORMATS.has(face.format) &&
+        Number.isInteger(face.weight) &&
+        face.weight >= 100 &&
+        face.weight <= 900 &&
+        (face.style === 'normal' || face.style === 'italic'),
+    )
+    return faces.length > 0 ? { id, faces } : null
+  }
+  const heading = usable(choice.headingFont)
+  const body = usable(choice.bodyFont)
+  const written = new Set<string>()
+  let faces = ''
+  for (const family of [heading, body]) {
+    if (!family || written.has(family.id)) continue
+    written.add(family.id)
+    for (const face of family.faces) {
+      faces += `@font-face{font-family:"${fontFamilyCssName(family.id)}";src:url("${face.url}") format("${face.format}");font-weight:${face.weight};font-style:${face.style};font-display:swap}`
+    }
+  }
+  return {
+    faces,
+    heading: heading ? `"${fontFamilyCssName(heading.id)}", ${fallback.heading}` : null,
+    body: body ? `"${fontFamilyCssName(body.id)}", ${fallback.body}` : null,
+  }
+}
+
+const SYSTEM_STACK = 'system-ui, sans-serif'
+
 export function themeStyleCss(
   theme: { style?: ThemeStyle | undefined },
   choice: ThemeStyleChoice,
+  families: readonly ThemeFontFamily[] = [],
 ): string {
   const resolved = resolveThemeStyle(theme, choice)
   const layout = layoutVariables(choice)
@@ -689,19 +761,34 @@ export function themeStyleCss(
   // after this one, so the choices are written with a little more weight to win either way.
   const declarations = [...layout, ...scheme]
   const chosen = declarations.length > 0 ? `:root:root{${declarations.join(';')}}` : ''
-  if (!resolved) return chosen
-  const { palette, font, accent } = resolved
-  const fonts =
-    FONT_STACK.test(font.heading) && FONT_STACK.test(font.body)
-      ? `;--theme-font-heading:${font.heading};--theme-font-body:${font.body};--of-font-heading:${font.heading};--of-font-body:${font.body}`
-      : ''
+  const pairing =
+    resolved && FONT_STACK.test(resolved.font.heading) && FONT_STACK.test(resolved.font.body)
+      ? resolved.font
+      : null
+  const own = customFonts(choice, families, {
+    heading: pairing?.heading ?? SYSTEM_STACK,
+    body: pairing?.body ?? SYSTEM_STACK,
+  })
+  const fontDeclarations = [
+    ...(own.heading
+      ? [`--theme-font-heading:${own.heading}`, `--of-font-heading:${own.heading}`]
+      : []),
+    ...(own.body ? [`--theme-font-body:${own.body}`, `--of-font-body:${own.body}`] : []),
+  ]
+  // The site's own fonts win over the theme's pairing, as the layout choices do.
+  const ownFonts = fontDeclarations.length > 0 ? `:root:root{${fontDeclarations.join(';')}}` : ''
+  if (!resolved) return own.faces + chosen + ownFonts
+  const { palette, accent } = resolved
+  const fonts = pairing
+    ? `;--theme-font-heading:${pairing.heading};--theme-font-body:${pairing.body};--of-font-heading:${pairing.heading};--of-font-body:${pairing.body}`
+    : ''
   // Always dark uses the palette's dark colours where it has them; always light never switches.
   const base = mode === 'dark' && palette.dark ? palette.dark : palette.colors
   let css = `:root{${colorVariables(base, accent)}${fonts}}`
   if (palette.dark && mode === null) {
     css += `@media (prefers-color-scheme: dark){:root{${colorVariables(palette.dark, accent)}}}`
   }
-  return css + chosen
+  return own.faces + css + chosen + ownFonts
 }
 
 /** What the admin is told about an installed theme, to offer it on the Theme page. */
@@ -711,6 +798,8 @@ export interface ThemeSummary {
   version: string
   description: string | null
   category: ThemeCategory
+  /** Whether it supports right-to-left pages. */
+  rtl: boolean
   /** Menu locations, by name, with the label the admin shows. */
   menus: Record<string, string>
   /** The palettes and fonts it offers, for the admin to show and choose from. Null for none. */
@@ -726,6 +815,7 @@ export const themeSummary = <Template>(theme: ThemeDefinition<Template>): ThemeS
   version: theme.version,
   description: theme.description ?? null,
   category: theme.category ?? 'other',
+  rtl: theme.rtl ?? false,
   menus: { ...theme.menus },
   style: theme.style
     ? {

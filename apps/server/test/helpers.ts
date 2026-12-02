@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm'
 import { createApp } from '../src/app'
 import { withClientIp } from '../src/client-ip'
 import { parseConfig, type ServerConfig } from '../src/config'
+import { type PluginUploadStore, withUploadedPlugins } from '../src/plugin-uploads/store'
 import {
   type CacheServices,
   createRuntime,
@@ -62,6 +63,8 @@ export async function startTestServer(
     media?: MediaServices
     cache?: CacheServices
     installedPlugins?: readonly PluginDefinition[]
+    /** Uploaded plugins, loaded with the installed ones each time the runtime is built. */
+    pluginUploads?: PluginUploadStore
     /** Stands in for the website, which renders every address that isn't the API's. */
     site?: SiteRenderer
     /**
@@ -74,16 +77,24 @@ export async function startTestServer(
   const engine = await startEngine(name)
   const { handle } = engine
   const config = parseConfig({ ...testEnv, ...env })
-  const build = (requestReload?: () => void) =>
-    createRuntime({
+  const build = async (requestReload?: () => void) => {
+    const plugins = await withUploadedPlugins(
+      options.installedPlugins ?? [],
+      options.pluginUploads ?? null,
+    )
+    return createRuntime({
       handle,
       config,
       quiet: true,
       ...(options.media ? { media: options.media } : {}),
       ...(options.cache ? { cache: options.cache } : {}),
-      ...(options.installedPlugins ? { installedPlugins: options.installedPlugins } : {}),
+      installedPlugins: plugins.installedPlugins,
+      ...(options.pluginUploads
+        ? { pluginUploads: options.pluginUploads, uploadProblems: plugins.problems }
+        : {}),
       ...(requestReload ? { requestReload } : {}),
     })
+  }
   // Checked on every request, so a change to the active plugins is seen at once.
   const holder = options.reloadable ? createRuntimeHolder(build, { checkIntervalMs: 0 }) : null
   const runtime = holder ? await holder() : await build()

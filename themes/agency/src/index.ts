@@ -15,6 +15,7 @@ export default defineTheme<AstroComponentFactory>({
   name: 'Agency',
   version: '1.0.0',
   category: 'agency',
+  rtl: true,
   description:
     'For a studio or agency: a bold statement up front, work as large picture tiles, case-study pages and a “let’s work together” footer.',
   menus: { primary: 'Main menu', footer: 'Footer' },

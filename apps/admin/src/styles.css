@@ -2,6 +2,12 @@
 @import "@fontsource-variable/inter";
 
 /*
+ * Plugins' admin halves use the same classes, so their source is scanned too: without this, a class
+ * only a plugin uses would never be generated.
+ */
+@source "../../../plugins";
+
+/*
  * The admin's design system: two themes of our own, light and dark, on daisyUI's tokens, so every
  * component follows them. Light is the default and dark follows the system, unless someone picks one
  * under their profile (see theme.ts), which sets data-theme on <html>.

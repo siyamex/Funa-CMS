@@ -199,7 +199,7 @@ describe('page language', () => {
       timezone: 'UTC',
     },
     menus: {},
-    theme: { slug: 'default', options: {} },
+    theme: { slug: 'default', options: {}, fonts: [] },
     parts: { header: null, footer: null, main: null },
     preview: null,
     customCss: null,

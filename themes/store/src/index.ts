@@ -15,6 +15,7 @@ export default defineTheme<AstroComponentFactory>({
   name: 'Store',
   version: '1.0.0',
   category: 'shop',
+  rtl: true,
   description:
     'For a shop or catalogue: a banner on the home page, products as picture-first cards, and each product on a page of its own. Featured images matter here.',
   menus: { primary: 'Main menu', footer: 'Footer' },

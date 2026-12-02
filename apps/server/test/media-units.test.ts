@@ -44,6 +44,14 @@ describe('sniffUpload', () => {
     expect(sniffUpload(ftyp('mif1', 'mif1', 'avif'))).toBe('image/avif')
   })
 
+  test('recognises font files by their headers, whatever they’re called', () => {
+    expect(sniffUpload(bytes('wOF2', [0, 1, 0, 0]))).toBe('font/woff2')
+    expect(sniffUpload(bytes('wOFF', [0, 1, 0, 0]))).toBe('font/woff')
+    expect(sniffUpload(bytes('OTTO', [0, 9]))).toBe('font/otf')
+    expect(sniffUpload(bytes([0x00, 0x01, 0x00, 0x00, 0x00, 0x0c]))).toBe('font/ttf')
+    expect(sniffUpload(bytes('true', [0, 9]))).toBe('font/ttf')
+  })
+
   test('refuses formats that can carry script or that browsers cannot show', () => {
     const refused = {
       svg: bytes('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),

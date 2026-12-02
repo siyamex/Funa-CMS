@@ -19,6 +19,7 @@ import type { CacheStore } from './cache/store'
 import type { ServerConfig } from './config'
 import type { ImageProcessor } from './media/images'
 import type { MediaStorage } from './media/storage'
+import type { PluginUploadStore, UploadProblem } from './plugin-uploads/store'
 
 export interface MediaServices {
   /** Null when no storage is configured. Uploads are then refused, and nothing is served. */
@@ -44,6 +45,10 @@ export interface Runtime {
   content: ContentRegistry
   plugins: PluginHost
   installedPlugins: readonly PluginDefinition[]
+  /** Where uploaded plugins are kept and installed. Null where code can't be added, as on Workers. */
+  pluginUploads: PluginUploadStore | null
+  /** Uploaded plugins whose code wouldn't load, and why. */
+  uploadProblems: readonly UploadProblem[]
   /** Rebuilds on the next request, after a change to the active plugins. */
   requestReload: () => void
 }
@@ -54,6 +59,8 @@ export interface RuntimeOptions {
   media?: MediaServices
   cache?: CacheServices
   installedPlugins?: readonly PluginDefinition[]
+  pluginUploads?: PluginUploadStore | null
+  uploadProblems?: readonly UploadProblem[]
   /** Silences Better-Auth's own logging, for tests. */
   quiet?: boolean
   requestReload?: () => void
@@ -94,6 +101,8 @@ export async function createRuntime(options: RuntimeOptions): Promise<Runtime> {
     media = { storage: null, images: null },
     cache = { store: null, ttlSeconds: DEFAULT_CACHE_TTL_SECONDS },
     installedPlugins = [],
+    pluginUploads = null,
+    uploadProblems = [],
     quiet = false,
     requestReload = () => {},
   } = options
@@ -127,6 +136,8 @@ export async function createRuntime(options: RuntimeOptions): Promise<Runtime> {
     content,
     plugins,
     installedPlugins,
+    pluginUploads,
+    uploadProblems,
     requestReload,
   }
 }
@@ -165,8 +176,12 @@ export function createRuntimeHolder(
   let builtFor: number | null = null
   let nextCheck = 0
   let reloadRequested = false
+  // Asked for here, as when a plugin is uploaded or removed: the installed set changed, though the
+  // active list may not have, so the rebuild happens whatever the setting's timestamp says.
+  let forced = false
   const requestReload = () => {
     reloadRequested = true
+    forced = true
   }
 
   return async () => {
@@ -187,11 +202,13 @@ export function createRuntimeHolder(
     if (!reloadRequested && now() < nextCheck) return runtime
     // Set before any await, so simultaneous requests don't all start a rebuild.
     reloadRequested = false
+    const force = forced
+    forced = false
     nextCheck = now() + checkIntervalMs
 
     try {
       const changedAt = await pluginsChangedAt(runtime.handle)
-      if (changedAt === builtFor) return runtime
+      if (changedAt === builtFor && !force) return runtime
       const next = await build(requestReload)
       builtFor = changedAt
       current = Promise.resolve(next)

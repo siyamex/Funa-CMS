@@ -187,6 +187,7 @@ describe.each(engineNames)('%s', (name) => {
       expect((await page('/')).theme).toEqual({
         slug: 'harbor',
         options: { palette: 'sunrise', accent: '#AA3300' },
+        fonts: [],
       })
     } finally {
       await send('PUT', '/api/settings/theme.active', { value: { slug: 'default', options: {} } })

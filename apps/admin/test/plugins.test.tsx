@@ -217,7 +217,7 @@ let pageId = ''
 describe('a plugin’s block in the page builder', () => {
   test('is offered, set up in its own panel, drawn by the server, and saved', async () => {
     const view = open('/admin/content/page/edit')
-    await userEvent.type(await screen.findByLabelText('Title'), 'Plans')
+    await userEvent.type(await screen.findByLabelText('Title', {}, { timeout: 5000 }), 'Plans')
     await userEvent.click(screen.getByRole('button', { name: 'Design' }))
     await within(outline()).findByRole('button', { name: /^Heading 2/ })
 

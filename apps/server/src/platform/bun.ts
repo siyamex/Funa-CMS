@@ -4,6 +4,7 @@ import { migrateDatabase } from '@funa-cms/db/migrate'
 import { createApp } from '../app'
 import { firstForwardedAddress, withClientIp } from '../client-ip'
 import { ConfigError, parseConfig } from '../config'
+import { createPluginUploadStore, withUploadedPlugins } from '../plugin-uploads/store'
 import { installedPlugins } from '../plugins'
 import { createRuntime, createRuntimeHolder } from '../runtime'
 import { runScheduledTasks } from '../services/scheduler'
@@ -15,6 +16,8 @@ const DEFAULT_PORT = 3000
 /** Where `vite build` in apps/admin writes, relative to the repo root. */
 const DEFAULT_ADMIN_DIR = 'apps/admin/dist/admin'
 const DEFAULT_SCHEDULER_INTERVAL_MS = 60_000
+/** Where uploaded plugins are kept, relative to the repo root. */
+const DEFAULT_PLUGIN_DIR = 'data/plugins'
 
 async function main(): Promise<void> {
   const env = process.env
@@ -40,9 +43,29 @@ async function main(): Promise<void> {
 
   const media = await bunMediaServices(env)
   const cache = bunCacheServices(env)
-  const getRuntime = createRuntimeHolder((requestReload) =>
-    createRuntime({ handle, config, media, cache, installedPlugins, requestReload }),
-  )
+  // Uploaded plugins are kept on disk and loaded with the site's own. Installing them is off unless
+  // the server is told otherwise: their code runs with the site's full access.
+  const pluginUploads = createPluginUploadStore({
+    root: fromRepoRoot(env['PLUGIN_DIR'] || DEFAULT_PLUGIN_DIR),
+    installsAllowed: env['PLUGIN_UPLOADS'] === 'true',
+  })
+  const getRuntime = createRuntimeHolder(async (requestReload) => {
+    const { installedPlugins: plugins, problems } = await withUploadedPlugins(
+      installedPlugins,
+      pluginUploads,
+    )
+    for (const problem of problems) console.error(`[plugins] ${problem.slug}: ${problem.message}`)
+    return createRuntime({
+      handle,
+      config,
+      media,
+      cache,
+      installedPlugins: plugins,
+      pluginUploads,
+      uploadProblems: problems,
+      requestReload,
+    })
+  })
   await getRuntime()
   const adminDir = fromRepoRoot(env['ADMIN_DIR'] || DEFAULT_ADMIN_DIR)
   const adminBuilt = await hasAdminBuild(adminDir)

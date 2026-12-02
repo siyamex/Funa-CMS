@@ -1,7 +1,7 @@
 import type { ThemeCategory, ThemeSummary } from '@funa-cms/core-sdk'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { Brush, CheckCircle2, ExternalLink, Eye, LayoutGrid, Power } from 'lucide-react'
+import { Brush, CheckCircle2, ExternalLink, Eye, Languages, LayoutGrid, Power } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { ErrorAlert, Field } from '../components/form'
 import { Loading, NoAccess, PageHeader } from '../components/page'
@@ -302,9 +302,17 @@ function FilterChip({
 function CategoryBadge({ theme }: { theme: ThemeSummary }) {
   const { label, icon: Icon } = categoryInfo[categoryOf(theme)]
   return (
-    <span className="badge badge-ghost badge-sm gap-1">
-      <Icon size={12} aria-hidden="true" />
-      {label}
+    <span className="flex flex-wrap gap-1">
+      <span className="badge badge-ghost badge-sm gap-1">
+        <Icon size={12} aria-hidden="true" />
+        {label}
+      </span>
+      {theme.rtl ? (
+        <span className="badge badge-ghost badge-sm gap-1" title="Supports right-to-left languages">
+          <Languages size={12} aria-hidden="true" />
+          RTL ready
+        </span>
+      ) : null}
     </span>
   )
 }

@@ -39,21 +39,6 @@ export const settingsRoutes = new Hono<AppEnv>()
       ),
   )
 
-/** What's installed and how each plugin is doing, so the admin can show why one failed to load. */
-export const pluginRoutes = new Hono<AppEnv>().get('/', requireCapability('plugin.manage'), (c) => {
-  const { installedPlugins, plugins } = c.get('runtime')
-  const statuses = new Map(plugins.statuses().map((status) => [status.slug, status]))
-  return c.json({
-    items: installedPlugins.map(({ slug, name, version }) => ({
-      slug,
-      name,
-      version,
-      state: statuses.get(slug)?.state ?? ('inactive' as const),
-      message: statuses.get(slug)?.message ?? null,
-    })),
-  })
-})
-
 /**
  * Empties the whole cache, for when the database was changed by hand or by a tool that bypasses the
  * API. Nothing is deleted: moving the `site` tag on makes every entry stale at once.

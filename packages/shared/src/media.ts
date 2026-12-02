@@ -31,6 +31,11 @@ export const uploadTypes = {
   'audio/ogg': { extension: 'ogg', kind: 'audio' },
   'audio/wav': { extension: 'wav', kind: 'audio' },
   'application/pdf': { extension: 'pdf', kind: 'document' },
+  // Fonts for the site's own type, under Theme. Listed with documents in the library.
+  'font/woff2': { extension: 'woff2', kind: 'document' },
+  'font/woff': { extension: 'woff', kind: 'document' },
+  'font/ttf': { extension: 'ttf', kind: 'document' },
+  'font/otf': { extension: 'otf', kind: 'document' },
 } as const satisfies Record<string, { extension: string; kind: MediaKind }>
 
 export type UploadMimeType = keyof typeof uploadTypes
@@ -38,6 +43,17 @@ export const uploadMimeTypes = Object.keys(uploadTypes) as UploadMimeType[]
 
 export const isUploadMimeType = (value: string): value is UploadMimeType =>
   Object.hasOwn(uploadTypes, value)
+
+/** The font files a site may use for its own type, and the `format()` each is in `@font-face`. */
+export const fontTypes = {
+  'font/woff2': 'woff2',
+  'font/woff': 'woff',
+  'font/ttf': 'truetype',
+  'font/otf': 'opentype',
+} as const satisfies Partial<Record<UploadMimeType, string>>
+export type FontMimeType = keyof typeof fontTypes
+export const isFontMimeType = (value: string): value is FontMimeType =>
+  Object.hasOwn(fontTypes, value)
 
 /** The kind of a stored file, from its MIME type. Unknown types count as documents. */
 export function mediaKindOf(mimeType: string): MediaKind {

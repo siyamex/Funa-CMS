@@ -35,14 +35,14 @@ its own pages.
 
 The themes that come with Funa CMS are complete examples, from plain to elaborate:
 
-| Theme              | Worth reading for                                                     |
-| ------------------ | --------------------------------------------------------------------- |
-| `themes/default`   | The smallest complete theme: one column, right-to-left ready          |
-| `themes/harbor`    | Cards, a sticky header with dropdown menus, a dark footer             |
-| `themes/folio`     | Image tiles and large pictures                                        |
-| `themes/gazette`   | A masthead and a lead story above a grid                              |
-| `themes/store`     | A banner, picture-first product cards and a two-column product page   |
-| `themes/agency`    | A bold statement, numbered work tiles, case studies, a contact footer |
+| Theme            | Worth reading for                                                     |
+| ---------------- | --------------------------------------------------------------------- |
+| `themes/default` | The smallest complete theme: one column, right-to-left ready          |
+| `themes/harbor`  | Cards, a sticky header with dropdown menus, a dark footer             |
+| `themes/folio`   | Image tiles and large pictures                                        |
+| `themes/gazette` | A masthead and a lead story above a grid                              |
+| `themes/store`   | A banner, picture-first product cards and a two-column product page   |
+| `themes/agency`  | A bold statement, numbered work tiles, case studies, a contact footer |
 
 ## 1. Start from a copy
 
@@ -145,15 +145,15 @@ const built = page.parts.main
 </html>
 ```
 
-| Piece          | Why it's needed                                                                                 |
-| -------------- | ----------------------------------------------------------------------------------------------- |
-| `HeadTags`     | The title, description, social cards, feed links and structured data the server worked out     |
-| `ThemeStyle`   | The palette, fonts and layout choices made on the Theme page, as CSS variables                  |
-| `CustomCss`    | The site's and the page's own CSS. First in `<body>`, so it comes after the theme's styles      |
-| `PreviewBar`   | Says a page is a private preview, of a draft or of a look not saved yet                         |
-| `SitePart`     | A header or footer the site built in the page builder, shown in place of the theme's own        |
-| `page.parts.main` | A list page the site built in the page builder, shown in place of the theme's own list       |
-| `BlockScripts` | Makes tabs, accordions, sliders and the gallery lightbox work                                   |
+| Piece             | Why it's needed                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------ |
+| `HeadTags`        | The title, description, social cards, feed links and structured data the server worked out |
+| `ThemeStyle`      | The palette, fonts and layout choices made on the Theme page, as CSS variables             |
+| `CustomCss`       | The site's and the page's own CSS. First in `<body>`, so it comes after the theme's styles |
+| `PreviewBar`      | Says a page is a private preview, of a draft or of a look not saved yet                    |
+| `SitePart`        | A header or footer the site built in the page builder, shown in place of the theme's own   |
+| `page.parts.main` | A list page the site built in the page builder, shown in place of the theme's own list     |
+| `BlockScripts`    | Makes tabs, accordions, sliders and the gallery lightbox work                              |
 
 Give the theme's own header a link home with `rel="home"`, use `Menu` for each menu location, and a
 skip link to `#content` for keyboard users, as the included themes do.
@@ -242,13 +242,13 @@ export const style: ThemeStyle = {
 
 `ThemeStyle` writes the choice as variables on `:root`. Read them in your CSS, each with a fallback:
 
-| Variable                                       | What it is                                    |
-| ---------------------------------------------- | --------------------------------------------- |
-| `--of-color-background`, `--of-color-surface`  | The page and panels                           |
-| `--of-color-accent`, `--of-color-on-accent`    | The accent and writing on it                  |
-| `--of-color-contrast`, `--of-color-on-contrast` | A strong band and writing on it              |
-| `--theme-text`, `--theme-muted`, `--theme-border` | Writing, quieter writing and lines         |
-| `--theme-font-heading`, `--theme-font-body`    | The chosen fonts                              |
+| Variable                                          | What it is                         |
+| ------------------------------------------------- | ---------------------------------- |
+| `--of-color-background`, `--of-color-surface`     | The page and panels                |
+| `--of-color-accent`, `--of-color-on-accent`       | The accent and writing on it       |
+| `--of-color-contrast`, `--of-color-on-contrast`   | A strong band and writing on it    |
+| `--theme-text`, `--theme-muted`, `--theme-border` | Writing, quieter writing and lines |
+| `--theme-font-heading`, `--theme-font-body`       | The chosen fonts                   |
 
 ```css
 :root {
@@ -264,14 +264,14 @@ Besides palettes and fonts, the Theme page offers choices that apply to any them
 shared variables. Each is unset until the site chooses something, so your theme's own look holds
 until then. A theme supports them by building its sizes from these variables:
 
-| Variable              | Chosen with  | How to use it                                                                    |
-| --------------------- | ------------ | -------------------------------------------------------------------------------- |
-| `--of-font-scale`     | Text size    | Nothing to do: `blocks.css` scales the root font size. Size things in `rem`      |
-| `--of-width-scale`    | Page width   | Multiply your container widths: `calc(72rem * var(--of-width-scale, 1))`          |
-| `--of-space-scale`    | Spacing      | Multiply gutters and section padding: `calc(2rem * var(--of-space-scale, 1))`     |
-| `--of-radius`, `--of-radius-small`, `--of-radius-large` | Corners | Use them for every `border-radius`; set your defaults on `:root` |
-| `--of-button-radius`  | Buttons      | Use it for buttons and button-like links; set your default on `:root`            |
-| `color-scheme`        | Light or dark | Set `color-scheme: light dark` on `:root`, and the choice overrides it          |
+| Variable                                                | Chosen with   | How to use it                                                                 |
+| ------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------- |
+| `--of-font-scale`                                       | Text size     | Nothing to do: `blocks.css` scales the root font size. Size things in `rem`   |
+| `--of-width-scale`                                      | Page width    | Multiply your container widths: `calc(72rem * var(--of-width-scale, 1))`      |
+| `--of-space-scale`                                      | Spacing       | Multiply gutters and section padding: `calc(2rem * var(--of-space-scale, 1))` |
+| `--of-radius`, `--of-radius-small`, `--of-radius-large` | Corners       | Use them for every `border-radius`; set your defaults on `:root`              |
+| `--of-button-radius`                                    | Buttons       | Use it for buttons and button-like links; set your default on `:root`         |
+| `color-scheme`                                          | Light or dark | Set `color-scheme: light dark` on `:root`, and the choice overrides it        |
 
 Store's `:root` shows all of them together:
 
@@ -311,9 +311,9 @@ a theme may tune (`--of-space-*`, `--of-text-*`, `--of-shadow-*`, `--of-measure-
 ## Checklist
 
 - [ ] `defineTheme` with a unique slug, a name, a semantic version, a one-line description and a
-      category
+  category
 - [ ] A layout with `HeadTags`, `ThemeStyle`, `CustomCss`, `PreviewBar`, `SitePart` for the header and
-      footer, `page.parts.main` in `<main>`, and `BlockScripts`
+  footer, `page.parts.main` in `<main>`, and `BlockScripts`
 - [ ] An `index` template that handles every `route.kind`, including `notFound`
 - [ ] Designed and templated posts shown at the page's whole width, without extras
 - [ ] Classes under a prefix of the theme's own

@@ -19,11 +19,12 @@
     "test": "bun ../../packages/db/test/run-isolated.ts"
   },
   "dependencies": {
-    "@hono/zod-validator": "^0.9.1",
     "@funa-cms/core-sdk": "workspace:*",
     "@funa-cms/db": "workspace:*",
+    "@funa-cms/plugin-seo": "workspace:*",
     "@funa-cms/shared": "workspace:*",
     "@funa-cms/wxr-import": "workspace:*",
+    "@hono/zod-validator": "^0.9.1",
     "aws4fetch": "^1.0.20",
     "better-auth": "^1.7.17",
     "drizzle-orm": "^0.45.4",

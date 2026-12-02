@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { definePlugin } from '@funa-cms/core-sdk'
 import { commonQueries } from '@funa-cms/db/common'
 import { engineNames, startEngine } from '@funa-cms/db/testing'
@@ -7,6 +10,7 @@ import { eq } from 'drizzle-orm'
 import { createApp } from '../src/app'
 import { withClientIp } from '../src/client-ip'
 import { parseConfig } from '../src/config'
+import { createLocalStorage } from '../src/media/storage-local'
 import { createRuntime, createRuntimeHolder, type Runtime } from '../src/runtime'
 import { ADMIN, SETUP_TOKEN, startTestServer, type TestServer, testEnv } from './helpers'
 
@@ -42,15 +46,25 @@ describe.each(engineNames)('%s', (name) => {
 
   const general = () => ({ ...settingsDefaults['site.general'], url: 'https://example.com' })
 
+  // Fonts are files in the library, so this server can keep uploads.
+  const uploads = mkdtempSync(join(tmpdir(), 'of settings '))
+
   beforeAll(async () => {
-    server = await startTestServer(name)
+    server = await startTestServer(
+      name,
+      {},
+      { media: { storage: createLocalStorage(uploads), images: null } },
+    )
     await server.setUp()
     for (const role of ['super_admin', 'editor', 'author', 'contributor', 'subscriber'] as const) {
       users[role] = await server.userWithRole(role)
     }
   }, 60_000)
 
-  afterAll(() => server.stop())
+  afterAll(async () => {
+    await server.stop()
+    rmSync(uploads, { recursive: true, force: true })
+  })
 
   describe('access', () => {
     test.each(['editor', 'author', 'contributor', 'subscriber'] as const)(
@@ -222,6 +236,85 @@ describe.each(engineNames)('%s', (name) => {
         settingsDefaults['site.general'].title,
       )
       await put('site.general', general())
+    })
+  })
+
+  describe('the site’s own fonts, and a theme’s direction', () => {
+    const upload = async (bytes: Uint8Array<ArrayBuffer>, name: string) => {
+      const form = new FormData()
+      form.append('file', new File([bytes], name, { type: 'application/octet-stream' }))
+      const response = await server.request('/api/media', {
+        method: 'POST',
+        headers: { cookie: users.super_admin.cookie },
+        body: form,
+      })
+      expect(response.status).toBe(201)
+      return (await response.json()) as { id: string; url: string; mimeType: string }
+    }
+    const fontBytes = () => new Uint8Array([0x77, 0x4f, 0x46, 0x32, 0, 1, 0, 0, 0, 0, 0, 0])
+
+    test('are kept, checked to be fonts, and given to the theme with their addresses', async () => {
+      const font = await upload(fontBytes(), 'brand.woff2')
+      expect(font.mimeType).toBe('font/woff2')
+      const families = [
+        {
+          id: 'brand',
+          name: 'Brand Sans',
+          faces: [{ mediaId: font.id, weight: 400, style: 'normal' }],
+        },
+      ]
+      expect((await put('theme.fonts', { families })).status).toBe(200)
+      // An editor manages the site's look only through the theme.
+      expect((await put('theme.fonts', { families }, 'editor')).status).toBe(403)
+
+      // A PDF isn't a font, and a file that isn't there can't be one.
+      const pdf = await upload(
+        new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]),
+        'doc.pdf',
+      )
+      const notFont = await put('theme.fonts', {
+        families: [{ ...families[0], faces: [{ mediaId: pdf.id, weight: 400, style: 'normal' }] }],
+      })
+      expect(notFont.status).toBe(400)
+      expect(((await notFont.json()) as { error: { code: string } }).error.code).toBe(
+        'font_not_font',
+      )
+      const missing = await put('theme.fonts', {
+        families: [
+          {
+            ...families[0],
+            faces: [{ mediaId: '01J00000000000000000000000', weight: 400, style: 'normal' }],
+          },
+        ],
+      })
+      expect(((await missing.json()) as { error: { code: string } }).error.code).toBe(
+        'font_not_found',
+      )
+      // Names CSS can't take safely are refused.
+      const named = await put('theme.fonts', {
+        families: [{ ...families[0], name: 'Brand"; }' }],
+      })
+      expect(named.status).toBe(400)
+
+      await put('theme.active', {
+        slug: 'default',
+        options: { headingFont: 'brand', direction: 'rtl' },
+      })
+      const shown = (await (await server.request('/api/site/page?path=%2F')).json()) as {
+        site: { direction: string }
+        theme: { options: Record<string, unknown>; fonts: unknown[] }
+      }
+      expect(shown.site.direction).toBe('rtl')
+      expect(shown.theme.options).toEqual({ headingFont: 'brand', direction: 'rtl' })
+      expect(shown.theme.fonts).toEqual([
+        {
+          id: 'brand',
+          name: 'Brand Sans',
+          faces: [{ url: font.url, weight: 400, style: 'normal', format: 'woff2' }],
+        },
+      ])
+      await put('theme.active', { slug: 'default', options: {} })
+      await put('theme.fonts', { families: [] })
     })
   })
 })

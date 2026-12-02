@@ -449,6 +449,7 @@ describe.each(engineNames)('%s', (name) => {
       expect(shown.theme).toEqual({
         slug: 'harbor',
         options: { palette: 'sunrise', accent: '#123ABC' },
+        fonts: [],
       })
       expect(shown.preview).toEqual({ kind: 'style' })
       expect(headers.get('cache-control')).toBe('private, no-store')

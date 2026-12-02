@@ -12,7 +12,7 @@ interface Props {
  * theme's stylesheet. Every value is a colour or font stack `defineTheme` checked, so it's safe inline.
  */
 const { style, page } = Astro.props
-const css = themeStyleCss({ style }, page.theme.options)
+const css = themeStyleCss({ style }, page.theme.options, page.theme.fonts)
 ---
 
 {css && <style is:inline set:html={css} />}

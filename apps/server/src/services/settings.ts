@@ -7,6 +7,7 @@ import {
   containsNullCharacter,
   exceedsJsonDepth,
   isCoreSettingsKey,
+  isFontMimeType,
   parseSetting,
   type SettingsValue,
   settingsDefaults,
@@ -33,6 +34,7 @@ const isManagedKey = (key: string) => isCoreSettingsKey(key) || isPluginKey(key)
 
 const REQUIRED_CAPABILITY: Partial<Record<string, Capability>> = {
   'theme.active': 'theme.manage',
+  'theme.fonts': 'theme.manage',
   'plugins.active': 'plugin.manage',
   // Set beside the inbox, by whoever reads what forms send.
   'forms.notify': 'form.manage',
@@ -89,10 +91,27 @@ function validateValue(runtime: Runtime, key: string, value: unknown): unknown {
   if (isCoreSettingsKey(key)) {
     const parsed = parseSetting(key, value)
     if (key === 'plugins.active') {
-      const installed = new Set(runtime.installedPlugins.map((plugin) => plugin.slug))
-      for (const { slug } of parsed as { slug: string }[]) {
-        if (!installed.has(slug)) {
+      const installed = new Map(runtime.installedPlugins.map((plugin) => [plugin.slug, plugin]))
+      for (const [index, { slug, options }] of (
+        parsed as { slug: string; options: unknown }[]
+      ).entries()) {
+        const plugin = installed.get(slug)
+        if (!plugin) {
           throw new ApiError(400, 'unknown_plugin', `The plugin "${slug}" is not installed`)
+        }
+        // Checked here, as the plugin will check them, so a mistake is refused rather than saved and
+        // left to stop the plugin starting.
+        const checked = plugin.options?.safeParse(options)
+        if (checked && !checked.success) {
+          throw new ApiError(
+            400,
+            'invalid_plugin_options',
+            `${plugin.name}’s settings aren’t valid`,
+            checked.error.issues.map((issue) => ({
+              path: [index, 'options', ...issue.path].join('.'),
+              message: issue.message,
+            })),
+          )
         }
       }
     }
@@ -152,6 +171,39 @@ async function checkIcon(runtime: Runtime, value: SettingsValue<'site.icon'>): P
   }
 }
 
+/** The site's own fonts must each be a font file in the library. */
+async function checkFonts(runtime: Runtime, value: SettingsValue<'theme.fonts'>): Promise<void> {
+  const ids = [
+    ...new Set(value.families.flatMap((family) => family.faces.map((face) => face.mediaId))),
+  ]
+  if (ids.length === 0) return
+  const { db, schema } = commonQueries(runtime.handle)
+  const rows = await db
+    .select({ id: schema.media.id, mimeType: schema.media.mimeType })
+    .from(schema.media)
+    .where(inArray(schema.media.id, ids))
+  const types = new Map(rows.map((row) => [row.id, row.mimeType]))
+  for (const [familyIndex, family] of value.families.entries()) {
+    for (const [faceIndex, face] of family.faces.entries()) {
+      const type = types.get(face.mediaId)
+      const path = `families.${familyIndex}.faces.${faceIndex}.mediaId`
+      if (type === undefined) {
+        throw new ApiError(
+          400,
+          'font_not_found',
+          `A file for “${family.name}” isn’t in the library`,
+          [{ path, message: 'There is no such file' }],
+        )
+      }
+      if (!isFontMimeType(type)) {
+        throw new ApiError(400, 'font_not_font', `A file for “${family.name}” isn’t a font`, [
+          { path, message: 'Use a WOFF2, WOFF, TTF or OTF file' },
+        ])
+      }
+    }
+  }
+}
+
 export async function updateSetting(
   context: {
     runtime: Runtime
@@ -167,6 +219,7 @@ export async function updateSetting(
   const value = validateValue(runtime, key, rawValue)
   if (key === 'site.reading') await checkReading(runtime, value as SettingsValue<'site.reading'>)
   if (key === 'site.icon') await checkIcon(runtime, value as SettingsValue<'site.icon'>)
+  if (key === 'theme.fonts') await checkFonts(runtime, value as SettingsValue<'theme.fonts'>)
 
   const { db, schema } = commonQueries(runtime.handle)
   const [previous] = await db

@@ -101,6 +101,12 @@ export function sniffUpload(bytes: Uint8Array): UploadMimeType | null {
     return null
   }
   if (ascii(bytes, 0, 5) === '%PDF-') return 'application/pdf'
+  // Fonts: WOFF2 and WOFF wrappers, OpenType with CFF outlines, and TrueType's version number.
+  const four = ascii(bytes, 0, 4)
+  if (four === 'wOF2') return 'font/woff2'
+  if (four === 'wOFF') return 'font/woff'
+  if (four === 'OTTO') return 'font/otf'
+  if (startsWith(bytes, [0x00, 0x01, 0x00, 0x00]) || four === 'true') return 'font/ttf'
   if (ascii(bytes, 0, 4) === 'OggS') return 'audio/ogg'
   if (isWebm(bytes)) return 'video/webm'
   if (ascii(bytes, 0, 3) === 'ID3' || isMp3Frame(bytes)) return 'audio/mpeg'

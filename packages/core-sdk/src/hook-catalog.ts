@@ -189,3 +189,27 @@ export function createCoreValidators(content: ContentRegistry) {
     'media:beforeUpload': () => mediaUploadDraftSchema,
   }
 }
+
+/** Every core filter hook's name, at runtime, for checking what an uploaded plugin says it uses. */
+export const coreFilterHookNames = [
+  'post:beforeSave',
+  'post:beforeRender',
+  'post:afterRender',
+  'seo:metaTags',
+  'comment:beforeSave',
+  'media:beforeUpload',
+] as const satisfies readonly (keyof FilterHooks)[]
+
+/** Every core action hook's name, at runtime. */
+export const coreActionHookNames = [
+  'post:onSave',
+  'post:onPublish',
+  'post:onSubmit',
+  'post:onUnpublish',
+  'post:onDelete',
+  'media:onUpload',
+  'media:onDelete',
+  'settings:onChange',
+  'comment:onCreate',
+  'comment:onStatusChange',
+] as const satisfies readonly (keyof ActionHooks)[]

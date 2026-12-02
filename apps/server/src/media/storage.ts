@@ -43,7 +43,7 @@ export class UnsafeKeyError extends Error {
  * the extension for a resized copy. Names are slugs, so letters in any script are allowed.
  */
 export const MEDIA_KEY_PATTERN =
-  /^\d{4}\/\d{2}\/[0-9A-HJKMNP-TV-Z]{26}\/[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}-]{0,79})\.(?:jpg|png|gif|webp|avif|mp4|webm|mp3|m4a|ogg|wav|pdf)$/u
+  /^\d{4}\/\d{2}\/[0-9A-HJKMNP-TV-Z]{26}\/[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}-]{0,79})\.(?:jpg|png|gif|webp|avif|mp4|webm|mp3|m4a|ogg|wav|pdf|woff2|woff|ttf|otf)$/u
 
 /**
  * Files sent with forms: kept beside uploads, but under `forms/`, which the public `/media/` route never

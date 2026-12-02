@@ -107,7 +107,8 @@ Self-hosting, themes, plugins and a friendly admin, built on a modern, typed fou
 
 **👩‍💻 For developers**
 
-- 🔌 **Plugins** with hooks, filters, admin panels and their own blocks
+- 🔌 **Plugins** with hooks, filters, admin panels and their own blocks, from the site's code or
+  uploaded as a `.zip` and checked first, with what to change when one doesn't fit
 - 🧑‍🎨 **Themes in Astro**, with a shared kit of components
 - 🧪 **Tested on every engine**: SQLite, D1 and Postgres, in CI
 - 🧰 **One TypeScript codebase**, typed from the database to the admin
@@ -204,19 +205,19 @@ needs, a checklist for going live, and backups.
 
 ## 📁 Layout
 
-| Path                                | Purpose                                                                                               |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `packages/shared`                   | Zod schemas, RBAC and types shared by every app                                                       |
-| `packages/db`                       | Drizzle schemas, migrations, driver adapters and seeder                                               |
-| `packages/core-sdk`                 | Hooks, plugin host, post type registry and admin slots. See its [README](packages/core-sdk/README.md) |
-| `apps/server`                       | The Hono API, for Bun, Docker and Cloudflare Workers. Also serves the built admin at `/admin/`        |
-| `apps/admin`                        | The admin: React 19, TanStack Router and Query, Tailwind and daisyUI                                  |
-| `apps/site`                         | The public website: Astro, rendering each address with the active theme                               |
-| `themes/default`                    | The theme a new site starts with                                                                      |
-| `themes/harbor`, `folio`, `gazette`, `store`, `agency` | Five more themes to choose from under Theme                                        |
-| `themes/kit`                        | Components every theme shares: menus, comments, search, pictures and more                             |
-| `docs/`                             | The logo and the screenshots in this README                                                           |
-| `packages/wxr-import`               | Reads WXR export files and converts their content. The server writes it to the database               |
+| Path                                                   | Purpose                                                                                               |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `packages/shared`                                      | Zod schemas, RBAC and types shared by every app                                                       |
+| `packages/db`                                          | Drizzle schemas, migrations, driver adapters and seeder                                               |
+| `packages/core-sdk`                                    | Hooks, plugin host, post type registry and admin slots. See its [README](packages/core-sdk/README.md) |
+| `apps/server`                                          | The Hono API, for Bun, Docker and Cloudflare Workers. Also serves the built admin at `/admin/`        |
+| `apps/admin`                                           | The admin: React 19, TanStack Router and Query, Tailwind and daisyUI                                  |
+| `apps/site`                                            | The public website: Astro, rendering each address with the active theme                               |
+| `themes/default`                                       | The theme a new site starts with                                                                      |
+| `themes/harbor`, `folio`, `gazette`, `store`, `agency` | Five more themes to choose from under Theme                                                           |
+| `themes/kit`                                           | Components every theme shares: menus, comments, search, pictures and more                             |
+| `docs/`                                                | The logo and the screenshots in this README                                                           |
+| `packages/wxr-import`                                  | Reads WXR export files and converts their content. The server writes it to the database               |
 
 `plugins/` is added in a later phase.
 
@@ -768,6 +769,20 @@ A plugin has two halves, both from `@funa-cms/core-sdk`: `definePlugin` for the 
 runtime, so each is listed where it's built, in `apps/server/src/plugins.ts` (`installedPlugins`) and
 `apps/admin/src/plugins.ts` (`installedAdminPlugins`), and switched on under **Plugins** in the admin.
 A plugin that fails to start is left off and reported there, and the site carries on without it.
+
+> 📦 **Uploading a plugin.** A plugin's server half can also be uploaded under **Plugins** as a `.zip`
+> with a `funa-plugin.json` manifest. It's checked without being run, against this site's plugin API,
+> where the site runs, the modules it imports, the hooks and plugins it needs and the active theme,
+> and each problem says what to change. Installing uploads is off unless `PLUGIN_UPLOADS=true`.
+> [The packaging guide](docs/PLUGINS.md) has the details.
+
+### Plugins that come with it
+
+| Plugin                  | What it does                                                                                                                                                                                                                                                                                                                            |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **SEO** (`plugins/seo`) | Title style and separator, a default sharing image, the site's X handle, verification codes for search consoles, who's behind the site for search engines, and lists to keep out of results, under Settings › SEO. Beside each post and page, an **SEO check**: a focus keyphrase, a score, a search result preview, and what to change |
+
+Turn one on under **Plugins**. Each is also a worked example of a plugin with both halves.
 
 The server half's `setup` gets `hooks`, for actions and filters, and `content`, which can register post
 types and taxonomies, add fields of its own to a post type's `meta` with `extendPostMeta`, and add

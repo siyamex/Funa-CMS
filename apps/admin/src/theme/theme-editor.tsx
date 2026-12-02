@@ -9,12 +9,15 @@ import {
   ExternalLink,
   Eye,
   Fingerprint,
+  Languages,
   LayoutTemplate,
   type LucideIcon,
   Monitor,
   Moon,
   Palette,
   PanelsTopLeft,
+  PilcrowLeft,
+  PilcrowRight,
   Redo2,
   RotateCcw,
   Ruler,
@@ -36,6 +39,7 @@ import { SiteCssSettings } from '../settings/sections'
 import { SiteParts } from '../settings/site-design'
 import { useSetting } from '../settings/use-setting'
 import { categoryInfo, categoryOf } from './catalog'
+import { OwnFonts } from './own-fonts'
 import { useLookPreview } from './preview'
 import { FALLBACK_THEME } from './theme-gallery'
 
@@ -62,6 +66,12 @@ export const EDITOR_PANELS = [
   { id: 'colours', label: 'Colours', icon: Palette, hint: 'A palette, an accent, light or dark.' },
   { id: 'fonts', label: 'Fonts', icon: Type, hint: 'The fonts, and how large text is.' },
   { id: 'layout', label: 'Layout', icon: Ruler, hint: 'Width, spacing, corners and buttons.' },
+  {
+    id: 'direction',
+    label: 'Direction',
+    icon: Languages,
+    hint: 'Left to right, or right to left for Arabic, Hebrew, Persian and Urdu.',
+  },
   { id: 'site', label: 'Site', icon: Fingerprint, hint: 'The site’s name and tagline.' },
   {
     id: 'parts',
@@ -412,6 +422,9 @@ function Editor({
             ) : null}
             {panel === 'layout' ? (
               <LayoutPanel options={look.options} onChange={setOption} />
+            ) : null}
+            {panel === 'direction' ? (
+              <DirectionPanel theme={chosen} options={look.options} onChange={setOption} />
             ) : null}
             {panel === 'site' ? (
               <SitePanel onSaved={() => preview.frame.current?.contentWindow?.location.reload()} />
@@ -777,6 +790,13 @@ function FontsPanel({
       ) : (
         <NoStyle />
       )}
+      <Group title="Your own fonts">
+        <OwnFonts
+          headingFont={stringOption(options, 'headingFont')}
+          bodyFont={stringOption(options, 'bodyFont')}
+          onChoose={onChange}
+        />
+      </Group>
       <Group title="Text size">
         <ChoiceTiles
           legend="Text size"
@@ -949,6 +969,71 @@ function ChoiceTiles({
         )
       })}
     </fieldset>
+  )
+}
+
+const DIRECTION_ICONS: Record<string, LucideIcon> = {
+  theme: Languages,
+  ltr: PilcrowRight,
+  rtl: PilcrowLeft,
+}
+
+/**
+ * Which way pages read. Normally the site's language decides, under Settings, General; a theme's look
+ * can set it outright, which shows in the preview before it's saved.
+ */
+function DirectionPanel({
+  theme,
+  options,
+  onChange,
+}: {
+  theme: ThemeSummary | undefined
+  options: Record<string, unknown>
+  onChange: (key: string, value: string | undefined) => void
+}) {
+  const general = useSetting('site.general')
+  const site = general.data
+  const chosen = stringOption(options, 'direction')
+  return (
+    <>
+      <Group
+        title="Text direction"
+        hint={
+          site
+            ? `The site’s language is ${site.locale}, which reads ${site.direction === 'rtl' ? 'right to left' : 'left to right'}.`
+            : undefined
+        }
+      >
+        <ChoiceTiles
+          legend="Text direction"
+          name="direction"
+          options={themeLayoutChoices.direction}
+          value={chosen}
+          onChange={(value) => onChange('direction', value)}
+          icon={(value) => DIRECTION_ICONS[value ?? 'theme'] ?? Languages}
+          columns={3}
+        />
+      </Group>
+      {theme && !theme.rtl && (chosen === 'rtl' || site?.direction === 'rtl') ? (
+        <p role="status" className="rounded-xl bg-warning/10 p-3 text-xs text-warning">
+          {theme.name} doesn’t say it supports right to left, so some parts may not mirror. Check
+          the preview.
+        </p>
+      ) : null}
+      <div className="flex flex-col gap-2 rounded-xl bg-base-200/70 p-3 text-xs opacity-80">
+        <p>
+          Menus, columns, sliders and animations mirror to match. Fonts for Arabic or Hebrew can be
+          uploaded under Fonts.
+        </p>
+        <p>
+          The language itself is under{' '}
+          <Link to="/settings" search={{ tab: 'general' }} className="link">
+            Settings, General
+          </Link>
+          .
+        </p>
+      </div>
+    </>
   )
 }
 

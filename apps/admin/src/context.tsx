@@ -41,7 +41,12 @@ export function loadActivePlugins(
   )
   if (pending.length > 0) {
     for (const plugin of pending) state.slugs.add(plugin.slug)
-    state.failures = [...state.failures, ...loadAdminPlugins(pending, services.slots)]
+    state.failures = [
+      ...state.failures,
+      ...loadAdminPlugins(pending, services.slots, (path, init) =>
+        services.api.request(path, init),
+      ),
+    ]
   }
   return state.failures
 }

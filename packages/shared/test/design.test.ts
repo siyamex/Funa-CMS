@@ -152,3 +152,30 @@ describe('widgets', () => {
     expect(box).toMatchObject({ icon: 'gift', href: null, layout: 'stacked' })
   })
 })
+
+describe('the site’s own fonts', () => {
+  test('keep each weight and style once, under names CSS can take', async () => {
+    const { themeFontsSchema, themeStyleChoiceOf } = await import('../src')
+    const face = { mediaId: '01J00000000000000000000000', weight: 400, style: 'normal' }
+    const family = { id: 'brand', name: 'Brand Sans 2', faces: [face] }
+    expect(themeFontsSchema.safeParse({ families: [family] }).success).toBe(true)
+    expect(
+      themeFontsSchema.safeParse({ families: [{ ...family, name: 'نسخ عربي' }] }).success,
+    ).toBe(true)
+    expect(
+      themeFontsSchema.safeParse({ families: [{ ...family, faces: [face, face] }] }).success,
+    ).toBe(false)
+    expect(themeFontsSchema.safeParse({ families: [{ ...family, name: 'a"b' }] }).success).toBe(
+      false,
+    )
+    expect(
+      themeFontsSchema.safeParse({ families: [{ ...family, faces: [{ ...face, weight: 450 }] }] })
+        .success,
+    ).toBe(false)
+    expect(themeStyleChoiceOf({ headingFont: 'brand', direction: 'rtl' })).toEqual({
+      headingFont: 'brand',
+      direction: 'rtl',
+    })
+    expect(themeStyleChoiceOf({ direction: 'sideways', bodyFont: 'Not An Id' })).toEqual({})
+  })
+})
