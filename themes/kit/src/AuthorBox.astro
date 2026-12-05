@@ -1,0 +1,21 @@
+---
+import type { ThemeListItem } from '@funa-cms/core-sdk'
+import { initialsOf } from './helpers'
+
+/** Who wrote the post, under it: their initials, their name and a link to everything they've written. */
+interface Props {
+  author: NonNullable<ThemeListItem['author']>
+  class?: string
+}
+
+const { author, class: className } = Astro.props
+---
+
+<aside class:list={['fk-author', className]} aria-label="About the author">
+  <span class="fk-author-avatar" aria-hidden="true">{initialsOf(author.name)}</span>
+  <div class="fk-author-body">
+    <p class="fk-author-kicker">Written by</p>
+    <p class="fk-author-name"><a href={author.path}>{author.name}</a></p>
+    <a class="fk-author-more" href={author.path}>More from {author.name} <span aria-hidden="true">→</span></a>
+  </div>
+</aside>

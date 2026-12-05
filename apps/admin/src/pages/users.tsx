@@ -10,6 +10,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { Pencil, Search, UserPlus, Users } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { type AdminApi, ApiRequestError, call, describeError } from '../api'
+import { DataCell, DataEmptyRow, DataRow, DataTable } from '../components/data-table'
 import { ErrorAlert, Field } from '../components/form'
 import { EmptyState, Loading, NoAccess, PageHeader, TableCard, Toolbar } from '../components/page'
 import { Dialog, formatDate } from '../components/ui'
@@ -642,81 +643,75 @@ export function UsersPage() {
       </Toolbar>
       {list.error ? <ErrorAlert>{describeError(list.error)}</ErrorAlert> : null}
       <TableCard>
-        <table className="table">
-          <thead>
-            <tr>
-              <th scope="col">Name</th>
-              <th scope="col">Email</th>
-              <th scope="col">Role</th>
-              <th scope="col">Joined</th>
+        <DataTable
+          label="People"
+          columns={[
+            { label: 'Name' },
+            { label: 'Email' },
+            { label: 'Role' },
+            { label: 'Joined' },
+            ...(canManage ? [{ label: 'Actions', hidden: true }] : []),
+          ]}
+        >
+          {items.map((user) => (
+            <DataRow key={user.id}>
+              <DataCell kind="main">
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 text-xs font-semibold text-primary"
+                  >
+                    {initialsOf(user.name, user.email)}
+                  </span>
+                  <span className="font-medium">
+                    {user.name}
+                    {user.id === me.id ? (
+                      <span className="ms-2 text-xs font-normal opacity-60">(you)</span>
+                    ) : null}
+                    {user.banned ? (
+                      <span className="badge badge-error badge-sm ms-2">Banned</span>
+                    ) : null}
+                  </span>
+                </div>
+              </DataCell>
+              <DataCell label="Email" wide className="opacity-80">
+                {user.email}
+              </DataCell>
+              <DataCell label="Role">
+                {roleSchema.safeParse(user.role).success ? (
+                  <span className={`badge badge-soft badge-sm ${roleBadges[user.role as Role]}`}>
+                    {roleLabels[user.role as Role]}
+                  </span>
+                ) : (
+                  user.role
+                )}
+              </DataCell>
+              <DataCell label="Joined" className="whitespace-nowrap text-sm opacity-70">
+                {formatDate(user.createdAt)}
+              </DataCell>
               {canManage ? (
-                <th scope="col">
-                  <span className="sr-only">Actions</span>
-                </th>
+                <DataCell kind="actions" className="text-end">
+                  <button
+                    type="button"
+                    className="btn btn-sm"
+                    aria-label={`Edit ${user.name}`}
+                    onClick={() => setEditing(user)}
+                  >
+                    <Pencil size={14} aria-hidden="true" />
+                    Edit
+                  </button>
+                </DataCell>
               ) : null}
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((user) => (
-              <tr key={user.id}>
-                <td>
-                  <div className="flex items-center gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary/20 to-secondary/20 text-xs font-semibold text-primary"
-                    >
-                      {initialsOf(user.name, user.email)}
-                    </span>
-                    <span className="font-medium">
-                      {user.name}
-                      {user.id === me.id ? (
-                        <span className="ms-2 text-xs font-normal opacity-60">(you)</span>
-                      ) : null}
-                      {user.banned ? (
-                        <span className="badge badge-error badge-sm ms-2">Banned</span>
-                      ) : null}
-                    </span>
-                  </div>
-                </td>
-                <td className="opacity-80">{user.email}</td>
-                <td>
-                  {roleSchema.safeParse(user.role).success ? (
-                    <span className={`badge badge-soft badge-sm ${roleBadges[user.role as Role]}`}>
-                      {roleLabels[user.role as Role]}
-                    </span>
-                  ) : (
-                    user.role
-                  )}
-                </td>
-                <td className="whitespace-nowrap text-sm opacity-70">
-                  {formatDate(user.createdAt)}
-                </td>
-                {canManage ? (
-                  <td className="text-end">
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      aria-label={`Edit ${user.name}`}
-                      onClick={() => setEditing(user)}
-                    >
-                      <Pencil size={14} aria-hidden="true" />
-                      Edit
-                    </button>
-                  </td>
-                ) : null}
-              </tr>
-            ))}
-            {!list.isLoading && items.length === 0 ? (
-              <tr>
-                <td colSpan={canManage ? 5 : 4}>
-                  <EmptyState icon={Users} title="Nobody matches.">
-                    Try another role or search.
-                  </EmptyState>
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
+            </DataRow>
+          ))}
+          {!list.isLoading && items.length === 0 ? (
+            <DataEmptyRow columns={canManage ? 5 : 4}>
+              <EmptyState icon={Users} title="Nobody matches.">
+                Try another role or search.
+              </EmptyState>
+            </DataEmptyRow>
+          ) : null}
+        </DataTable>
       </TableCard>
       {list.isLoading ? <Loading /> : null}
       {list.hasNextPage ? (

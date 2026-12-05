@@ -1,12 +1,21 @@
 ---
-import { pageLanguage, type RenderableRoute, type TemplateProps } from '@funa-cms/core-sdk'
+import {
+  formatDate,
+  pageLanguage,
+  type RenderableRoute,
+  type TemplateProps,
+} from '@funa-cms/core-sdk'
+import Cover from '@funa-cms/theme-kit/Cover.astro'
 import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
+import { readingLabel } from '@funa-cms/theme-kit/helpers.ts'
 import Picture from '@funa-cms/theme-kit/Picture.astro'
+import ShareLinks from '@funa-cms/theme-kit/ShareLinks.astro'
 import Layout from '../components/Layout.astro'
+import ProductCard from '../components/ProductCard.astro'
 
 /**
- * A post as a product: its picture large beside its name, summary and details. A page reads as plain
- * text in a column, and a page built in sections fills the width.
+ * A post as a product: its picture large beside its name, summary and details, then things like it.
+ * A page reads as plain text in a column, and a page built in sections fills the width.
  */
 type Props = TemplateProps<Extract<RenderableRoute, { kind: 'post' }>>
 
@@ -18,7 +27,8 @@ const own = pageLanguage(page)
 const lang = own.lang !== site.locale ? own.lang : undefined
 const dir = own.dir !== site.direction ? own.dir : undefined
 const title = post.title || 'Untitled'
-const initial = [...title.trim()][0]?.toUpperCase() ?? '?'
+const tags = post.terms.filter((term) => term.path !== post.category?.path)
+const alike = (route.related.length > 0 ? route.related : page.recent).slice(0, 4)
 ---
 
 <Layout page={page} wide={post.designed}>
@@ -47,36 +57,61 @@ const initial = [...title.trim()][0]?.toUpperCase() ?? '?'
         <div class="st-container st-section">
           <nav class="st-breadcrumbs" aria-label="Breadcrumbs">
             <a href="/">Shop</a>
-            {post.terms[0] && (
+            {post.category && (
               <>
                 <span aria-hidden="true">/</span>
-                <a href={post.terms[0].path}>{post.terms[0].name}</a>
+                <a href={post.category.path}>{post.category.name}</a>
               </>
             )}
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{title}</span>
           </nav>
           <div class="st-product-grid">
             <div class="st-product-media">
               {post.featuredImage ? (
                 <Picture class="st-product-image" image={post.featuredImage} sizes="(min-width: 60rem) 36rem, 100vw" eager />
               ) : (
-                <span class="st-card-placeholder st-product-placeholder" aria-hidden="true">
-                  {initial}
-                </span>
+                <Cover class="st-product-cover" item={post} ratio="1/1" sizes="(min-width: 60rem) 36rem, 100vw" label />
               )}
             </div>
             <div class="st-product-info">
+              {post.category && (
+                <p class="st-kicker">
+                  <a href={post.category.path}>{post.category.name}</a>
+                </p>
+              )}
               <h1>{title}</h1>
               {post.excerpt && <p class="st-lede">{post.excerpt}</p>}
+              <ul class="st-facts">
+                {post.publishedAt && (
+                  <li>
+                    Added{' '}
+                    <time datetime={post.publishedAt}>{formatDate(post.publishedAt, site.locale, site.timezone)}</time>
+                  </li>
+                )}
+                <li>{readingLabel(post.readingMinutes)}</li>
+                {post.author && (
+                  <li>
+                    By <a href={post.author.path}>{post.author.name}</a>
+                  </li>
+                )}
+              </ul>
               <div class="st-content" set:html={post.contentHtml} />
               {post.terms.length > 0 && (
                 <p class="st-tags">
-                  {post.terms.map((term) => (
+                  {post.category && (
+                    <a href={post.category.path} rel="tag">
+                      {post.category.name}
+                    </a>
+                  )}
+                  {tags.map((term) => (
                     <a href={term.path} rel="tag">
                       {term.name}
                     </a>
                   ))}
                 </p>
               )}
+              {post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} class="st-share" />}
             </div>
           </div>
         </div>
@@ -88,6 +123,20 @@ const initial = [...title.trim()][0]?.toUpperCase() ?? '?'
       <div class="st-container st-narrow st-section">
         <Comments discussion={route.comments} post={post} site={site} />
       </div>
+    )
+  }
+  {
+    !isPage && !post.designed && alike.length > 0 && (
+      <section class="st-container st-section st-alike" aria-labelledby="st-alike-title">
+        <div class="st-shelf-head">
+          <h2 id="st-alike-title">You may also like</h2>
+        </div>
+        <div class="st-grid">
+          {alike.map((item) => (
+            <ProductCard item={item} level={3} />
+          ))}
+        </div>
+      </section>
     )
   }
 </Layout>

@@ -5,11 +5,19 @@ import {
   type RenderableRoute,
   type TemplateProps,
 } from '@funa-cms/core-sdk'
+import Cover from '@funa-cms/theme-kit/Cover.astro'
 import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
+import { readingLabel } from '@funa-cms/theme-kit/helpers.ts'
 import Picture from '@funa-cms/theme-kit/Picture.astro'
+import ReadingProgress from '@funa-cms/theme-kit/ReadingProgress.astro'
+import ShareLinks from '@funa-cms/theme-kit/ShareLinks.astro'
 import Layout from '../components/Layout.astro'
+import Tile from '../components/Tile.astro'
 
-/** One piece of work: its image as large as the screen allows, then its title and words. */
+/**
+ * One piece of work, as a project: its title, a row of details, its cover as large as the screen
+ * allows, then its words, and a banner leading to the next piece.
+ */
 type Props = TemplateProps<Extract<RenderableRoute, { kind: 'post' }>>
 
 const { page, route } = Astro.props
@@ -20,6 +28,11 @@ const own = pageLanguage(page)
 const lang = own.lang !== site.locale ? own.lang : undefined
 const dir = own.dir !== site.direction ? own.dir : undefined
 const title = post.title || 'Untitled'
+const tags = post.terms.filter((term) => term.path !== post.category?.path)
+const onward = route.next ?? route.previous
+const more = (route.related.length > 0 ? route.related : page.recent)
+  .filter((item) => item.id !== onward?.id)
+  .slice(0, 2)
 ---
 
 <Layout page={page} wide={post.designed}>
@@ -31,25 +44,56 @@ const title = post.title || 'Untitled'
       </article>
     ) : (
       <article class={`fo-entry fo-entry-${post.type}`} lang={lang} dir={dir}>
-        {post.featuredImage && (
-          <Picture class="fo-entry-image" image={post.featuredImage} sizes="100vw" eager />
-        )}
         <header class="fo-entry-header">
           <h1>{title}</h1>
+          {!isPage && post.excerpt && <p class="fo-entry-lede">{post.excerpt}</p>}
           {!isPage && (
-            <p class="fo-entry-meta">
-              {post.publishedAt && (
-                <time datetime={post.publishedAt}>{formatDate(post.publishedAt, site.locale, site.timezone)}</time>
+            <dl class="fo-facts">
+              {post.category && (
+                <div>
+                  <dt>Category</dt>
+                  <dd>
+                    <a href={post.category.path}>{post.category.name}</a>
+                  </dd>
+                </div>
               )}
-              {post.terms.map((term) => (
-                <a href={term.path} rel="tag">
-                  {term.name}
-                </a>
-              ))}
-            </p>
+              {post.publishedAt && (
+                <div>
+                  <dt>Published</dt>
+                  <dd>
+                    <time datetime={post.publishedAt}>{formatDate(post.publishedAt, site.locale, site.timezone)}</time>
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Reading</dt>
+                <dd>{readingLabel(post.readingMinutes)}</dd>
+              </div>
+              {tags.length > 0 && (
+                <div>
+                  <dt>Tags</dt>
+                  <dd class="fo-fact-tags">
+                    {tags.map((term) => (
+                      <a href={term.path} rel="tag">
+                        {term.name}
+                      </a>
+                    ))}
+                  </dd>
+                </div>
+              )}
+            </dl>
           )}
         </header>
-        <div class="fo-content" set:html={post.contentHtml} />
+        {post.featuredImage ? (
+          <Picture class="fo-entry-image" image={post.featuredImage} sizes="100vw" eager />
+        ) : (
+          !isPage && <Cover class="fo-entry-image" item={post} ratio="21/9" sizes="100vw" />
+        )}
+        <div class="fo-entry-body" data-fk-article>
+          {!isPage && <ReadingProgress />}
+          <div class="fo-content" set:html={post.contentHtml} />
+          {!isPage && post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} class="fo-share" />}
+        </div>
       </article>
     )
   }
@@ -58,6 +102,29 @@ const title = post.title || 'Untitled'
       <div class="fo-comments">
         <Comments discussion={route.comments} post={post} site={site} />
       </div>
+    )
+  }
+  {
+    !isPage && !post.designed && onward?.path && (
+      <a class="fo-next" href={onward.path} rel={route.next ? 'next' : 'prev'}>
+        <span class="fo-next-text">
+          <span class="fo-next-kicker">{route.next ? 'Next project' : 'Previous project'}</span>
+          <span class="fo-next-title">{onward.title || 'Untitled'}</span>
+        </span>
+        <Cover class="fo-next-cover" item={onward} ratio="16/10" sizes="(min-width: 40rem) 24rem, 100vw" />
+      </a>
+    )
+  }
+  {
+    !isPage && !post.designed && more.length > 0 && (
+      <section class="fo-more" aria-labelledby="fo-more-title">
+        <h2 id="fo-more-title">More work</h2>
+        <div class="fo-tiles fo-tiles-two">
+          {more.map((item) => (
+            <Tile item={item} />
+          ))}
+        </div>
+      </section>
     )
   }
 </Layout>

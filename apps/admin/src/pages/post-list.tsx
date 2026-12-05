@@ -4,6 +4,7 @@ import { getRouteApi, Link } from '@tanstack/react-router'
 import { ExternalLink, FileText, Newspaper, Plus, Search } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { call, describeError } from '../api'
+import { DataCell, DataEmptyRow, DataRow, DataTable } from '../components/data-table'
 import { ErrorAlert } from '../components/form'
 import { EmptyState, Loading, PageHeader, TableCard, Toolbar } from '../components/page'
 import { formatDate, StatusBadge, statusLabels } from '../components/ui'
@@ -170,80 +171,78 @@ export function PostListPage() {
       {list.error ? <ErrorAlert>{describeError(list.error)}</ErrorAlert> : null}
 
       <TableCard>
-        <table className="table">
-          <thead>
-            <tr>
-              <th scope="col">Title</th>
-              <th scope="col">Status</th>
-              <th scope="col">Author</th>
-              <th scope="col">Date</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((post) => (
-              <tr key={post.id}>
-                <td>
-                  <div className="flex items-center gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="grid size-8 shrink-0 place-items-center rounded-lg bg-base-200 text-base-content/70"
-                    >
-                      {type === 'page' ? <FileText size={15} /> : <Newspaper size={15} />}
-                    </span>
-                    <div className="flex min-w-0 flex-col">
-                      <Link
-                        to="/content/$type/edit"
-                        params={{ type }}
-                        search={{ id: post.id }}
-                        className="link link-hover truncate font-medium"
-                      >
-                        {post.title || '(no title)'}
-                      </Link>
-                      {post.status === 'published' && post.path ? (
-                        <a
-                          href={post.path}
-                          target="_blank"
-                          rel="noopener"
-                          className="link link-hover inline-flex items-center gap-1 self-start text-xs opacity-60"
-                          aria-label={`View “${post.title || '(no title)'}” on the site`}
-                        >
-                          {post.path}
-                          <ExternalLink size={11} aria-hidden="true" />
-                        </a>
-                      ) : null}
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <StatusBadge status={post.status} />
-                </td>
-                <td className="whitespace-nowrap">{post.authorName}</td>
-                <td className="whitespace-nowrap text-sm opacity-70">
-                  {formatDate(
-                    post.status === 'published' || post.status === 'scheduled'
-                      ? post.publishedAt
-                      : post.updatedAt,
-                  )}
-                </td>
-              </tr>
-            ))}
-            {!list.isLoading && items.length === 0 ? (
-              <tr>
-                <td colSpan={4}>
-                  <EmptyState
-                    icon={type === 'page' ? FileText : Newspaper}
-                    title={filtered ? `No ${plural} match.` : `No ${plural} yet.`}
-                    action={filtered ? null : newLink}
+        <DataTable
+          label={postType.labels.plural}
+          columns={[
+            { label: 'Title' },
+            { label: 'Status' },
+            { label: 'Author' },
+            { label: 'Date' },
+          ]}
+        >
+          {items.map((post) => (
+            <DataRow key={post.id}>
+              <DataCell kind="main">
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-8 shrink-0 place-items-center rounded-lg bg-base-200 text-base-content/70"
                   >
-                    {filtered
-                      ? 'Try another status or search, or clear the filters.'
-                      : `Once you write one, your ${plural} are listed here.`}
-                  </EmptyState>
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
+                    {type === 'page' ? <FileText size={15} /> : <Newspaper size={15} />}
+                  </span>
+                  <div className="flex min-w-0 flex-col">
+                    <Link
+                      to="/content/$type/edit"
+                      params={{ type }}
+                      search={{ id: post.id }}
+                      className="link link-hover truncate font-medium"
+                    >
+                      {post.title || '(no title)'}
+                    </Link>
+                    {post.status === 'published' && post.path ? (
+                      <a
+                        href={post.path}
+                        target="_blank"
+                        rel="noopener"
+                        className="link link-hover inline-flex items-center gap-1 self-start text-xs opacity-60"
+                        aria-label={`View “${post.title || '(no title)'}” on the site`}
+                      >
+                        {post.path}
+                        <ExternalLink size={11} aria-hidden="true" />
+                      </a>
+                    ) : null}
+                  </div>
+                </div>
+              </DataCell>
+              <DataCell label="Status">
+                <StatusBadge status={post.status} />
+              </DataCell>
+              <DataCell label="Author" className="whitespace-nowrap">
+                {post.authorName}
+              </DataCell>
+              <DataCell label="Date" className="whitespace-nowrap text-sm opacity-70">
+                {formatDate(
+                  post.status === 'published' || post.status === 'scheduled'
+                    ? post.publishedAt
+                    : post.updatedAt,
+                )}
+              </DataCell>
+            </DataRow>
+          ))}
+          {!list.isLoading && items.length === 0 ? (
+            <DataEmptyRow columns={4}>
+              <EmptyState
+                icon={type === 'page' ? FileText : Newspaper}
+                title={filtered ? `No ${plural} match.` : `No ${plural} yet.`}
+                action={filtered ? null : newLink}
+              >
+                {filtered
+                  ? 'Try another status or search, or clear the filters.'
+                  : `Once you write one, your ${plural} are listed here.`}
+              </EmptyState>
+            </DataEmptyRow>
+          ) : null}
+        </DataTable>
       </TableCard>
       {list.isLoading ? <Loading /> : null}
       {list.hasNextPage ? (

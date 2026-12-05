@@ -1,15 +1,21 @@
 ---
-import {
-  formatDate,
-  pageLanguage,
-  type RenderableRoute,
-  type TemplateProps,
-} from '@funa-cms/core-sdk'
+import { pageLanguage, type RenderableRoute, type TemplateProps } from '@funa-cms/core-sdk'
+import AuthorBox from '@funa-cms/theme-kit/AuthorBox.astro'
 import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
+import { initialsOf } from '@funa-cms/theme-kit/helpers.ts'
 import Picture from '@funa-cms/theme-kit/Picture.astro'
+import PostMeta from '@funa-cms/theme-kit/PostMeta.astro'
+import PostNav from '@funa-cms/theme-kit/PostNav.astro'
+import ReadingProgress from '@funa-cms/theme-kit/ReadingProgress.astro'
+import RelatedPosts from '@funa-cms/theme-kit/RelatedPosts.astro'
+import ShareLinks from '@funa-cms/theme-kit/ShareLinks.astro'
 import Layout from '../components/Layout.astro'
+import Sidebar from '../components/Sidebar.astro'
 
-/** A story: its section, headline, standfirst and byline, a large picture, then the text. */
+/**
+ * A story: its section, headline, standfirst and byline, a large picture, then the text beside a
+ * column of the latest headlines. It ends with its topics, sharing, the reporter and more stories.
+ */
 type Props = TemplateProps<Extract<RenderableRoute, { kind: 'post' }>>
 
 const { page, route } = Astro.props
@@ -20,7 +26,8 @@ const own = pageLanguage(page)
 const lang = own.lang !== site.locale ? own.lang : undefined
 const dir = own.dir !== site.direction ? own.dir : undefined
 const title = post.title || 'Untitled'
-const section = isPage ? undefined : post.terms[0]
+const section = isPage ? null : post.category
+const topics = post.terms.filter((term) => term.path !== section?.path)
 ---
 
 <Layout page={page} wide={post.designed}>
@@ -41,35 +48,46 @@ const section = isPage ? undefined : post.terms[0]
           <h1>{title}</h1>
           {post.excerpt && <p class="gz-article-standfirst">{post.excerpt}</p>}
           {!isPage && (
-            <p class="gz-byline">
+            <div class="gz-article-byline">
               {post.author && (
-                <span>
-                  By <a href={post.author.path}>{post.author.name}</a>
+                <span class="gz-avatar" aria-hidden="true">
+                  {initialsOf(post.author.name)}
                 </span>
               )}
-              {post.publishedAt && (
-                <time datetime={post.publishedAt}>{formatDate(post.publishedAt, site.locale, site.timezone)}</time>
-              )}
-            </p>
+              <PostMeta item={post} site={site} show={['author', 'date', 'reading']} class="gz-byline" />
+            </div>
           )}
         </header>
         {post.featuredImage && (
           <figure class="gz-article-figure">
-            <Picture image={post.featuredImage} sizes="(min-width: 60rem) 56rem, 100vw" eager />
+            <Picture image={post.featuredImage} sizes="(min-width: 64rem) 72rem, 100vw" eager />
             {post.featuredImage.alt && <figcaption>{post.featuredImage.alt}</figcaption>}
           </figure>
         )}
-        <div class={isPage ? 'gz-body' : 'gz-body gz-body-story'} set:html={post.contentHtml} />
-        {!isPage && post.terms.length > 1 && (
-          <p class="gz-topics">
-            <span>Topics:</span>
-            {post.terms.slice(1).map((term) => (
-              <a href={term.path} rel="tag">
-                {term.name}
-              </a>
-            ))}
-          </p>
-        )}
+        <div class={isPage ? 'gz-article-layout gz-article-layout-page' : 'gz-article-layout'}>
+          <div class="gz-article-main" data-fk-article>
+            {!isPage && <ReadingProgress />}
+            <div class={isPage ? 'gz-body' : 'gz-body gz-body-story'} set:html={post.contentHtml} />
+            {!isPage && (
+              <footer class="gz-article-footer">
+                {topics.length > 0 && (
+                  <p class="gz-topics">
+                    <span>Topics:</span>
+                    {topics.map((term) => (
+                      <a href={term.path} rel="tag">
+                        {term.name}
+                      </a>
+                    ))}
+                  </p>
+                )}
+                {post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} />}
+                {post.author && <AuthorBox author={post.author} />}
+                <PostNav previous={route.previous} next={route.next} />
+              </footer>
+            )}
+          </div>
+          {!isPage && <Sidebar page={page} except={post.id} />}
+        </div>
       </article>
     )
   }
@@ -77,6 +95,13 @@ const section = isPage ? undefined : post.terms[0]
     route.comments && (
       <div class={post.designed ? 'gz-wrap gz-comments' : 'gz-comments'}>
         <Comments discussion={route.comments} post={post} site={site} />
+      </div>
+    )
+  }
+  {
+    !isPage && !post.designed && (route.related.length > 0 || page.recent.length > 0) && (
+      <div class="gz-more">
+        <RelatedPosts related={route.related} recent={page.recent} site={site} title="More stories" />
       </div>
     )
   }

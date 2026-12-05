@@ -1,0 +1,51 @@
+---
+import type { ThemeListItem, ThemeSite } from '@funa-cms/core-sdk'
+import Cover from './Cover.astro'
+import PostMeta, { type MetaPart } from './PostMeta.astro'
+
+/**
+ * A post in a list: its cover, details, title and excerpt, the whole card one link through its title.
+ * `layout` picks the shape: `stack` (cover above), `row` (cover beside), `compact` (a small thumbnail
+ * beside the title, for sidebars and footers) or `overlay` (the title over the cover).
+ */
+interface Props {
+  item: ThemeListItem
+  site: ThemeSite
+  layout?: 'stack' | 'row' | 'compact' | 'overlay'
+  /** The heading level of the title, to fit the page's outline. */
+  level?: 2 | 3 | 4
+  sizes?: string
+  ratio?: string
+  eager?: boolean
+  excerpt?: boolean
+  meta?: MetaPart[]
+  class?: string
+}
+
+const {
+  item,
+  site,
+  layout = 'stack',
+  level = 3,
+  sizes = '(min-width: 64rem) 24rem, (min-width: 40rem) 45vw, 100vw',
+  ratio,
+  eager = false,
+  excerpt = layout !== 'compact',
+  meta = layout === 'compact' ? ['date'] : ['category', 'date', 'reading'],
+  class: className,
+} = Astro.props
+const title = item.title || 'Untitled'
+const Heading = `h${level}` as 'h2' | 'h3' | 'h4'
+const shape = ratio ?? (layout === 'compact' ? '1/1' : layout === 'overlay' ? '4/5' : '16/10')
+---
+
+<article class:list={['fk-card', `fk-card--${layout}`, className]}>
+  <Cover class="fk-card-cover" item={item} sizes={layout === 'compact' ? '5rem' : sizes} ratio={shape} eager={eager} />
+  <div class="fk-card-body">
+    <PostMeta item={item} site={site} show={meta} class="fk-card-meta" />
+    <Heading class="fk-card-title">
+      {item.path ? <a href={item.path}>{title}</a> : title}
+    </Heading>
+    {excerpt && item.excerpt && <p class="fk-card-excerpt">{item.excerpt}</p>}
+  </div>
+</article>

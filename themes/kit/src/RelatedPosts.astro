@@ -1,0 +1,35 @@
+---
+import type { ThemeListItem, ThemeSite } from '@funa-cms/core-sdk'
+import PostCard from './PostCard.astro'
+
+/**
+ * "Keep reading": the posts sharing a category or tag with this one, or, for a post with none, the
+ * latest others, so there's always somewhere to go next. Shows nothing when there's nothing to show.
+ */
+interface Props {
+  related: ThemeListItem[]
+  /** The site's latest posts, to show when nothing is related. */
+  recent: ThemeListItem[]
+  site: ThemeSite
+  title?: string
+  class?: string
+}
+
+const { related, recent, site, title = 'Keep reading', class: className } = Astro.props
+const items = (related.length > 0 ? related : recent).slice(0, 3)
+---
+
+{
+  items.length > 0 && (
+    <section class:list={['fk-related', className]} aria-labelledby="fk-related-title">
+      <h2 id="fk-related-title" class="fk-related-title">
+        {title}
+      </h2>
+      <div class="fk-related-grid">
+        {items.map((item) => (
+          <PostCard item={item} site={site} level={3} excerpt={false} sizes="(min-width: 64rem) 20rem, (min-width: 40rem) 30vw, 100vw" />
+        ))}
+      </div>
+    </section>
+  )
+}

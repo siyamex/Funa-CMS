@@ -2,6 +2,7 @@ import {
   HEX_COLOR,
   pagedPath,
   readsBestOn,
+  type SocialNetwork,
   type TextDirection,
   type ThemeStyleChoice,
 } from '@funa-cms/shared'
@@ -33,6 +34,33 @@ export interface ThemeListItem {
   publishedAt: string | null
   author: { id: string; name: string; path: string } | null
   featuredImage: ThemeImage | null
+  /**
+   * The post's main category: its first in the `category` taxonomy, or else in another nested one.
+   * Null for a post with none, and for pages.
+   */
+  category: { name: string; path: string } | null
+  /** How long the post takes to read, in whole minutes, at least one. */
+  readingMinutes: number
+}
+
+/** A category with published posts, for a footer's or sidebar's list of topics. */
+export interface ThemeTopic {
+  name: string
+  path: string
+  /** How many published posts it has. */
+  count: number
+}
+
+/** One of the site's profiles elsewhere, set under Theme. */
+export interface ThemeSocialLink {
+  network: SocialNetwork
+  /** The network's name, such as "Instagram", for a label or beside an icon. */
+  name: string
+  /**
+   * A web address; a `mailto:` address for email; or, for a feed, a path on the site. `socialSvg` in
+   * `@funa-cms/core-sdk/icons` draws each network's mark.
+   */
+  url: string
 }
 
 export interface ThemeTermLink {
@@ -110,6 +138,11 @@ export type ThemeRoute =
       post: ThemePost
       /** Null for a post type without comments. Present even when closed, to show past ones. */
       comments: ThemeDiscussion | null
+      /** Up to three posts sharing a category or tag with this one. Empty for pages. */
+      related: ThemeListItem[]
+      /** The posts of the same type published just before and just after. Null for pages. */
+      previous: ThemeListItem | null
+      next: ThemeListItem | null
     }
   | {
       kind: 'term'
@@ -160,6 +193,13 @@ export interface ThemeSite {
   locale: string
   direction: TextDirection
   timezone: string
+  /**
+   * The logo chosen under Theme, to show in place of the site's name, or null for the theme's own
+   * mark. `showTitle` asks for the name beside it too.
+   */
+  logo: { image: ThemeImage; showTitle: boolean } | null
+  /** The site's profiles elsewhere, in the order they were listed. */
+  social: ThemeSocialLink[]
 }
 
 /**
@@ -206,6 +246,10 @@ export interface ThemePage {
    * which comes after every stylesheet in the head, so it wins over the theme's own rules.
    */
   customCss: string | null
+  /** The latest published posts, for a footer or sidebar. Leaves out the post being shown. */
+  recent: ThemeListItem[]
+  /** The categories with the most published posts, most first. */
+  topics: ThemeTopic[]
   route: ThemeRoute
 }
 

@@ -1,43 +1,36 @@
 ---
-import { formatDate, type ThemeListItem, type ThemeSite } from '@funa-cms/core-sdk'
-import Picture from '@funa-cms/theme-kit/Picture.astro'
+import type { ThemeListItem } from '@funa-cms/core-sdk'
+import Cover from '@funa-cms/theme-kit/Cover.astro'
 
+/**
+ * One piece of work: its cover, picture or artwork, with its category and title beneath. On hover the
+ * cover zooms gently and an arrow appears. `size` lets the wall vary its rhythm.
+ */
 interface Props {
   item: ThemeListItem
-  site: ThemeSite
   eager?: boolean
+  size?: 'normal' | 'wide'
 }
 
-/** One piece of work: its image, with its title beneath. Without an image, its title fills the tile. */
-const { item, site, eager = false } = Astro.props
+const { item, eager = false, size = 'normal' } = Astro.props
 const title = item.title || 'Untitled'
+// A wide tile spans two columns at the same height as its neighbours.
+const ratio = size === 'wide' ? '27/10' : '4/3'
 ---
 
-<article class={item.featuredImage ? 'fo-tile' : 'fo-tile fo-tile-text'}>
+<article class={`fo-tile fo-tile-${size}`}>
   <a class="fo-tile-link" href={item.path ?? undefined}>
-    {
-      item.featuredImage ? (
-        <Picture
-          class="fo-tile-image"
-          image={item.featuredImage}
-          sizes="(min-width: 70rem) 30vw, (min-width: 40rem) 45vw, 100vw"
-          eager={eager}
-        />
-      ) : (
-        <span class="fo-tile-placeholder" aria-hidden="true">
-          {title}
-        </span>
-      )
-    }
+    <Cover
+      class="fo-tile-cover"
+      item={item}
+      ratio={ratio}
+      eager={eager}
+      sizes={size === 'wide' ? '(min-width: 64rem) 60vw, 100vw' : '(min-width: 64rem) 30vw, (min-width: 40rem) 45vw, 100vw'}
+    />
     <span class="fo-tile-caption">
+      {item.category && <span class="fo-tile-category">{item.category.name}</span>}
       <span class="fo-tile-title">{title}</span>
-      {
-        item.publishedAt && (
-          <time datetime={item.publishedAt}>
-            {formatDate(item.publishedAt, site.locale, site.timezone)}
-          </time>
-        )
-      }
+      <span class="fo-tile-arrow" aria-hidden="true">↗</span>
     </span>
   </a>
 </article>

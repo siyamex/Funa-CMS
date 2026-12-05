@@ -5,6 +5,7 @@ import { Brush, CheckCircle2, ExternalLink, Eye, Languages, LayoutGrid, Power } 
 import { type FormEvent, useState } from 'react'
 import { ErrorAlert, Field } from '../components/form'
 import { Loading, NoAccess, PageHeader } from '../components/page'
+import { SampleContentHint } from '../components/sample-content'
 import { Dialog } from '../components/ui'
 import { useAdmin } from '../context'
 import { hasCapability, meQuery, themesQuery } from '../queries'
@@ -92,6 +93,7 @@ export function ThemeGalleryPage() {
   return (
     <div className="flex flex-col gap-6">
       {header}
+      {hasCapability(me, 'import.run') ? <SampleContentHint /> : null}
       {current ? null : (
         <div role="alert" className="alert alert-warning alert-soft">
           <span>

@@ -25,6 +25,8 @@ const site = {
   locale: 'en',
   direction: 'ltr' as const,
   timezone: 'UTC',
+  logo: null,
+  social: [],
 }
 
 const item = (n: number, fields: Partial<ThemeListItem> = {}): ThemeListItem => ({
@@ -40,6 +42,8 @@ const item = (n: number, fields: Partial<ThemeListItem> = {}): ThemeListItem => 
     path: '/author/01J0000000000000000000000Z',
   },
   featuredImage: null,
+  category: null,
+  readingMinutes: 1,
   ...fields,
 })
 
@@ -132,6 +136,8 @@ const pageWith = (route: ThemeRoute, overrides: Partial<ThemePage> = {}): ThemeP
   parts: { header: null, footer: null, main: null },
   preview: null,
   customCss: null,
+  recent: [],
+  topics: [],
   route,
   ...overrides,
 })
@@ -205,7 +211,13 @@ const themedPages = Object.fromEntries(
           { theme },
         ),
       ],
-      [`/t/${slug}/post`, pageWith({ kind: 'post', post, comments: discussion }, { theme })],
+      [
+        `/t/${slug}/post`,
+        pageWith(
+          { kind: 'post', post, comments: discussion, related: [], previous: null, next: null },
+          { theme },
+        ),
+      ],
       [
         `/t/${slug}/designed`,
         pageWith(
@@ -221,6 +233,9 @@ const themedPages = Object.fromEntries(
                 '<section class="of-section of-section--full of-pad-large of-bg-accent"><div class="of-section__inner"><h2>Built here</h2></div></section>',
             },
             comments: null,
+            related: [],
+            previous: null,
+            next: null,
           },
           { theme },
         ),
@@ -231,6 +246,144 @@ const themedPages = Object.fromEntries(
         pageWith(
           { kind: 'notFound' },
           { theme, site: { ...site, locale: 'ar', direction: 'rtl' } },
+        ),
+      ],
+    ]
+  }),
+) as Record<string, ThemePage>
+
+/**
+ * Pages with everything richer themes show: a logo and social links, the latest posts and busiest
+ * topics, and a post with related posts and neighbours. Every theme is read with them.
+ */
+/**
+ * What each theme shows of the kit's pieces. Every one has the logo, the menu's dropdowns, the phone
+ * menu, covers, social links, sharing and related posts; these are the parts each lays out its own way.
+ */
+const RICH = [
+  {
+    slug: 'default',
+    mark: true,
+    cardMeta: true,
+    recent: true,
+    topics: true,
+    author: true,
+    nav: true,
+    progress: true,
+  },
+  {
+    slug: 'harbor',
+    mark: true,
+    cardMeta: true,
+    recent: true,
+    topics: true,
+    author: true,
+    nav: true,
+    progress: true,
+  },
+  {
+    slug: 'gazette',
+    mark: false,
+    cardMeta: true,
+    recent: true,
+    topics: true,
+    author: true,
+    nav: true,
+    progress: true,
+  },
+  {
+    slug: 'folio',
+    mark: true,
+    cardMeta: false,
+    recent: false,
+    topics: false,
+    author: false,
+    nav: false,
+    progress: true,
+  },
+  {
+    slug: 'store',
+    mark: true,
+    cardMeta: false,
+    recent: false,
+    topics: false,
+    author: false,
+    nav: false,
+    progress: false,
+  },
+  {
+    slug: 'agency',
+    mark: true,
+    cardMeta: false,
+    recent: false,
+    topics: true,
+    author: true,
+    nav: true,
+    progress: true,
+  },
+] as const
+const RICH_THEMES = RICH.map((theme) => theme.slug)
+const logo = {
+  image: {
+    url: '/media/logo.png',
+    width: 400,
+    height: 100,
+    alt: 'Field Notes',
+    variants: [{ format: 'webp', width: 640, height: 160, url: '/media/logo-640w.webp' }],
+  },
+  showTitle: false,
+}
+const social = [
+  { network: 'instagram' as const, name: 'Instagram', url: 'https://www.instagram.com/fieldnotes' },
+  { network: 'email' as const, name: 'Email', url: 'mailto:hi@notes.example' },
+]
+const recent = [
+  item(7, { title: 'Newest notes', category: { name: 'Travel', path: '/category/travel' } }),
+  item(8, { title: 'Second newest' }),
+]
+const topics = [
+  { name: 'Travel', path: '/category/travel', count: 4 },
+  { name: 'Boats', path: '/category/boats', count: 1 },
+]
+const richPages = Object.fromEntries(
+  RICH_THEMES.flatMap((slug) => {
+    const theme = { slug, options: {}, fonts: [] }
+    const extras = { theme, recent, topics }
+    return [
+      [
+        `/t/${slug}/rich-home`,
+        pageWith(
+          {
+            kind: 'home',
+            listing: {
+              items: [
+                item(1, {
+                  category: { name: 'Travel', path: '/category/travel' },
+                  readingMinutes: 6,
+                }),
+                item(2, { featuredImage: null }),
+              ],
+              page: 1,
+              totalPages: 1,
+              totalItems: 2,
+              basePath: '/',
+            },
+          },
+          { ...extras, site: { ...site, social } },
+        ),
+      ],
+      [
+        `/t/${slug}/rich-post`,
+        pageWith(
+          {
+            kind: 'post',
+            post: { ...post, category: { name: 'Travel', path: '/category/travel' } },
+            comments: null,
+            related: [item(4, { title: 'A related one' })],
+            previous: item(5, { title: 'The one before' }),
+            next: item(6, { title: 'The one after', featuredImage: null }),
+          },
+          { ...extras, site: { ...site, logo, social } },
         ),
       ],
     ]
@@ -284,6 +437,9 @@ const templatePages = Object.fromEntries(
               contentHtml: TEMPLATED_POST,
             },
             comments: discussion,
+            related: [],
+            previous: null,
+            next: null,
           },
           { theme },
         ),
@@ -350,7 +506,7 @@ const builtPages = Object.fromEntries(
     [
       `/t/${slug}/previewed`,
       pageWith(
-        { kind: 'post', post, comments: null },
+        { kind: 'post', post, comments: null, related: [], previous: null, next: null },
         {
           theme: { slug, options: {}, fonts: [] },
           preview: { kind: 'draft' },
@@ -367,7 +523,7 @@ const routes: Record<string, ThemePage> = {
     listing: { items: [item(1), item(2)], page: 1, totalPages: 3, totalItems: 6, basePath: '/' },
   }),
   '/2025/03/post-1': pageWith(
-    { kind: 'post', post, comments: discussion },
+    { kind: 'post', post, comments: discussion, related: [], previous: null, next: null },
     {
       head: [
         { kind: 'title', text: 'An early title' },
@@ -393,16 +549,25 @@ const routes: Record<string, ThemePage> = {
     kind: 'post',
     post: { ...post, path: '/2025/03/closed', commentsOpen: false },
     comments: { ...discussion, open: false, totalPages: 1 },
+    related: [],
+    previous: null,
+    next: null,
   }),
   '/2025/03/quiet': pageWith({
     kind: 'post',
     post: { ...post, path: '/2025/03/quiet', commentsOpen: false },
     comments: { ...discussion, open: false, total: 0, totalPages: 1, threads: [] },
+    related: [],
+    previous: null,
+    next: null,
   }),
   '/2025/03/members': pageWith({
     kind: 'post',
     post: { ...post, path: '/2025/03/members' },
     comments: { ...discussion, requireSignIn: true, totalPages: 1 },
+    related: [],
+    previous: null,
+    next: null,
   }),
   '/old-address': pageWith({ kind: 'redirect', location: '/2025/03/post-1' }),
   '/category/travel': pageWith({
@@ -435,6 +600,9 @@ const routes: Record<string, ThemePage> = {
       direction: null,
     },
     comments: null,
+    related: [],
+    previous: null,
+    next: null,
   }),
   '/welcome': pageWith({
     kind: 'post',
@@ -452,6 +620,9 @@ const routes: Record<string, ThemePage> = {
         '<section class="of-section of-section--full of-pad-large of-bg-accent"><div class="of-section__inner"><h2 class="of-align-center">Hello</h2></div></section>',
     },
     comments: null,
+    related: [],
+    previous: null,
+    next: null,
   }),
   '/caf%C3%A9': pageWith(
     { kind: 'notFound' },
@@ -488,6 +659,7 @@ const routes: Record<string, ThemePage> = {
   ),
   ...builtPages,
   ...templatePages,
+  ...richPages,
 }
 
 let api: ReturnType<typeof Bun.serve> | undefined
@@ -618,7 +790,7 @@ describe('the default theme', () => {
     expect(html).toContain('<div class="entry-content"><p>First <strong>post</strong>.</p></div>')
     // The page is the site's language; the article is the post's.
     expect(html).toContain('<html lang="en" dir="ltr">')
-    expect(html).toMatch(/<article class="entry entry-post" lang="ar" dir="rtl">/)
+    expect(html).toMatch(/<article class="entry entry-post" lang="ar" dir="rtl"[ >]/)
     expect(html).toContain('<source type="image/avif" srcset="/media/cover-640w.avif 640w"')
     expect(html).toContain('<source type="image/webp" srcset="/media/cover-640w.webp 640w"')
     expect(html).toMatch(
@@ -862,7 +1034,7 @@ describe('comments', () => {
     const closed = await (await get('/2025/03/closed')).text()
     expect(closed).toContain('Comment 3')
     expect(closed).toContain('<p class="comments-closed">Comments are closed.</p>')
-    expect(closed).not.toContain('<form')
+    expect(closed).not.toContain('class="comment-form"')
     expect(closed).not.toContain('replyto=')
     const quiet = await (await get('/2025/03/quiet')).text()
     expect(quiet).not.toContain('id="comments"')
@@ -937,11 +1109,16 @@ describe.each(OWN_PARTS)('the $slug theme’s pages', (theme) => {
     const scripts = [
       ...html.matchAll(/<script type="module"(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g),
     ]
-    expect(scripts).toHaveLength(1)
-    const [, src, inline] = scripts[0] as RegExpMatchArray
-    const code = src ? await (await get(src)).text() : (inline ?? '')
-    for (const part of ['of-tabs__list', 'of-slider__controls', 'of-lightbox']) {
-      expect(code).toContain(part)
+    // A theme may add its own script beside it, for its menus; the blocks' comes exactly once.
+    const codes = await Promise.all(
+      scripts.map(async ([, src, inline]) =>
+        src ? await (await get(src)).text() : (inline ?? ''),
+      ),
+    )
+    const blocks = codes.filter((code) => code.includes('of-tabs__list'))
+    expect(blocks).toHaveLength(1)
+    for (const part of ['of-slider__controls', 'of-lightbox']) {
+      expect(blocks[0]).toContain(part)
     }
   })
 })
@@ -1076,5 +1253,77 @@ describe('the theme list', () => {
     expect(
       themes.find((theme) => theme.slug === 'harbor')?.style?.palettes.map((p) => p.id),
     ).toEqual(['harbor', 'sunrise', 'meadow', 'graphite'])
+  })
+})
+
+describe.each(RICH)('the $slug theme’s richer pieces', (theme) => {
+  const { slug } = theme
+
+  test('the front page: the menu’s dropdowns, the phone menu, covers, social links and footer', async () => {
+    const html = await (await get(`/t/${slug}/rich-home`)).text()
+    if (theme.mark) {
+      // No logo chosen: a mark from the site's initials, beside its name.
+      expect(html).toContain('<span class="fk-mark" aria-hidden="true">FN</span>')
+      expect(html).toContain('<span class="fk-brand-name">Field Notes</span>')
+    }
+    // The nested menu opens as a dropdown, with a button for keyboards and touch.
+    expect(html).toMatch(
+      /<button type="button" class="fk-sub-toggle" aria-expanded="false" aria-label="About: show the links under it">/,
+    )
+    expect(html).toContain(
+      '<ul class="fk-sub"><li class="fk-sub-item"><a class="fk-sub-link" href="/about/team">Team</a>',
+    )
+    expect(html).toContain('<details class="fk-mobile">')
+    // A post without a picture gets artwork, which screen readers skip.
+    expect(html).toMatch(/class="fk-cover fk-cover--art fk-art-[a-z]+[^"]*"/)
+    if (theme.cardMeta) {
+      // Cards say their category and how long they take.
+      expect(html).toContain('<a class="fk-chip" href="/category/travel">Travel</a>')
+      expect(html).toContain('6 min read')
+    }
+    if (theme.recent) {
+      expect(html).toContain('<a class="fk-recent-title" href="/2025/03/post-7">Newest notes</a>')
+    }
+    if (theme.topics) {
+      expect(html).toMatch(
+        /<a class="fk-topic" href="\/category\/travel">\s*Travel\s*<span class="fk-topic-count">\s*4/,
+      )
+    }
+    // The site's profiles, each named; email isn't a website, so it opens in place.
+    expect(html).toContain(
+      'href="https://www.instagram.com/fieldnotes" title="Instagram" rel="me noopener" target="_blank"',
+    )
+    expect(html).toMatch(/href="mailto:hi@notes\.example" title="Email">/)
+    expect(html).toContain('data-fk-top')
+  })
+
+  test('a post: its logo, sharing, author, neighbours and related posts', async () => {
+    const html = await (await get(`/t/${slug}/rich-post`)).text()
+    // The logo replaces the name, which becomes its text alternative; the sharp copy is used.
+    expect(html).toContain(
+      '<img class="fk-brand-logo" src="/media/logo-640w.webp" alt="Field Notes"',
+    )
+    expect(html).not.toContain('<span class="fk-brand-name">Field Notes</span>')
+    expect(html).toContain(
+      'href="https://x.com/intent/post?url=https%3A%2F%2Fnotes.example%2F2025%2F03%2Fpost-1&amp;text=Hello%20%3Cworld%3E"',
+    )
+    expect(html).toContain('data-fk-copy="https://notes.example/2025/03/post-1"')
+    expect(html).toContain('A related one')
+    if (theme.author) {
+      expect(html).toContain('<aside class="fk-author" aria-label="About the author">')
+    }
+    if (theme.nav) {
+      expect(html).toMatch(
+        /<a class="fk-postnav-link fk-postnav-previous" href="\/2025\/03\/post-5" rel="prev">/,
+      )
+      expect(html).toContain('<span class="fk-postnav-title">The one after</span>')
+    } else if (theme.slug === 'folio') {
+      // Folio leads on to the next piece of work with a banner of its own.
+      expect(html).toContain('<a class="fo-next" href="/2025/03/post-6" rel="next">')
+    }
+    if (theme.progress) {
+      expect(html).toContain('<div class="fk-progress" hidden aria-hidden="true">')
+      expect(html).toContain('data-fk-article')
+    }
   })
 })

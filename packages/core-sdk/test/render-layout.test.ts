@@ -874,6 +874,8 @@ describe('the blog’s templates', () => {
     publishedAt: '2026-11-01T10:00:00.000Z',
     author: null,
     featuredImage: null,
+    category: null,
+    readingMinutes: 1,
   })
   const listing: RenderListing = {
     items: [item(1), item(2)],

@@ -1,0 +1,41 @@
+---
+import type { ThemeListItem } from '@funa-cms/core-sdk'
+import Cover from './Cover.astro'
+
+/** Links to the posts published just before and just after this one, each with a small cover. */
+interface Props {
+  previous: ThemeListItem | null
+  next: ThemeListItem | null
+  class?: string
+}
+
+const { previous, next, class: className } = Astro.props
+const sides = [
+  { item: previous, kicker: 'Previous', rel: 'prev', side: 'previous' },
+  { item: next, kicker: 'Next', rel: 'next', side: 'next' },
+] as const
+---
+
+{
+  (previous || next) && (
+    <nav class:list={['fk-postnav', className]} aria-label="More posts">
+      {sides.map(({ item, kicker, rel, side }) =>
+        item?.path ? (
+          <a class={`fk-postnav-link fk-postnav-${side}`} href={item.path} rel={rel}>
+            <Cover class="fk-postnav-cover" item={item} sizes="4.5rem" ratio="1/1" />
+            <span class="fk-postnav-text">
+              <span class="fk-postnav-kicker">
+                {side === 'previous' && <span aria-hidden="true">← </span>}
+                {kicker}
+                {side === 'next' && <span aria-hidden="true"> →</span>}
+              </span>
+              <span class="fk-postnav-title">{item.title || 'Untitled'}</span>
+            </span>
+          </a>
+        ) : (
+          <span class="fk-postnav-gap" />
+        ),
+      )}
+    </nav>
+  )
+}

@@ -1,0 +1,66 @@
+---
+import { socialSvg } from '@funa-cms/core-sdk/icons'
+import { absoluteUrl } from './helpers'
+
+/**
+ * Buttons to share a post: plain links to each network's own share page, so nothing is loaded from
+ * them and nobody is tracked, and a "Copy link" button the kit's script brings to life. Without the
+ * script, that button stays hidden.
+ */
+interface Props {
+  siteUrl: string
+  path: string
+  title: string
+  class?: string
+}
+
+const { siteUrl, path, title, class: className } = Astro.props
+const url = absoluteUrl(siteUrl, path)
+const u = encodeURIComponent(url)
+const t = encodeURIComponent(title)
+const targets = [
+  { network: 'x', name: 'X', href: `https://x.com/intent/post?url=${u}&text=${t}` },
+  {
+    network: 'facebook',
+    name: 'Facebook',
+    href: `https://www.facebook.com/sharer/sharer.php?u=${u}`,
+  },
+  {
+    network: 'linkedin',
+    name: 'LinkedIn',
+    href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
+  },
+  { network: 'whatsapp', name: 'WhatsApp', href: `https://wa.me/?text=${t}%20${u}` },
+  { network: 'email', name: 'Email', href: `mailto:?subject=${t}&body=${u}` },
+] as const
+---
+
+<div class:list={['fk-share', className]}>
+  <p class="fk-share-label">Share</p>
+  <ul class="fk-share-list">
+    {
+      targets.map((target) => (
+        <li>
+          <a
+            class="fk-share-link"
+            href={target.href}
+            title={`Share on ${target.name}`}
+            target={target.network === 'email' ? undefined : '_blank'}
+            rel={target.network === 'email' ? undefined : 'noopener noreferrer'}
+          >
+            <span set:html={socialSvg(target.network)} />
+            <span class="visually-hidden">Share on {target.name}</span>
+          </a>
+        </li>
+      ))
+    }
+    <li>
+      <button type="button" class="fk-share-link fk-copy" data-fk-copy={url} title="Copy the link" hidden>
+        <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false">
+          <path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <span class="fk-copy-label">Copy link</span>
+      </button>
+    </li>
+  </ul>
+</div>

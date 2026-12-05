@@ -1,10 +1,11 @@
 /*
- * Store: a shop's look. Picture-first product cards, a banner on the home page and each product beside
- * its photo. The site's chosen palette and fonts arrive as --theme-* and --of-color-* variables on
- * :root, and its layout choices as the --of-*-scale and radius tokens. Logical properties throughout,
- * for right-to-left.
+ * Store: a shop front. An announcement bar, a header with search and a bar of collections, a split
+ * banner with a collage of what's new, collections to shop by, square product cards, and each product
+ * beside its picture. The site's chosen palette and fonts arrive as --theme-* and --of-color-*
+ * variables on :root, and its layout choices as the --of-*-scale and radius tokens. Logical
+ * properties throughout, for right-to-left.
  */
-:root {
+:where(:root:has(> body.store)) {
   color-scheme: light dark;
   --st-text: var(--theme-text, #1c1917);
   --st-muted: var(--theme-muted, #6f665d);
@@ -27,6 +28,11 @@
   --of-gutter: var(--st-gutter);
 }
 
+/* The kit's settings for this theme, above the kit's own defaults. */
+:root:has(> body.store) {
+  --fk-header-height: 7.5rem;
+}
+
 *,
 *::before,
 *::after {
@@ -38,7 +44,7 @@ html {
   text-size-adjust: 100%;
 }
 
-body {
+body:where(.store) {
   margin: 0;
   background: var(--st-background);
   color: var(--st-text);
@@ -48,18 +54,20 @@ body {
   overflow-wrap: break-word;
 }
 
-h1,
-h2,
-h3,
-h4 {
+:where(.store) :is(h1, h2, h3) {
   font-family: var(--st-heading);
+  letter-spacing: -0.02em;
   line-height: 1.15;
-  letter-spacing: -0.015em;
 }
 
-a {
+:where(.store) a {
   color: var(--st-accent);
   text-underline-offset: 0.18em;
+}
+
+:where(.store) :focus-visible {
+  outline: 2px solid var(--st-accent);
+  outline-offset: 2px;
 }
 
 img,
@@ -96,170 +104,276 @@ main:focus {
   padding-block-end: 0;
 }
 
-/* Header */
+/* ---- Buttons ---------------------------------------------------------------------------------- */
+
+.st-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1.5rem;
+  border: 2px solid var(--st-text);
+  border-radius: 999px;
+  background: var(--st-text);
+  color: var(--st-background);
+  font-family: var(--st-heading);
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    transform 0.25s var(--fk-ease),
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.st-button:hover {
+  border-color: var(--st-accent);
+  background: var(--st-accent);
+  color: var(--st-on-accent);
+  transform: translateY(-2px);
+}
+
+.st-button-ghost {
+  background: transparent;
+  color: var(--st-text);
+}
+
+.st-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-start: 2rem;
+}
+
+.st-center {
+  justify-content: center;
+}
+
+/* ---- Header ----------------------------------------------------------------------------------- */
 
 .st-header {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 20;
   border-block-end: 1px solid var(--st-border);
-  background: color-mix(in srgb, var(--st-background) 90%, transparent);
-  backdrop-filter: saturate(1.4) blur(10px);
+  background: var(--st-background);
 }
 
 .st-announcement {
   margin: 0;
-  padding: 0.45rem var(--st-gutter);
-  background: var(--of-color-contrast, #1c1917);
-  color: var(--of-color-on-contrast, #fbf8f3);
+  padding: 0.5rem var(--st-gutter);
+  background: var(--st-text);
+  color: var(--st-background);
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   text-align: center;
 }
 
+.st-header[data-scrolled] .st-announcement {
+  display: none;
+}
+
 .st-header-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 2rem;
-  min-block-size: 4.25rem;
-  padding-block: 0.5rem;
+  gap: 1.25rem;
+  min-block-size: 4.5rem;
 }
 
-.st-brand {
-  color: inherit;
-  font-family: var(--st-heading);
-  font-size: 1.375rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-}
-
-.st-nav {
-  flex: 1;
-}
-
-.st-nav ul {
+.st-header-search {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.st-nav li {
-  position: relative;
-}
-
-.st-nav a {
-  display: inline-block;
-  padding-block: 0.35rem;
-  color: inherit;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.st-nav a:hover,
-.st-nav a[aria-current="page"] {
-  color: var(--st-accent);
-}
-
-/* Dropdowns open on hover and on keyboard focus. */
-.st-nav .submenu {
-  position: absolute;
-  inset-inline-start: -0.75rem;
-  inset-block-start: 100%;
-  display: none;
-  flex-direction: column;
-  gap: 0;
-  min-inline-size: 12rem;
-  padding: 0.5rem 0.75rem;
+  flex: 1;
+  align-items: center;
+  max-inline-size: 30rem;
+  margin-inline-start: auto;
   border: 1px solid var(--st-border);
-  border-radius: var(--of-radius);
-  background: var(--st-background);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 12%);
+  border-radius: 999px;
+  background: var(--st-surface);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.st-header-search:focus-within {
+  border-color: var(--st-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--st-accent) 20%, transparent);
+}
+
+.st-header-search input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0.65rem 1.1rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.st-header-search input:focus {
+  outline: none;
+}
+
+.st-header-search button {
+  display: grid;
+  place-items: center;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--st-text);
+  cursor: pointer;
 }
 
 .st-search-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
+  display: none;
+  place-items: center;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
   margin-inline-start: auto;
-  padding: 0.45rem 0.9rem;
-  border: 1px solid var(--st-border);
-  border-radius: var(--of-button-radius);
-  color: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: none;
+  color: var(--st-text);
 }
 
-.st-search-link:hover {
-  border-color: var(--st-accent);
-  color: var(--st-accent);
+@media (max-width: 56rem) {
+  .st-header-search {
+    display: none;
+  }
+
+  .st-search-link {
+    display: grid;
+  }
 }
 
-/* The home page's banner, and other pages' headings */
+.st-navbar {
+  border-block-start: 1px solid var(--st-border);
+}
+
+.st-nav .fk-nav-list {
+  justify-content: center;
+}
+
+.st-nav .fk-nav-link {
+  padding-block: 0.7rem;
+  font-size: 0.925rem;
+  font-weight: 650;
+}
+
+/* ---- Banner ----------------------------------------------------------------------------------- */
 
 .st-banner {
-  padding-block: calc(clamp(3.5rem, 11vw, 7.5rem) * var(--of-space-scale, 1));
+  overflow: hidden;
+  padding-block: clamp(3rem, 8vw, 5.5rem);
   background:
     radial-gradient(
-      60rem 30rem at 85% 0%,
-      color-mix(in srgb, var(--st-accent) 18%, transparent),
-      transparent 70%
+      circle at 100% 0%,
+      color-mix(in oklab, var(--st-accent) 20%, transparent),
+      transparent 50%
     ),
     var(--st-surface);
 }
 
 .st-banner-inner {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
+  align-items: center;
+  gap: 3rem;
 }
 
-.st-banner h1 {
-  max-inline-size: 18ch;
-  margin-block: 0;
-  font-size: clamp(2.5rem, 7vw, 4.75rem);
-  font-weight: 800;
-}
-
-.st-banner .of-buttons {
-  margin-block-start: 1.75rem;
-}
-
-.st-heading {
-  padding-block: calc(clamp(2.5rem, 7vw, 4.5rem) * var(--of-space-scale, 1));
-  background: var(--st-surface);
-}
-
-.st-heading-center {
-  text-align: center;
-}
-
-.st-heading h1 {
-  margin-block: 0;
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  font-weight: 800;
+@media (min-width: 56rem) {
+  .st-banner-inner {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
 }
 
 .st-kicker {
-  margin-block: 0 0.75rem;
+  margin: 0 0 0.9rem;
   color: var(--st-accent);
-  font-size: 0.8125rem;
-  font-weight: 700;
+  font-size: 0.8rem;
+  font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
+.st-kicker a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.st-banner h1 {
+  margin: 0;
+  font-size: clamp(2.3rem, 5.5vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
 .st-lede {
-  max-inline-size: 40rem;
-  margin-block: 1rem 0;
+  max-inline-size: 36rem;
+  margin: 1.1rem 0 0;
   color: var(--st-muted);
-  font-size: 1.1875rem;
+  font-size: clamp(1.05rem, 2vw, 1.2rem);
+}
+
+/* Up to three covers of what's new, overlapping at angles on a grid of six by six. */
+.st-collage {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  inline-size: 100%;
+  aspect-ratio: 1 / 0.9;
+  max-inline-size: 34rem;
+  margin-inline: auto;
+}
+
+.st-collage-item {
+  align-self: center;
+  box-shadow: 0 30px 60px -25px rgb(0 0 0 / 0.45);
+  --fk-cover-radius: 1.25rem;
+  transition: transform 0.5s var(--fk-ease);
+}
+
+.st-collage-item-1 {
+  z-index: 2;
+  grid-area: 2 / 1 / 6 / 5;
+  transform: rotate(-5deg);
+}
+
+.st-collage-item-2 {
+  z-index: 1;
+  grid-area: 1 / 3 / 4 / 7;
+  transform: rotate(6deg);
+}
+
+.st-collage-item-3 {
+  z-index: 3;
+  grid-area: 4 / 4 / 7 / 7;
+  transform: rotate(-2deg);
+}
+
+.st-collage:hover .st-collage-item-1 {
+  transform: rotate(-7deg) translateY(-6px);
+}
+
+.st-collage:hover .st-collage-item-2 {
+  transform: rotate(8deg) translateY(-4px);
+}
+
+.st-collage-item-1:only-child {
+  grid-area: 1 / 1 / 7 / 7;
+}
+
+/* ---- Headings and shelves --------------------------------------------------------------------- */
+
+.st-heading {
+  padding-block: clamp(2rem, 5vw, 3.5rem);
+  border-block-end: 1px solid var(--st-border);
+  background: var(--st-surface);
+}
+
+.st-heading h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  font-weight: 800;
+}
+
+.st-heading-center {
+  text-align: center;
 }
 
 .st-heading-center .st-lede {
@@ -268,43 +382,157 @@ main:focus {
 
 .st-page-number {
   display: block;
-  margin-block-start: 0.5rem;
+  margin-block-start: 0.35rem;
   color: var(--st-muted);
   font-size: 1rem;
   font-weight: 500;
 }
 
-/* Shelves of products */
+.st-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: 1rem;
+  color: var(--st-muted);
+  font-size: 0.875rem;
+}
+
+.st-breadcrumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.st-breadcrumbs a:hover {
+  color: var(--st-accent);
+  text-decoration: underline;
+}
 
 .st-shelf-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0.5rem 1rem;
+  gap: 1rem;
   margin-block-end: 1.5rem;
 }
 
 .st-shelf-head h2 {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 800;
 }
 
 .st-count {
   margin: 0;
   color: var(--st-muted);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
+
+.st-empty {
+  padding: 3rem 1.5rem;
+  border: 1px dashed var(--st-border);
+  border-radius: var(--of-radius);
+  color: var(--st-muted);
+  text-align: center;
+}
+
+:where(.store) .of-search {
+  display: flex;
+  gap: 0.5rem;
+  max-inline-size: 36rem;
+  margin-block: 1.5rem 2rem;
+}
+
+.st-heading-center .of-search {
+  margin-inline: auto;
+}
+
+:where(.store) .of-search__input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0.8rem 1.1rem;
+  border: 1px solid var(--st-border);
+  border-radius: 999px;
+  background: var(--st-background);
+  color: inherit;
+  font: inherit;
+}
+
+:where(.store) .of-search__button {
+  padding: 0.8rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--st-text);
+  color: var(--st-background);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---- Collections ------------------------------------------------------------------------------ */
+
+.st-collections {
+  padding-block-start: var(--st-section);
+}
+
+.st-collection-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-collection {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--of-radius-large);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.st-collection-cover {
+  --fk-cover-radius: var(--of-radius-large);
+}
+
+.st-collection-text {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  padding: 2.5rem 1rem 0.9rem;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.6), transparent);
+}
+
+.st-collection-name {
+  font-family: var(--st-heading);
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.st-collection-count {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+:where(.st-collection:hover) .fk-art {
+  transform: scale(1.07);
+}
+
+/* ---- Product cards ---------------------------------------------------------------------------- */
 
 .st-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-  gap: calc(clamp(1rem, 2.5vw, 1.75rem) * var(--of-space-scale, 1));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+  gap: 2rem 1.25rem;
 }
 
 @media (max-width: 30rem) {
   .st-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 0.75rem;
   }
 }
 
@@ -312,57 +540,93 @@ main:focus {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-inline-size: 0;
+  gap: 0.85rem;
 }
 
 .st-card-media {
+  position: relative;
   overflow: hidden;
-  aspect-ratio: 4 / 5;
-  border-radius: var(--of-radius);
-  background: var(--st-surface);
+  border-radius: var(--of-radius-large);
 }
 
-.st-card-image,
-.st-card-image img {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
+.st-card-cover {
+  --fk-cover-radius: var(--of-radius-large);
 }
 
-.st-card-image img {
-  object-fit: cover;
-  transition: transform 0.4s ease;
+:where(.st-card:hover) .fk-cover img,
+:where(.st-card:hover) .fk-art {
+  transform: scale(1.06);
 }
 
-.st-card-placeholder {
-  display: grid;
-  place-items: center;
-  inline-size: 100%;
-  block-size: 100%;
-  background: linear-gradient(
-    135deg,
-    var(--st-surface),
-    color-mix(in srgb, var(--st-accent) 22%, var(--st-surface))
-  );
-  color: color-mix(in srgb, var(--st-accent) 70%, var(--st-text));
-  font-family: var(--st-heading);
-  font-size: clamp(2.5rem, 8vw, 4rem);
+.st-badge {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--st-accent);
+  color: var(--st-on-accent);
+  font-size: 0.72rem;
   font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.st-card-cta {
+  position: absolute;
+  inset-inline: 0.75rem;
+  inset-block-end: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.7rem;
+  border-radius: 999px;
+  background: var(--st-background);
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.5);
+  color: var(--st-text);
+  font-family: var(--st-heading);
+  font-size: 0.9rem;
+  font-weight: 750;
+  opacity: 0;
+  transform: translateY(0.75rem);
+  transition:
+    opacity 0.25s var(--fk-ease),
+    transform 0.3s var(--fk-ease);
+}
+
+.st-card:hover .st-card-cta,
+.st-card:focus-within .st-card-cta {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: none) {
+  .st-card-cta {
+    display: none;
+  }
 }
 
 .st-card-body {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  gap: 0.35rem;
-  padding-block: 0.85rem 0;
+  gap: 0.3rem;
+}
+
+.st-card-collection {
+  margin: 0;
+  color: var(--st-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .st-card-title {
   margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: 0;
+  font-size: 1.05rem;
+  font-weight: 750;
+  line-height: 1.3;
 }
 
 .st-card-title a {
@@ -370,21 +634,21 @@ main:focus {
   text-decoration: none;
 }
 
-/* The title's link covers the whole card, so the card is one target. */
 .st-card-title a::after {
   position: absolute;
   inset: 0;
+  z-index: 1;
   content: "";
+}
+
+.st-card:has(.st-card-title a:focus-visible) {
+  outline: 2px solid var(--st-accent);
+  outline-offset: 4px;
+  border-radius: var(--of-radius-large);
 }
 
 .st-card-title a:focus-visible {
   outline: none;
-}
-
-.st-card:has(.st-card-title a:focus-visible) {
-  outline: 3px solid var(--st-accent);
-  outline-offset: 4px;
-  border-radius: var(--of-radius);
 }
 
 .st-card-excerpt {
@@ -392,118 +656,96 @@ main:focus {
   overflow: hidden;
   margin: 0;
   color: var(--st-muted);
-  font-size: 0.9375rem;
+  font-size: 0.9rem;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
 
-.st-card-cta {
-  align-self: flex-start;
-  margin-block-start: 0.5rem;
-  padding: 0.35rem 0.9rem;
-  border-radius: var(--of-button-radius);
-  background: var(--st-accent);
-  color: var(--st-on-accent);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  transition: filter 0.2s ease;
-}
-
-.st-card:hover .st-card-cta {
-  filter: brightness(1.08);
-}
-
-.st-empty {
-  color: var(--st-muted);
-}
-
-/* One product */
-
-.st-breadcrumbs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-block-end: 1.5rem;
-  color: var(--st-muted);
-  font-size: 0.875rem;
-}
-
-.st-breadcrumbs a {
-  color: inherit;
-}
+/* ---- One product ------------------------------------------------------------------------------ */
 
 .st-product-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: calc(clamp(1.5rem, 4vw, 3.5rem) * var(--of-space-scale, 1));
-  align-items: start;
+  gap: clamp(2rem, 5vw, 4rem);
 }
 
-@media (min-width: 52rem) {
+@media (min-width: 60rem) {
   .st-product-grid {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
   }
 
   .st-product-media {
     position: sticky;
-    inset-block-start: 6rem;
+    inset-block-start: calc(var(--fk-header-height) + 1rem);
   }
-}
-
-.st-product-media {
-  overflow: hidden;
-  border-radius: var(--of-radius-large);
-  background: var(--st-surface);
 }
 
 .st-product-image img {
   display: block;
   inline-size: 100%;
-}
-
-.st-product-placeholder {
-  aspect-ratio: 1;
-  max-block-size: 26rem;
-}
-
-.st-product-info h1 {
-  margin-block: 0;
-  font-size: clamp(2rem, 4.5vw, 3rem);
-  font-weight: 800;
-}
-
-.st-product-info .st-lede {
-  margin-block-end: 1.5rem;
-}
-
-.st-entry-image img {
-  display: block;
-  inline-size: 100%;
-  margin-block-end: 2rem;
   border-radius: var(--of-radius-large);
 }
 
+.st-product-cover {
+  --fk-cover-radius: var(--of-radius-large);
+}
+
+.st-product-info h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  font-weight: 800;
+}
+
+.st-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-facts li {
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--st-border);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+.st-content {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
 .st-content > * {
-  margin-block: 0 1.25em;
+  margin-block: 0 1.2em;
 }
 
 .st-content h2 {
-  margin-block-start: 2em;
-  font-size: 1.625rem;
+  margin-block: 1.8em 0.5em;
+  font-size: 1.45rem;
 }
 
 .st-content h3 {
-  margin-block-start: 1.75em;
-  font-size: 1.3125rem;
+  margin-block: 1.5em 0.5em;
+  font-size: 1.2rem;
 }
 
 .st-content blockquote {
   margin-inline: 0;
-  padding: 0.5rem 1.25rem;
-  border-inline-start: 4px solid var(--st-accent);
-  border-radius: var(--of-radius-small);
+  padding: 1rem 1.25rem;
+  border-radius: var(--of-radius);
   background: var(--st-surface);
+  font-weight: 600;
+}
+
+.st-content blockquote p {
+  margin: 0;
+}
+
+.st-content li::marker {
+  color: var(--st-accent);
 }
 
 .st-content pre {
@@ -511,6 +753,9 @@ main:focus {
   padding: 1rem;
   border-radius: var(--of-radius);
   background: var(--st-surface);
+  direction: ltr;
+  font-size: 0.875rem;
+  text-align: left;
 }
 
 .st-content table {
@@ -520,33 +765,48 @@ main:focus {
 
 .st-content th,
 .st-content td {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--st-border);
+  padding: 0.5rem;
+  border-block-end: 1px solid var(--st-border);
   text-align: start;
 }
 
-.st-content img {
-  border-radius: var(--of-radius);
+.st-entry-image img {
+  display: block;
+  inline-size: 100%;
+  margin-block-end: 2rem;
+  border-radius: var(--of-radius-large);
 }
 
 .st-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  margin: 1.5rem 0 0;
 }
 
 .st-tags a {
-  padding: 0.3rem 0.85rem;
-  border: 1px solid var(--st-border);
-  border-radius: var(--of-button-radius);
-  color: inherit;
-  font-size: 0.875rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: var(--st-surface);
+  color: var(--st-text);
+  font-size: 0.85rem;
+  font-weight: 600;
   text-decoration: none;
 }
 
 .st-tags a:hover {
-  border-color: var(--st-accent);
-  color: var(--st-accent);
+  background: var(--st-accent);
+  color: var(--st-on-accent);
+}
+
+.st-share {
+  margin-block-start: 1.75rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--st-border);
+}
+
+.st-alike {
+  border-block-start: 1px solid var(--st-border);
 }
 
 .st-designed-content :is(h1, h2, h3) {
@@ -557,73 +817,80 @@ main:focus {
   padding-block: 2rem;
 }
 
-/* Footer */
+/* ---- Footer ----------------------------------------------------------------------------------- */
 
 .st-footer {
-  padding-block: calc(clamp(2.5rem, 7vw, 4rem) * var(--of-space-scale, 1)) 1.5rem;
-  background: var(--of-color-contrast, #1c1917);
-  color: var(--of-color-on-contrast, #fbf8f3);
-}
-
-.st-footer a {
-  color: inherit;
+  padding-block: clamp(3rem, 7vw, 4.5rem) 1.5rem;
+  border-block-start: 1px solid var(--st-border);
+  background: var(--st-surface);
+  font-size: 0.925rem;
 }
 
 .st-footer-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 2rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 2.5rem;
+  padding-block-end: 2.5rem;
 }
 
-.st-footer-title {
-  margin: 0;
-  font-family: var(--st-heading);
-  font-size: 1.25rem;
-  font-weight: 800;
+.st-footer-about {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  grid-column: span 2;
+}
+
+@media (max-width: 40rem) {
+  .st-footer-about {
+    grid-column: auto;
+  }
+}
+
+.st-footer-about .fk-brand {
+  color: var(--st-text);
 }
 
 .st-footer-tagline {
-  max-inline-size: 28rem;
-  margin-block: 0.5rem 0;
-  opacity: 0.75;
+  max-inline-size: 24rem;
+  margin: 0;
+  color: var(--st-muted);
 }
 
-.st-footer-menu ul {
+.st-footer-col ul {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
+  flex-direction: column;
+  gap: 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.st-footer-menu .submenu {
+.st-footer-col .submenu {
   display: none;
 }
 
+.st-footer-col a {
+  color: var(--st-text);
+  text-decoration: none;
+}
+
+.st-footer-col a:hover {
+  color: var(--st-accent);
+  text-decoration: underline;
+}
+
+.st-footer-bottom {
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--st-border);
+}
+
 .st-copyright {
-  margin-block: 2.5rem 0;
-  padding-block-start: 1.25rem;
-  border-block-start: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  font-size: 0.875rem;
-  opacity: 0.7;
+  margin: 0;
+  color: var(--st-muted);
+  font-size: 0.85rem;
 }
 
-/* Hover and focus states, last so they win over the plainer rules above. */
-
-.st-nav li:hover > .submenu,
-.st-nav li:focus-within > .submenu {
-  display: flex;
-}
-
-.st-card:hover .st-card-image img {
-  transform: scale(1.04);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .st-card-image img,
-  .st-card-cta {
-    transition: none;
-  }
+/* The comments follow the product closely, without a second section's worth of space. */
+.st-entry + .st-section {
+  padding-block-start: 0;
 }

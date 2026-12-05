@@ -5,13 +5,20 @@ import {
   type RenderableRoute,
   type TemplateProps,
 } from '@funa-cms/core-sdk'
+import AuthorBox from '@funa-cms/theme-kit/AuthorBox.astro'
+import Cover from '@funa-cms/theme-kit/Cover.astro'
 import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
+import { readingLabel } from '@funa-cms/theme-kit/helpers.ts'
 import Picture from '@funa-cms/theme-kit/Picture.astro'
+import PostNav from '@funa-cms/theme-kit/PostNav.astro'
+import ReadingProgress from '@funa-cms/theme-kit/ReadingProgress.astro'
+import ShareLinks from '@funa-cms/theme-kit/ShareLinks.astro'
 import Layout from '../components/Layout.astro'
+import WorkTile from '../components/WorkTile.astro'
 
 /**
- * A post as a case study: a large title band with what it was, the picture at full width, then the
- * story in a reading column. A page built in sections fills the width.
+ * A post as a case study: a large title band with what it was, the picture or artwork at full width,
+ * then the story in a reading column, and more work after it. A page built in sections fills the width.
  */
 type Props = TemplateProps<Extract<RenderableRoute, { kind: 'post' }>>
 
@@ -23,6 +30,8 @@ const own = pageLanguage(page)
 const lang = own.lang !== site.locale ? own.lang : undefined
 const dir = own.dir !== site.direction ? own.dir : undefined
 const title = post.title || 'Untitled'
+const tags = post.terms.filter((term) => term.path !== post.category?.path)
+const more = (route.related.length > 0 ? route.related : page.recent).slice(0, 2)
 ---
 
 <Layout page={page} wide={post.designed}>
@@ -36,9 +45,9 @@ const title = post.title || 'Untitled'
       <article class={`ag-entry ag-entry-${post.type}`} lang={lang} dir={dir}>
         <header class="ag-heading ag-case-heading">
           <div class="ag-container">
-            {!isPage && post.terms[0] && (
+            {!isPage && post.category && (
               <p class="ag-kicker">
-                <a href={post.terms[0].path}>{post.terms[0].name}</a>
+                <a href={post.category.path}>{post.category.name}</a>
               </p>
             )}
             <h1>{title}</h1>
@@ -61,11 +70,15 @@ const title = post.title || 'Untitled'
                     </dd>
                   </div>
                 )}
-                {post.terms.length > 0 && (
+                <div>
+                  <dt>Reading</dt>
+                  <dd>{readingLabel(post.readingMinutes)}</dd>
+                </div>
+                {tags.length > 0 && (
                   <div>
                     <dt>Filed under</dt>
                     <dd>
-                      {post.terms.map((term, index) => (
+                      {tags.map((term, index) => (
                         <>
                           {index > 0 && ', '}
                           <a href={term.path} rel="tag">
@@ -80,13 +93,27 @@ const title = post.title || 'Untitled'
             )}
           </div>
         </header>
-        {post.featuredImage && (
+        {post.featuredImage ? (
           <div class="ag-container ag-case-image">
             <Picture image={post.featuredImage} sizes="(min-width: 80rem) 76rem, 100vw" eager />
           </div>
+        ) : (
+          !isPage && (
+            <div class="ag-container ag-case-image">
+              <Cover item={post} ratio="21/9" sizes="(min-width: 80rem) 76rem, 100vw" />
+            </div>
+          )
         )}
-        <div class="ag-container ag-narrow ag-section">
+        <div class="ag-container ag-narrow ag-section" data-fk-article>
+          {!isPage && <ReadingProgress />}
           <div class="ag-content" set:html={post.contentHtml} />
+          {!isPage && (
+            <footer class="ag-entry-footer">
+              {post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} />}
+              {post.author && <AuthorBox author={post.author} />}
+              <PostNav previous={route.previous} next={route.next} />
+            </footer>
+          )}
         </div>
       </article>
     )
@@ -96,6 +123,22 @@ const title = post.title || 'Untitled'
       <div class="ag-container ag-narrow ag-section">
         <Comments discussion={route.comments} post={post} site={site} />
       </div>
+    )
+  }
+  {
+    !isPage && !post.designed && more.length > 0 && (
+      <section class="ag-container ag-section ag-more" aria-labelledby="ag-more-title">
+        <div class="ag-section-head">
+          <h2 class="ag-section-title" id="ag-more-title">
+            More work
+          </h2>
+        </div>
+        <div class="ag-work">
+          {more.map((item, index) => (
+            <WorkTile item={item} index={index} />
+          ))}
+        </div>
+      </section>
     )
   }
 </Layout>

@@ -27,11 +27,27 @@ import {
   settingsDefaults,
   settingsSchemas,
   siteIconTypes,
+  siteLogoTypes,
   sitePartSlugs,
+  socialLabel,
   termPath,
   themeStyleChoiceOf,
 } from '@funa-cms/shared'
-import { and, count, desc, eq, inArray, isNull, ne, or, type SQL, sql } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from 'drizzle-orm'
 import type { Runtime } from '../runtime'
 import { readCommentPolicy } from './comments'
 import { mediaUrl, publicImage } from './media'
@@ -46,6 +62,9 @@ import { termsOfPost } from './taxonomies'
 
 /** Far past any real archive, and a bound on how large an offset a visitor can ask for. */
 const MAX_PAGE = 10_000
+/** How many of the latest posts, and of the busiest categories, every page carries for its theme. */
+const RECENT_POSTS = 4
+const TOP_TOPICS = 8
 
 export interface SiteImage {
   url: string
@@ -64,6 +83,8 @@ export interface SiteListItem {
   publishedAt: Date | null
   author: { id: string; name: string; path: string } | null
   featuredImage: SiteImage | null
+  category: { name: string; path: string } | null
+  readingMinutes: number
 }
 
 export interface SiteTermLink {
@@ -106,6 +127,9 @@ export type SiteRoute =
       post: SitePost
       /** Null for a post type without comments. Present even when closed, to show past ones. */
       comments: SiteDiscussion | null
+      related: SiteListItem[]
+      previous: SiteListItem | null
+      next: SiteListItem | null
     }
   | {
       kind: 'term'
@@ -203,6 +227,10 @@ export async function toListItems(
   ])
   const authorById = new Map(authors.map((author) => [author.id, author]))
   const imageById = new Map(images.map((image) => [image.id, image]))
+  const categories = await mainCategories(
+    queries,
+    posts.filter((post) => post.type !== 'page').map((post) => post.id),
+  )
   return posts.map((post) => {
     const author = authorById.get(post.authorId)
     return {
@@ -216,8 +244,128 @@ export async function toListItems(
       featuredImage: post.featuredImageId
         ? imageOf(runtime, imageById.get(post.featuredImageId))
         : null,
+      category: categories.get(post.id) ?? null,
+      readingMinutes: readingMinutesOf(post.contentHtml ?? ''),
     }
   })
+}
+
+/**
+ * Each post's main category, for a card's label: its first term in `category`, or else in another
+ * nested taxonomy, by the order the post lists them. Posts with none are left out of the map.
+ */
+async function mainCategories(
+  queries: CommonQueries,
+  postIds: readonly string[],
+): Promise<Map<string, { name: string; path: string }>> {
+  if (postIds.length === 0) return new Map()
+  const { db, schema } = queries
+  const { termRelationships: links, terms, taxonomies } = schema
+  const rows = await inSlices(postIds, (slice) =>
+    db
+      .select({
+        postId: links.postId,
+        sortOrder: links.sortOrder,
+        name: terms.name,
+        slug: terms.slug,
+        taxonomy: taxonomies.slug,
+      })
+      .from(links)
+      .innerJoin(terms, eq(terms.id, links.termId))
+      .innerJoin(taxonomies, eq(taxonomies.id, terms.taxonomyId))
+      .where(and(inArray(links.postId, slice), eq(taxonomies.hierarchical, true))),
+  )
+  const kindRank = (taxonomy: string) => (taxonomy === 'category' ? 0 : 1)
+  rows.sort(
+    (a, b) =>
+      kindRank(a.taxonomy) - kindRank(b.taxonomy) ||
+      a.sortOrder - b.sortOrder ||
+      a.name.localeCompare(b.name),
+  )
+  const found = new Map<string, { name: string; path: string }>()
+  for (const row of rows) {
+    if (!found.has(row.postId)) {
+      found.set(row.postId, { name: row.name, path: termPath(row.taxonomy, row.slug) })
+    }
+  }
+  return found
+}
+
+/**
+ * What a post page links on to: up to three posts sharing a category or tag with it, and the posts of
+ * its type published just before and after. Pages stand alone, so they get none.
+ */
+async function postNeighbours(
+  runtime: Runtime,
+  queries: CommonQueries,
+  post: Post,
+): Promise<{ related: SiteListItem[]; previous: SiteListItem | null; next: SiteListItem | null }> {
+  if (post.type === 'page') return { related: [], previous: null, next: null }
+  const { db, schema } = queries
+  const { posts } = schema
+  const sameKind = and(
+    eq(posts.type, post.type),
+    eq(posts.status, 'published'),
+    ne(posts.id, post.id),
+  )
+  const termIds = await termIdsOf(queries, post.id)
+  const at = post.publishedAt
+  const [related, before, after] = await Promise.all([
+    termIds.length > 0
+      ? db
+          .select()
+          .from(posts)
+          .where(
+            and(
+              sameKind,
+              inArray(
+                posts.id,
+                db
+                  .select({ id: schema.termRelationships.postId })
+                  .from(schema.termRelationships)
+                  .where(inArray(schema.termRelationships.termId, termIds.slice(0, 50))),
+              ),
+            ),
+          )
+          .orderBy(desc(posts.publishedAt), desc(posts.id))
+          .limit(3)
+      : [],
+    // A draft has no date yet, so everything published comes before it.
+    db
+      .select()
+      .from(posts)
+      .where(
+        and(
+          sameKind,
+          at
+            ? or(lt(posts.publishedAt, at), and(eq(posts.publishedAt, at), lt(posts.id, post.id)))
+            : undefined,
+        ),
+      )
+      .orderBy(desc(posts.publishedAt), desc(posts.id))
+      .limit(1),
+    at
+      ? db
+          .select()
+          .from(posts)
+          .where(
+            and(
+              sameKind,
+              or(gt(posts.publishedAt, at), and(eq(posts.publishedAt, at), gt(posts.id, post.id))),
+            ),
+          )
+          .orderBy(asc(posts.publishedAt), asc(posts.id))
+          .limit(1)
+      : [],
+  ])
+  const items = await toListItems(runtime, queries, [...related, ...before, ...after])
+  const byId = new Map(items.map((item) => [item.id, item]))
+  const pick = (row: Post | undefined) => (row ? (byId.get(row.id) ?? null) : null)
+  return {
+    related: related.flatMap((row) => byId.get(row.id) ?? []),
+    previous: pick(before[0]),
+    next: pick(after[0]),
+  }
 }
 
 /** Published posts matching `where`, newest first, one page of them. */
@@ -334,14 +482,16 @@ async function postRoute(
   if (decoded(path) !== requested) return { kind: 'redirect', location: path }
   const supportsComments =
     runtime.content.getPostType(post.type)?.supports.includes('comments') ?? false
-  const [sitePostValue, threads, policy] = await Promise.all([
+  const [sitePostValue, threads, policy, neighbours] = await Promise.all([
     sitePost(runtime, queries, post, path),
     supportsComments ? commentThreads(queries, post.id, commentPage) : null,
     supportsComments ? readCommentPolicy(runtime) : null,
+    postNeighbours(runtime, queries, post),
   ])
   return {
     kind: 'post',
     post: sitePostValue,
+    ...neighbours,
     comments:
       threads && policy
         ? { ...threads, open: sitePostValue.commentsOpen, requireSignIn: policy.requireSignIn }
@@ -373,6 +523,8 @@ export async function readSite(queries: CommonQueries) {
         'site.reading',
         'site.css',
         'site.icon',
+        'site.logo',
+        'site.social',
         'theme.fonts',
       ]),
     )
@@ -385,6 +537,8 @@ export async function readSite(queries: CommonQueries) {
       | 'site.reading'
       | 'site.css'
       | 'site.icon'
+      | 'site.logo'
+      | 'site.social'
       | 'theme.fonts',
   >(
     key: K,
@@ -399,6 +553,8 @@ export async function readSite(queries: CommonQueries) {
     reading: read('site.reading'),
     css: read('site.css').css,
     iconId: read('site.icon').mediaId,
+    logo: read('site.logo'),
+    social: read('site.social').links,
     fonts: read('theme.fonts'),
   }
 }
@@ -733,7 +889,11 @@ async function previewRoute(
   requested: string,
 ): Promise<SiteRoute> {
   const path = (await pathsFor(runtime, queries, [post])).get(post.id) ?? requested
-  return { kind: 'post', post: await sitePost(runtime, queries, post, path), comments: null }
+  const [sitePostValue, neighbours] = await Promise.all([
+    sitePost(runtime, queries, post, path),
+    postNeighbours(runtime, queries, post),
+  ])
+  return { kind: 'post', post: sitePostValue, comments: null, ...neighbours }
 }
 
 type PartSlug = (typeof sitePartSlugs)[number]
@@ -857,6 +1017,67 @@ function listingFor(route: SiteRoute, siteTitle: string): RenderListing | null {
     default:
       return null
   }
+}
+
+/** The logo chosen under Theme, ready to show, or null when there's none or its image has gone. */
+async function siteLogo(
+  runtime: Runtime,
+  queries: CommonQueries,
+  logo: SettingsValue<'site.logo'>,
+): Promise<{ image: SiteImage; showTitle: boolean } | null> {
+  if (!logo.mediaId) return null
+  const { db, schema } = queries
+  const [media] = await db.select().from(schema.media).where(eq(schema.media.id, logo.mediaId))
+  if (!media || !(siteLogoTypes as readonly string[]).includes(media.mimeType)) return null
+  const image = imageOf(runtime, media)
+  return image ? { image, showTitle: logo.showTitle } : null
+}
+
+/** The latest published posts, leaving out the one being shown, for footers and sidebars. */
+async function recentPosts(
+  runtime: Runtime,
+  queries: CommonQueries,
+  exceptId: string | null,
+): Promise<SiteListItem[]> {
+  const { db, schema } = queries
+  const { posts } = schema
+  const rows = await db
+    .select()
+    .from(posts)
+    .where(
+      and(
+        eq(posts.type, 'post'),
+        eq(posts.status, 'published'),
+        exceptId ? ne(posts.id, exceptId) : undefined,
+      ),
+    )
+    .orderBy(desc(posts.publishedAt), desc(posts.id))
+    .limit(RECENT_POSTS)
+  return toListItems(runtime, queries, rows)
+}
+
+/** The categories with the most published posts, most first, then by name. */
+async function topTopics(
+  queries: CommonQueries,
+): Promise<{ name: string; path: string; count: number }[]> {
+  const { db, schema } = queries
+  const { terms, taxonomies, termRelationships: links, posts } = schema
+  const total = count(posts.id)
+  const rows = await db
+    .select({ name: terms.name, slug: terms.slug, total })
+    .from(terms)
+    .innerJoin(taxonomies, eq(taxonomies.id, terms.taxonomyId))
+    .innerJoin(links, eq(links.termId, terms.id))
+    .innerJoin(posts, and(eq(posts.id, links.postId), eq(posts.status, 'published')))
+    .where(eq(taxonomies.slug, 'category'))
+    .groupBy(terms.id, terms.name, terms.slug)
+    .orderBy(desc(total), asc(terms.name))
+    .limit(TOP_TOPICS)
+  return rows.map((row) => ({
+    name: row.name,
+    path: termPath('category', row.slug),
+    count: Number(row.total),
+  }))
 }
 
 /** A list item as themes are given it, with dates as text. */
@@ -993,7 +1214,12 @@ export async function sitePage(
         : null
   const theme = look ?? { slug: site.theme.slug, options: site.theme.options }
   const choice = themeStyleChoiceOf(theme.options)
-  const fonts = await siteFonts(runtime, queries, site.fonts)
+  const [fonts, logo, recent, topics] = await Promise.all([
+    siteFonts(runtime, queries, site.fonts),
+    siteLogo(runtime, queries, site.logo),
+    recentPosts(runtime, queries, route.kind === 'post' ? route.post.id : null),
+    topTopics(queries),
+  ])
   const pageCss = route.kind === 'post' ? await pageCssFor(queries, route.post.id, draft) : ''
   const customCss = [site.css, pageCss].filter((css) => css.trim() !== '').join('\n')
   return {
@@ -1006,12 +1232,16 @@ export async function sitePage(
       // A theme's look may set the direction itself, whatever the site's language says.
       direction: choice.direction ?? site.general.direction,
       timezone: site.general.timezone,
+      logo,
+      social: site.social.map((link) => ({ ...link, name: socialLabel(link.network) })),
     },
     menus,
     theme: { slug: theme.slug, options: choice, fonts },
     parts,
     preview,
     customCss: customCss === '' ? null : cssForStyleElement(customCss),
+    recent,
+    topics,
     route,
   }
 }

@@ -1,11 +1,19 @@
 ---
 import type { ThemePage } from '@funa-cms/core-sdk'
+import BackToTop from '@funa-cms/theme-kit/BackToTop.astro'
 import BlockScripts from '@funa-cms/theme-kit/BlockScripts.astro'
+import Brand from '@funa-cms/theme-kit/Brand.astro'
 import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
+import FooterLists from '@funa-cms/theme-kit/FooterLists.astro'
 import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
+import { findMenuLink } from '@funa-cms/theme-kit/helpers.ts'
 import Menu from '@funa-cms/theme-kit/Menu.astro'
+import MobileMenu from '@funa-cms/theme-kit/MobileMenu.astro'
+import NavMenu from '@funa-cms/theme-kit/NavMenu.astro'
 import PreviewBar from '@funa-cms/theme-kit/PreviewBar.astro'
 import SitePart from '@funa-cms/theme-kit/SitePart.astro'
+import SocialLinks from '@funa-cms/theme-kit/SocialLinks.astro'
+import ThemeScripts from '@funa-cms/theme-kit/ThemeScripts.astro'
 import ThemeStyle from '@funa-cms/theme-kit/ThemeStyle.astro'
 import '@funa-cms/core-sdk/blocks.css'
 import '@funa-cms/theme-kit/kit.css'
@@ -25,6 +33,9 @@ const fullWidth = wide || built !== null
 const { site } = page
 const primary = page.menus['primary'] ?? []
 const footer = page.menus['footer'] ?? []
+// The invitation leads to the site's Contact page, or else to the theme's own footer.
+const contact = findMenuLink([...primary, ...footer], /contact/i)
+const invite = contact?.href ?? (page.parts.footer ? null : '#contact')
 const year = new Date().getUTCFullYear()
 ---
 
@@ -45,27 +56,18 @@ const year = new Date().getUTCFullYear()
       page.parts.header ? (
         <SitePart part="header" html={page.parts.header} />
       ) : (
-        <header class="ag-header">
+        <header class="ag-header" data-fk-header>
           <div class="ag-container ag-header-row">
-            <a class="ag-brand" href="/" rel="home">
-              <span class="ag-brand-mark" aria-hidden="true" />
-              {site.title}
-            </a>
-            {
-              primary.length > 0 && (
-                <nav class="ag-nav" aria-label="Main">
-                  <Menu items={primary} />
-                </nav>
-              )
-            }
-            {
-              // The invitation is in the theme's own footer, so the link only shows with it.
-              !page.parts.footer && (
-                <a class="ag-header-cta" href="#contact">
+            <Brand site={site} />
+            {primary.length > 0 && <NavMenu items={primary} label="Main" class="ag-nav" />}
+            <div class="ag-header-actions">
+              {invite && (
+                <a class="ag-header-cta" href={invite}>
                   Get in touch
                 </a>
-              )
-            }
+              )}
+              <MobileMenu items={primary} site={site} />
+            </div>
           </div>
         </header>
       )
@@ -80,25 +82,34 @@ const year = new Date().getUTCFullYear()
         <footer class="ag-footer" id="contact">
           <div class="ag-container">
             <p class="ag-footer-kicker">Have a project in mind?</p>
-            <p class="ag-footer-statement">Let’s work together.</p>
+            {contact ? (
+              <a class="ag-footer-statement" href={contact.href}>
+                Let’s work together <span aria-hidden="true">↗</span>
+              </a>
+            ) : (
+              <p class="ag-footer-statement">Let’s work together.</p>
+            )}
             <div class="ag-footer-grid">
-              <div>
-                <p class="ag-footer-title">{site.title}</p>
+              <div class="ag-footer-about">
+                <Brand site={site} />
                 {site.tagline && <p class="ag-footer-tagline">{site.tagline}</p>}
+                <SocialLinks site={site} />
               </div>
-              {
-                footer.length > 0 && (
-                  <nav class="ag-footer-menu" aria-label="Footer">
-                    <Menu items={footer} />
-                  </nav>
-                )
-              }
+              <FooterLists page={page} show={['topics']} />
+              {footer.length > 0 && (
+                <nav class="ag-footer-menu fk-footer-col" aria-label="Footer">
+                  <h2 class="fk-footer-heading">Studio</h2>
+                  <Menu items={footer} />
+                </nav>
+              )}
             </div>
             <p class="ag-copyright">© {year} {site.title}</p>
           </div>
         </footer>
       )
     }
+    <BackToTop />
     <BlockScripts />
+    <ThemeScripts />
   </body>
 </html>

@@ -1,8 +1,10 @@
 /*
- * Folio: a portfolio theme. Colours and fonts come from the site's chosen palette and pairing, as
- * --theme-* and --of-color-* variables on :root. Logical properties throughout, for right-to-left.
+ * Folio: a portfolio. A quiet header, a large statement, a wall of work in a varied rhythm whose
+ * titles rise over the covers, project pages with a row of details, and a footer that says hello.
+ * Colours and fonts come from the site's chosen palette and pairing, as --theme-* and --of-color-*
+ * variables on :root. Logical properties throughout, for right-to-left.
  */
-:root {
+:where(:root:has(> body.folio)) {
   color-scheme: light dark;
   --fo-text: var(--theme-text, #111111);
   --fo-muted: var(--theme-muted, #6b6760);
@@ -10,15 +12,24 @@
   --fo-background: var(--of-color-background, #f7f5f0);
   --fo-surface: var(--of-color-surface, #ebe7de);
   --fo-accent: var(--of-color-accent, #111111);
+  --fo-on-accent: var(--of-color-on-accent, #ffffff);
   --fo-heading: var(--theme-font-heading, "Helvetica Neue", Arial, sans-serif);
   --fo-body: var(--theme-font-body, "Helvetica Neue", Arial, sans-serif);
   --fo-gutter: calc(clamp(1rem, 4vw, 3rem) * var(--of-space-scale, 1));
   --fo-measure: calc(40rem * var(--of-width-scale, 1));
+  --fo-width: calc(90rem * var(--of-width-scale, 1));
   --of-radius: 0;
   --of-button-radius: 0;
   --of-content-width: calc(76rem * var(--of-width-scale, 1));
   --of-wide-width: calc(96rem * var(--of-width-scale, 1));
   --of-gutter: var(--fo-gutter);
+}
+
+/* The kit's settings for this theme, above the kit's own defaults. */
+:root:has(> body.folio) {
+  --fk-radius: 0.4rem;
+  --fk-radius-large: 0.6rem;
+  --fk-header-height: 4.5rem;
 }
 
 *,
@@ -32,27 +43,30 @@ html {
   text-size-adjust: 100%;
 }
 
-body {
+body:where(.folio) {
   margin: 0;
   background: var(--fo-background);
   color: var(--fo-text);
   font-family: var(--fo-body);
-  font-size: 1rem;
+  font-size: 1.0625rem;
   line-height: 1.6;
   overflow-wrap: break-word;
 }
 
-h1,
-h2,
-h3 {
+:where(.folio) :is(h1, h2, h3) {
   font-family: var(--fo-heading);
-  font-weight: 500;
+  letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
-a {
-  color: inherit;
+:where(.folio) a {
+  color: var(--fo-text);
   text-underline-offset: 0.2em;
+}
+
+:where(.folio) :focus-visible {
+  outline: 2px solid var(--fo-text);
+  outline-offset: 3px;
 }
 
 img,
@@ -70,79 +84,97 @@ main:focus {
   outline: none;
 }
 
+.fo-wrap {
+  inline-size: 100%;
+  max-inline-size: calc(var(--fo-width) + 2 * var(--fo-gutter));
+  margin-inline: auto;
+  padding-inline: var(--fo-gutter);
+}
+
 .fo-main {
-  padding: 0 var(--fo-gutter) 4rem;
+  padding-block: 0 5rem;
 }
 
 .fo-canvas {
   padding-inline: 0;
 }
 
-/* Header: the name on one side, the menu on the other, nothing else. */
+/* ---- Header ----------------------------------------------------------------------------------- */
 
 .fo-header {
+  background: color-mix(in oklab, var(--fo-background) 90%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.fo-header[data-scrolled] {
+  border-block-end: 1px solid var(--fo-border);
+}
+
+.fo-header-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 2rem;
-  padding: clamp(1.25rem, 3vw, 2rem) var(--fo-gutter);
+  gap: 1.5rem;
+  min-block-size: var(--fk-header-height);
 }
 
-.fo-brand {
-  display: flex;
-  flex-direction: column;
-  text-decoration: none;
+.fo-header .fk-mark {
+  border-radius: 999px;
+  background: var(--fo-text);
+  box-shadow: none;
+  color: var(--fo-background);
 }
 
-.fo-name {
-  font-family: var(--fo-heading);
-  font-size: 1.25rem;
-  font-weight: 600;
+.fo-nav .fk-nav-link {
+  font-weight: 500;
 }
 
-.fo-tagline {
-  color: var(--fo-muted);
-  font-size: 0.875rem;
+/* ---- Front page and headings ------------------------------------------------------------------ */
+
+.fo-intro {
+  padding-block: clamp(3rem, 10vw, 7rem) clamp(2rem, 5vw, 3rem);
 }
 
-.fo-nav ul,
-.fo-footer-menu ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fo-nav a,
-.fo-footer-menu a {
-  text-decoration: none;
-}
-
-.fo-nav a:hover,
-.fo-nav a[aria-current="page"] {
-  text-decoration: underline;
-}
-
-/* Submenus sit in line, as the menu itself is short and plain. */
-.fo-nav .submenu {
+.fo-intro-kicker {
   display: inline-flex;
-  margin-inline-start: 0.5rem;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
   color: var(--fo-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-/* Lists of work */
+.fo-intro-kicker::before {
+  inline-size: 2.5rem;
+  block-size: 1px;
+  background: currentColor;
+  content: "";
+}
+
+.fo-intro-text {
+  max-inline-size: 22ch;
+  margin: 0;
+  font-family: var(--fo-heading);
+  font-size: clamp(2.4rem, 7vw, 5.5rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-wrap: balance;
+}
 
 .fo-page-header {
-  max-inline-size: var(--fo-measure);
-  padding-block: clamp(1.5rem, 5vw, 3.5rem);
+  padding-block: clamp(2.5rem, 7vw, 5rem) 2rem;
 }
 
 .fo-page-header h1 {
   margin: 0;
-  font-size: clamp(2rem, 6vw, 4rem);
+  font-size: clamp(2.4rem, 6vw, 4.5rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
 }
 
 .fo-page-number {
@@ -150,135 +182,322 @@ main:focus {
   margin-block-start: 0.5rem;
   color: var(--fo-muted);
   font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
-.fo-description {
+.fo-description,
+.fo-empty {
+  max-inline-size: var(--fo-measure);
   color: var(--fo-muted);
-  font-size: 1.125rem;
+  font-size: 1.15rem;
 }
+
+.fo-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: 2.5rem;
+}
+
+.fo-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--fo-border);
+  border-radius: 999px;
+  color: var(--fo-text);
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.fo-filter:hover {
+  border-color: var(--fo-text);
+}
+
+.fo-filter[aria-current="page"] {
+  border-color: var(--fo-text);
+  background: var(--fo-text);
+  color: var(--fo-background);
+}
+
+.fo-filter-count {
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
+:where(.folio) .of-search {
+  display: flex;
+  gap: 0.5rem;
+  max-inline-size: 34rem;
+  margin-block: 1.5rem 2.5rem;
+}
+
+:where(.folio) .of-search__input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0.75rem 0;
+  border: 0;
+  border-block-end: 2px solid var(--fo-text);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.2rem;
+}
+
+:where(.folio) .of-search__input:focus {
+  outline: none;
+  border-color: var(--fo-accent);
+}
+
+:where(.folio) .of-search__button {
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fo-text);
+  color: var(--fo-background);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---- The wall of work ------------------------------------------------------------------------- */
 
 .fo-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  grid-auto-flow: dense;
   gap: clamp(1rem, 2.5vw, 2rem);
 }
 
+@media (min-width: 48rem) {
+  .fo-tile-wide {
+    grid-column: span 2;
+  }
+}
+
+.fo-tiles-two {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+}
+
+.fo-tile {
+  min-inline-size: 0;
+}
+
 .fo-tile-link {
-  display: block;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  color: inherit;
   text-decoration: none;
 }
 
-.fo-tile-image img,
-.fo-tile-placeholder {
-  display: block;
-  inline-size: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+/* Covers mix the accent with a warm clay, so they vary in colour even on a black-and-white palette. */
+.fo-tile-cover,
+.fo-entry-image,
+.fo-next-cover {
+  --fk-accent: color-mix(in oklch, var(--fo-accent) 45%, #b8794a);
+  --fk-cover-radius: var(--fk-radius-large);
 }
 
-.fo-tile-image {
-  transition: opacity 0.2s;
-}
-
-.fo-tile-link:hover .fo-tile-image {
-  opacity: 0.85;
-}
-
-.fo-tile-placeholder {
-  display: flex;
-  align-items: flex-end;
-  padding: 1.25rem;
-  background: var(--fo-surface);
-  font-family: var(--fo-heading);
-  font-size: clamp(1.25rem, 3vw, 1.75rem);
-  line-height: 1.15;
+:where(.fo-tile-link:hover) .fk-cover img,
+:where(.fo-tile-link:hover) .fk-art {
+  transform: scale(1.06);
 }
 
 .fo-tile-caption {
+  position: relative;
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-block: 0.75rem;
-  border-block-end: 1px solid var(--fo-border);
+  flex-direction: column;
+  gap: 0.2rem;
+  padding-inline-end: 2.5rem;
 }
 
-.fo-tile-text .fo-tile-title {
-  /* The placeholder already shows it, large. */
+.fo-tile-category {
   color: var(--fo-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-.fo-tile-caption time {
-  flex: none;
-  color: var(--fo-muted);
-  font-size: 0.875rem;
+.fo-tile-title {
+  font-family: var(--fo-heading);
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 
-.fo-tile-link:focus-visible {
-  outline: 3px solid var(--fo-accent);
-  outline-offset: 4px;
+.fo-tile-wide .fo-tile-title {
+  font-size: clamp(1.4rem, 2.5vw, 1.9rem);
 }
 
-.fo-empty {
-  color: var(--fo-muted);
+.fo-tile-arrow {
+  position: absolute;
+  inset-block-start: 0.1rem;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 2.1rem;
+  block-size: 2.1rem;
+  border: 1px solid var(--fo-border);
+  border-radius: 999px;
+  font-size: 0.95rem;
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    transform 0.3s var(--fk-ease);
+}
+
+.fo-tile-link:hover .fo-tile-arrow,
+.fo-tile-link:focus-visible .fo-tile-arrow {
+  border-color: var(--fo-text);
+  background: var(--fo-text);
+  color: var(--fo-background);
+  transform: rotate(45deg);
 }
 
 .fo-pagination {
-  max-inline-size: var(--fo-measure);
+  margin-block-start: 1rem;
 }
 
-/* One piece */
+/* ---- One piece of work ------------------------------------------------------------------------ */
+
+.fo-entry-header {
+  padding-block: clamp(2.5rem, 8vw, 5.5rem) 2.5rem;
+}
+
+.fo-entry-header h1 {
+  max-inline-size: 20ch;
+  margin: 0;
+  font-size: clamp(2.5rem, 7vw, 5.25rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.fo-entry-lede {
+  max-inline-size: 38rem;
+  margin: 1.5rem 0 0;
+  color: var(--fo-muted);
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  line-height: 1.5;
+}
+
+.fo-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 1.25rem 2rem;
+  margin: 2.5rem 0 0;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--fo-border);
+}
+
+.fo-facts dt {
+  margin-block-end: 0.3rem;
+  color: var(--fo-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.fo-facts dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.fo-facts a {
+  text-decoration: none;
+}
+
+.fo-facts a:hover {
+  text-decoration: underline;
+}
+
+.fo-fact-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.fo-entry-image {
+  margin-block-end: clamp(2.5rem, 6vw, 4rem);
+  --fk-cover-radius: var(--fk-radius-large);
+}
 
 .fo-entry-image img {
   display: block;
   inline-size: 100%;
-  max-block-size: 85vh;
-  object-fit: contain;
-  background: var(--fo-surface);
+  border-radius: var(--fk-radius-large);
 }
 
-.fo-entry-header,
-.fo-content,
-.fo-comments {
+.fo-entry-body {
   max-inline-size: var(--fo-measure);
   margin-inline: auto;
 }
 
-.fo-entry-header {
-  padding-block: clamp(1.5rem, 4vw, 3rem) 1rem;
-}
-
-.fo-entry-header h1 {
-  margin: 0;
-  font-size: clamp(2rem, 5vw, 3.5rem);
-}
-
-.fo-entry-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1rem;
-  color: var(--fo-muted);
+.fo-content {
+  font-size: 1.15rem;
+  line-height: 1.75;
 }
 
 .fo-content > * {
-  margin-block: 0 1.25em;
+  margin-block: 0 1.3em;
 }
 
-.fo-content img {
-  display: block;
+.fo-content h2 {
+  margin-block: 2.2em 0.6em;
+  font-size: 1.8rem;
+  font-weight: 600;
+}
+
+.fo-content h3 {
+  margin-block: 1.8em 0.5em;
+  font-size: 1.35rem;
+  font-weight: 600;
 }
 
 .fo-content blockquote {
-  margin-inline: 0;
-  padding-inline-start: 1.25rem;
-  border-inline-start: 2px solid var(--fo-text);
+  margin: 2.5rem 0;
+  padding: 0;
   font-family: var(--fo-heading);
-  font-size: 1.25rem;
+  font-size: clamp(1.5rem, 3vw, 2.1rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.fo-content blockquote::before {
+  display: block;
+  margin-block-end: 0.5rem;
+  color: var(--fo-muted);
+  content: "“";
+  font-size: 3rem;
+  line-height: 0.6;
+}
+
+.fo-content blockquote p {
+  margin: 0;
 }
 
 .fo-content pre {
   overflow-x: auto;
   padding: 1rem;
+  border-radius: var(--fk-radius);
   background: var(--fo-surface);
+  direction: ltr;
+  font-size: 0.9rem;
+  text-align: left;
 }
 
 .fo-content table {
@@ -293,39 +512,159 @@ main:focus {
   text-align: start;
 }
 
+.fo-share {
+  margin-block-start: 3rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--fo-border);
+}
+
 .fo-designed-content .of-flow {
   padding-block: 2rem;
 }
 
 .fo-comments {
-  padding-inline: var(--fo-gutter);
+  max-inline-size: var(--fo-measure);
+  margin-inline: auto;
 }
 
 .fo-canvas .fo-comments {
   padding-block: 2rem;
 }
 
-.fo-not-found {
-  min-block-size: 50vh;
+/* The next piece of work, a banner across the page. */
+.fo-next {
+  display: grid;
+  align-items: center;
+  gap: 2rem;
+  margin-block-start: 5rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border-radius: var(--fk-radius-large);
+  background: var(--fo-text);
+  color: var(--fo-background);
+  text-decoration: none;
+  transition: transform 0.35s var(--fk-ease);
 }
 
-/* Footer */
+@media (min-width: 48rem) {
+  .fo-next {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+}
+
+.fo-next:hover {
+  color: var(--fo-background);
+  transform: translateY(-4px);
+}
+
+.fo-next-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.fo-next-kicker {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  opacity: 0.65;
+  text-transform: uppercase;
+}
+
+.fo-next-title {
+  font-family: var(--fo-heading);
+  font-size: clamp(1.8rem, 4.5vw, 3.2rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.fo-next:hover .fk-art,
+.fo-next:hover .fk-cover img {
+  transform: scale(1.05);
+}
+
+.fo-more {
+  margin-block-start: 4.5rem;
+}
+
+.fo-more h2 {
+  margin: 0 0 1.5rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.fo-not-found {
+  min-block-size: 0;
+  padding-block-end: 3rem;
+}
+
+.fo-link {
+  font-weight: 600;
+}
+
+/* ---- Footer ----------------------------------------------------------------------------------- */
 
 .fo-footer {
+  padding-block: clamp(3.5rem, 9vw, 6rem) 2rem;
+  border-block-start: 1px solid var(--fo-border);
+}
+
+.fo-footer-kicker {
+  margin: 0 0 0.75rem;
+  color: var(--fo-muted);
+  font-size: 0.95rem;
+}
+
+.fo-footer-big {
+  display: inline-block;
+  margin: 0;
+  font-family: var(--fo-heading);
+  font-size: clamp(3rem, 11vw, 8rem);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+  text-decoration: none;
+  transition: color 0.25s;
+}
+
+a.fo-footer-big:hover {
+  color: var(--fo-accent);
+}
+
+.fo-footer-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem 2rem;
-  padding: 2rem var(--fo-gutter);
-  border-block-start: 1px solid var(--fo-border);
-  color: var(--fo-muted);
-  font-size: 0.875rem;
+  gap: 1.5rem;
+  margin-block-start: clamp(2.5rem, 6vw, 4rem);
+  padding-block: 1.5rem;
+  border-block: 1px solid var(--fo-border);
+}
+
+.fo-footer-menu ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .fo-footer-menu .submenu {
   display: none;
 }
 
+.fo-footer-menu a {
+  text-decoration: none;
+}
+
+.fo-footer-menu a:hover {
+  text-decoration: underline;
+}
+
 .fo-copyright {
-  margin: 0;
+  margin: 1.5rem 0 0;
+  color: var(--fo-muted);
+  font-size: 0.875rem;
 }

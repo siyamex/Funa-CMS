@@ -1,13 +1,14 @@
 ---
 import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import Cover from '@funa-cms/theme-kit/Cover.astro'
 import Pagination from '@funa-cms/theme-kit/Pagination.astro'
 import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
 import Layout from '../components/Layout.astro'
 import ProductCard from '../components/ProductCard.astro'
 
 /**
- * Lists as a shop's shelves: the home page opens with a banner, a category is a collection, and every
- * list shows its posts as product cards.
+ * Lists as a shop's shelves: the home page opens with a banner and the collections to shop by, a
+ * category is a collection, and every list shows its posts as product cards.
  */
 type Props = TemplateProps<Exclude<RenderableRoute, { kind: 'post' } | { kind: 'notFound' }>>
 
@@ -39,6 +40,7 @@ const empty =
       ? 'Nothing matched. Try other words.'
       : 'What are you looking for?'
     : 'Nothing is on the shelves here yet.'
+const collage = front ? listing.items.slice(0, 3) : []
 ---
 
 <Layout page={page}>
@@ -46,14 +48,28 @@ const empty =
     front ? (
       <section class="st-banner">
         <div class="st-container st-banner-inner">
-          <p class="st-kicker">Welcome</p>
-          <h1>{site.title}</h1>
-          {site.tagline && <p class="st-lede">{site.tagline}</p>}
-          {listing.items.length > 0 && (
-            <div class="of-buttons">
-              <a class="of-button of-button--primary of-button--large" href="#products">
-                Shop now
-              </a>
+          <div class="st-banner-text">
+            <p class="st-kicker">Welcome to {site.title}</p>
+            <h1>{site.tagline || 'Good things, chosen with care.'}</h1>
+            <p class="st-lede">Browse our newest picks, or find exactly what you’re after by collection.</p>
+            {listing.items.length > 0 && (
+              <div class="st-banner-actions">
+                <a class="st-button" href="#products">
+                  Shop new in
+                </a>
+                {page.topics.length > 0 && (
+                  <a class="st-button st-button-ghost" href="#collections">
+                    Browse collections
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+          {collage.length > 0 && (
+            <div class={`st-collage st-collage-${collage.length}`} aria-hidden="true">
+              {collage.map((item, index) => (
+                <Cover class={`st-collage-item st-collage-item-${index + 1}`} item={item} ratio="1/1" sizes="16rem" eager={index === 0} />
+              ))}
             </div>
           )}
         </div>
@@ -61,7 +77,11 @@ const empty =
     ) : (
       <header class="st-heading">
         <div class="st-container">
-          {kicker && <p class="st-kicker">{kicker}</p>}
+          <nav class="st-breadcrumbs" aria-label="Breadcrumbs">
+            <a href="/">Shop</a>
+            <span aria-hidden="true">/</span>
+            <span>{kicker ?? heading}</span>
+          </nav>
           <h1>
             {heading}
             {later && <span class="st-page-number">{later}</span>}
@@ -69,6 +89,30 @@ const empty =
           {description && <p class="st-lede">{description}</p>}
         </div>
       </header>
+    )
+  }
+  {
+    front && page.topics.length > 0 && (
+      <section class="st-container st-collections" id="collections" aria-labelledby="st-collections-title">
+        <div class="st-shelf-head">
+          <h2 id="st-collections-title">Shop by collection</h2>
+        </div>
+        <ul class="st-collection-grid">
+          {page.topics.slice(0, 6).map((topic) => (
+            <li>
+              <a class="st-collection" href={topic.path}>
+                <Cover class="st-collection-cover" item={{ title: topic.name, featuredImage: null, category: null }} ratio="4/3" sizes="14rem" />
+                <span class="st-collection-text">
+                  <span class="st-collection-name">{topic.name}</span>
+                  <span class="st-collection-count">
+                    {topic.count} {topic.count === 1 ? 'item' : 'items'}
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
     )
   }
   <div class="st-container st-section" id="products">
@@ -87,7 +131,7 @@ const empty =
       ) : (
         <div class="st-grid">
           {listing.items.map((item, index) => (
-            <ProductCard item={item} eager={index < 2 && listing.page === 1} />
+            <ProductCard item={item} eager={!front && index < 2 && listing.page === 1} level={front ? 3 : 2} />
           ))}
         </div>
       )

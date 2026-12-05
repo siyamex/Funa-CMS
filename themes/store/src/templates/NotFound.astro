@@ -1,6 +1,8 @@
 ---
 import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
 import Layout from '../components/Layout.astro'
+import ProductCard from '../components/ProductCard.astro'
 
 type Props = TemplateProps<Extract<RenderableRoute, { kind: 'notFound' }>>
 
@@ -13,9 +15,24 @@ const { page } = Astro.props
       <p class="st-kicker">404</p>
       <h1>Page not found</h1>
       <p class="st-lede">Nothing is published at this address. It may have moved, or the link may be mistyped.</p>
-      <div class="of-buttons of-align-center">
-        <a class="of-button of-button--primary of-button--large" href="/">Back to the shop</a>
+      <SearchForm />
+      <div class="st-banner-actions st-center">
+        <a class="st-button" href="/">Back to the shop</a>
       </div>
     </div>
   </header>
+  {
+    page.recent.length > 0 && (
+      <section class="st-container st-section" aria-labelledby="st-new-title">
+        <div class="st-shelf-head">
+          <h2 id="st-new-title">New in</h2>
+        </div>
+        <div class="st-grid">
+          {page.recent.slice(0, 4).map((item) => (
+            <ProductCard item={item} level={3} />
+          ))}
+        </div>
+      </section>
+    )
+  }
 </Layout>

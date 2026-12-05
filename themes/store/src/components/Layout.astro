@@ -1,11 +1,18 @@
 ---
 import type { ThemePage } from '@funa-cms/core-sdk'
+import { MAX_SEARCH_LENGTH } from '@funa-cms/shared'
+import BackToTop from '@funa-cms/theme-kit/BackToTop.astro'
 import BlockScripts from '@funa-cms/theme-kit/BlockScripts.astro'
+import Brand from '@funa-cms/theme-kit/Brand.astro'
 import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
 import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
 import Menu from '@funa-cms/theme-kit/Menu.astro'
+import MobileMenu from '@funa-cms/theme-kit/MobileMenu.astro'
+import NavMenu from '@funa-cms/theme-kit/NavMenu.astro'
 import PreviewBar from '@funa-cms/theme-kit/PreviewBar.astro'
 import SitePart from '@funa-cms/theme-kit/SitePart.astro'
+import SocialLinks from '@funa-cms/theme-kit/SocialLinks.astro'
+import ThemeScripts from '@funa-cms/theme-kit/ThemeScripts.astro'
 import ThemeStyle from '@funa-cms/theme-kit/ThemeStyle.astro'
 import '@funa-cms/core-sdk/blocks.css'
 import '@funa-cms/theme-kit/kit.css'
@@ -26,6 +33,7 @@ const { site } = page
 const primary = page.menus['primary'] ?? []
 const footer = page.menus['footer'] ?? []
 const year = new Date().getUTCFullYear()
+const query = page.route.kind === 'search' ? page.route.query : ''
 ---
 
 <!doctype html>
@@ -45,25 +53,40 @@ const year = new Date().getUTCFullYear()
       page.parts.header ? (
         <SitePart part="header" html={page.parts.header} />
       ) : (
-        <header class="st-header">
+        <header class="st-header" data-fk-header>
           {site.tagline && <p class="st-announcement">{site.tagline}</p>}
           <div class="st-container st-header-row">
-            <a class="st-brand" href="/" rel="home">{site.title}</a>
-            {
-              primary.length > 0 && (
-                <nav class="st-nav" aria-label="Main">
-                  <Menu items={primary} />
-                </nav>
-              )
-            }
-            <a class="st-search-link" href="/search">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+            <MobileMenu items={primary} site={site} />
+            <Brand site={site} />
+            <form class="st-header-search" role="search" action="/search" method="get">
+              <label class="visually-hidden" for="st-q">
+                Search the shop
+              </label>
+              <input id="st-q" type="search" name="q" placeholder="Search the shop…" maxlength={MAX_SEARCH_LENGTH} value={query} />
+              <button type="submit" aria-label="Search">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                  <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
+                  <path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+              </button>
+            </form>
+            <a class="st-search-link" href="/search" title="Search">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
                 <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
                 <path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
               </svg>
-              <span>Search</span>
+              <span class="visually-hidden">Search</span>
             </a>
           </div>
+          {
+            primary.length > 0 && (
+              <div class="st-navbar">
+                <div class="st-container">
+                  <NavMenu items={primary} label="Main" class="st-nav" />
+                </div>
+              </div>
+            )
+          }
         </header>
       )
     }
@@ -76,22 +99,42 @@ const year = new Date().getUTCFullYear()
       ) : (
         <footer class="st-footer">
           <div class="st-container st-footer-grid">
-            <div>
-              <p class="st-footer-title">{site.title}</p>
+            <div class="st-footer-about">
+              <Brand site={site} />
               {site.tagline && <p class="st-footer-tagline">{site.tagline}</p>}
+              <SocialLinks site={site} />
             </div>
             {
+              page.topics.length > 0 && (
+                <nav class="st-footer-col" aria-label="Collections">
+                  <h2 class="fk-footer-heading">Shop</h2>
+                  <ul>
+                    {page.topics.map((topic) => (
+                      <li>
+                        <a href={topic.path}>{topic.name}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              )
+            }
+            {
               footer.length > 0 && (
-                <nav class="st-footer-menu" aria-label="Footer">
+                <nav class="st-footer-col st-footer-menu" aria-label="Footer">
+                  <h2 class="fk-footer-heading">Help</h2>
                   <Menu items={footer} />
                 </nav>
               )
             }
           </div>
-          <p class="st-container st-copyright">© {year} {site.title}</p>
+          <div class="st-container st-footer-bottom">
+            <p class="st-copyright">© {year} {site.title}</p>
+          </div>
         </footer>
       )
     }
+    <BackToTop />
     <BlockScripts />
+    <ThemeScripts />
   </body>
 </html>

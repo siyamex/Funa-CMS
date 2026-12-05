@@ -58,8 +58,10 @@ export function useTemplateSample(template: 'single' | 'archive' | null): Templa
     author: item.authorName
       ? { id: item.authorId, name: item.authorName, path: `/author/${item.authorId}` }
       : null,
-    // The list doesn't carry pictures, and a template is laid out the same with or without them.
+    // The list doesn't carry pictures or categories, and a template is laid out the same without.
     featuredImage: null,
+    category: null,
+    readingMinutes: 1,
   }))
 
   const others = items.filter((item) => item.id !== newest?.id)

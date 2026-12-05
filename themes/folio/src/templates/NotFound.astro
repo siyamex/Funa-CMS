@@ -1,6 +1,8 @@
 ---
 import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
 import Layout from '../components/Layout.astro'
+import Tile from '../components/Tile.astro'
 
 type Props = TemplateProps<Extract<RenderableRoute, { kind: 'notFound' }>>
 
@@ -9,8 +11,19 @@ const { page } = Astro.props
 
 <Layout page={page}>
   <header class="fo-page-header fo-not-found">
+    <p class="fo-intro-kicker">404</p>
     <h1>Not here</h1>
     <p class="fo-description">Nothing is published at this address. It may have moved, or the link may be mistyped.</p>
-    <p><a href="/">See all the work</a></p>
+    <SearchForm />
+    <p><a class="fo-link" href="/">See all the work <span aria-hidden="true">→</span></a></p>
   </header>
+  {
+    page.recent.length > 0 && (
+      <div class="fo-tiles">
+        {page.recent.slice(0, 3).map((item) => (
+          <Tile item={item} />
+        ))}
+      </div>
+    )
+  }
 </Layout>

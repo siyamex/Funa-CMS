@@ -1,0 +1,43 @@
+---
+import type { ThemeListItem } from '@funa-cms/core-sdk'
+import { coverLook, initialsOf } from './helpers'
+import Picture from './Picture.astro'
+
+/**
+ * A post's picture, or, for one without, artwork made from the site's accent colour: one of six
+ * patterns, turned and tinted by the post's title so every post has its own. Set the shape with
+ * `ratio`; style it with `--fk-cover-radius`.
+ */
+interface Props {
+  item: Pick<ThemeListItem, 'title' | 'featuredImage' | 'category'>
+  /** How wide the image shows, for the browser to pick a copy. */
+  sizes: string
+  /** Width over height, such as "16/9". */
+  ratio?: string
+  eager?: boolean
+  /** Shows the post's category on the artwork, for a cover with nothing else on it. */
+  label?: boolean
+  class?: string
+}
+
+const { item, sizes, ratio = '16/10', eager = false, label = false, class: className } = Astro.props
+const image = item.featuredImage
+const look = coverLook(item.title || 'Untitled')
+const word = item.category?.name ?? ''
+---
+
+<div
+  class:list={['fk-cover', image ? 'fk-cover--image' : `fk-cover--art fk-art-${look.pattern}`, className]}
+  style={`--fk-ratio: ${ratio}; --fk-turn: ${look.turn}deg; --fk-shift: ${look.shift}deg;`}
+>
+  {
+    image ? (
+      <Picture image={image} sizes={sizes} eager={eager} />
+    ) : (
+      <span class="fk-art" aria-hidden="true">
+        <span class="fk-art-glyph">{initialsOf(item.title || 'Untitled').slice(0, 1)}</span>
+        {label && word && <span class="fk-art-word">{word}</span>}
+      </span>
+    )
+  }
+</div>

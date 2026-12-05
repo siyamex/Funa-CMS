@@ -1,11 +1,18 @@
 ---
 import type { ThemePage } from '@funa-cms/core-sdk'
+import BackToTop from '@funa-cms/theme-kit/BackToTop.astro'
 import BlockScripts from '@funa-cms/theme-kit/BlockScripts.astro'
+import Brand from '@funa-cms/theme-kit/Brand.astro'
 import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
+import FooterLists from '@funa-cms/theme-kit/FooterLists.astro'
 import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
 import Menu from '@funa-cms/theme-kit/Menu.astro'
+import MobileMenu from '@funa-cms/theme-kit/MobileMenu.astro'
+import NavMenu from '@funa-cms/theme-kit/NavMenu.astro'
 import PreviewBar from '@funa-cms/theme-kit/PreviewBar.astro'
 import SitePart from '@funa-cms/theme-kit/SitePart.astro'
+import SocialLinks from '@funa-cms/theme-kit/SocialLinks.astro'
+import ThemeScripts from '@funa-cms/theme-kit/ThemeScripts.astro'
 import ThemeStyle from '@funa-cms/theme-kit/ThemeStyle.astro'
 import { style } from '../style'
 import '@funa-cms/core-sdk/blocks.css'
@@ -16,10 +23,12 @@ interface Props {
   page: ThemePage
   /** The page's whole width, for a page laid out in sections, which set their own widths. */
   wide?: boolean
+  /** A list of posts, which takes the wider column for its grid. */
+  listing?: boolean
 }
 
 // The title, description and the rest of the head come from the server, in `page.head`.
-const { page, wide = false } = Astro.props
+const { page, wide = false, listing = false } = Astro.props
 // A list of posts the site built a template for fills the page, in place of the theme's own.
 const built = page.parts.main
 const fullWidth = wide || built !== null
@@ -38,7 +47,7 @@ const year = new Date().getUTCFullYear()
     <ThemeStyle style={style} page={page} />
     <meta name="generator" content="Funa CMS" />
   </head>
-  <body>
+  <body class="default-theme">
     <CustomCss page={page} />
     <PreviewBar page={page} />
     <a class="skip-link" href="#content">Skip to content</a>
@@ -46,24 +55,25 @@ const year = new Date().getUTCFullYear()
       page.parts.header ? (
         <SitePart part="header" html={page.parts.header} />
       ) : (
-        <header class="site-header">
-          <div class="wrap header-row">
-            <div class="brand">
-              <a class="site-title" href="/" rel="home">{site.title}</a>
-              {site.tagline && <p class="site-tagline">{site.tagline}</p>}
+        <header class="site-header" data-fk-header>
+          <div class="wrap wrap-wide header-row">
+            <Brand site={site} tagline />
+            {primary.length > 0 && <NavMenu items={primary} label="Main" class="menu-primary" />}
+            <div class="header-actions">
+              <a class="icon-button" href="/search" title="Search">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                  <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
+                  <path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <span class="visually-hidden">Search</span>
+              </a>
+              <MobileMenu items={primary} site={site} />
             </div>
-            {
-              primary.length > 0 && (
-                <nav class="menu menu-primary" aria-label="Main">
-                  <Menu items={primary} />
-                </nav>
-              )
-            }
           </div>
         </header>
       )
     }
-    <main id="content" class={fullWidth ? 'canvas' : 'wrap'} tabindex="-1">
+    <main id="content" class={fullWidth ? 'canvas' : listing ? 'wrap wrap-wide' : 'wrap'} tabindex="-1">
       {built !== null ? <Fragment set:html={built} /> : <slot />}
     </main>
     {
@@ -71,19 +81,33 @@ const year = new Date().getUTCFullYear()
         <SitePart part="footer" html={page.parts.footer} />
       ) : (
         <footer class="site-footer">
-          <div class="wrap">
+          <div class="wrap wrap-wide footer-grid">
+            <div class="footer-about">
+              <Brand site={site} />
+              {site.tagline && <p class="footer-tagline">{site.tagline}</p>}
+              <SocialLinks site={site} class="footer-social" />
+            </div>
+            <FooterLists page={page} />
             {
               footer.length > 0 && (
-                <nav class="menu menu-footer" aria-label="Footer">
+                <nav class="menu menu-footer fk-footer-col" aria-label="Footer">
+                  <h2 class="fk-footer-heading">Explore</h2>
                   <Menu items={footer} />
                 </nav>
               )
             }
+          </div>
+          <div class="wrap wrap-wide footer-bottom">
             <p class="copyright">© {year} {site.title}</p>
+            <p class="made-with">
+              Made with <a href="https://github.com/siyamex/Funa-CMS" rel="noopener">Funa CMS</a>
+            </p>
           </div>
         </footer>
       )
     }
+    <BackToTop />
     <BlockScripts />
+    <ThemeScripts />
   </body>
 </html>

@@ -1,0 +1,48 @@
+---
+import { formatDate, type ThemeListItem, type ThemeSite } from '@funa-cms/core-sdk'
+import { readingLabel } from './helpers'
+
+/**
+ * A post's details on one line: its category as a link, the author, the date and how long it takes
+ * to read, in the order asked for, with a dot between each. Anything the post lacks is left out.
+ */
+export type MetaPart = 'category' | 'author' | 'date' | 'reading'
+
+interface Props {
+  item: Pick<ThemeListItem, 'category' | 'author' | 'publishedAt' | 'readingMinutes'>
+  site: ThemeSite
+  show?: MetaPart[]
+  class?: string
+}
+
+const { item, site, show = ['category', 'date', 'reading'], class: className } = Astro.props
+const parts = show.filter((part) => {
+  if (part === 'category') return item.category !== null
+  if (part === 'author') return item.author !== null
+  if (part === 'date') return item.publishedAt !== null
+  return true
+})
+---
+
+{
+  parts.length > 0 && (
+    <p class:list={['fk-meta', className]}>
+      {parts.map((part) => (
+        <span class={`fk-meta-${part}`}>
+          {part === 'category' && item.category && (
+            <a class="fk-chip" href={item.category.path}>
+              {item.category.name}
+            </a>
+          )}
+          {part === 'author' && item.author && <a href={item.author.path}>{item.author.name}</a>}
+          {part === 'date' && item.publishedAt && (
+            <time datetime={item.publishedAt}>
+              {formatDate(item.publishedAt, site.locale, site.timezone)}
+            </time>
+          )}
+          {part === 'reading' && readingLabel(item.readingMinutes)}
+        </span>
+      ))}
+    </p>
+  )
+}

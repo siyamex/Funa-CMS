@@ -1,5 +1,6 @@
 ---
 import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
 import Layout from '../components/Layout.astro'
 
 type Props = TemplateProps<Extract<RenderableRoute, { kind: 'notFound' }>>
@@ -13,8 +14,9 @@ const { page } = Astro.props
       <p class="ag-kicker">404</p>
       <h1 class="ag-statement">Page not found</h1>
       <p class="ag-lede">Nothing is published at this address. It may have moved, or the link may be mistyped.</p>
-      <div class="of-buttons of-align-center">
-        <a class="of-button of-button--primary of-button--large" href="/">Go to the home page</a>
+      <SearchForm />
+      <div class="ag-hero-actions ag-center">
+        <a class="ag-button" href="/">Go to the home page</a>
       </div>
     </div>
   </section>

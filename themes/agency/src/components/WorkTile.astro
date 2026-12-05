@@ -1,10 +1,14 @@
 ---
 import type { ThemeListItem } from '@funa-cms/core-sdk'
-import Picture from '@funa-cms/theme-kit/Picture.astro'
+import Cover from '@funa-cms/theme-kit/Cover.astro'
 
+/**
+ * One piece of work, numbered as a studio numbers its projects: a large cover beside its category,
+ * title and summary, the sides swapping down the page. The whole tile is the title's link.
+ */
 interface Props {
   item: ThemeListItem
-  /** Its place in the list, shown as a number, as a studio numbers its projects. */
+  /** Its place in the list, shown as a number. */
   index: number
   eager?: boolean
 }
@@ -14,32 +18,17 @@ const title = item.title || 'Untitled'
 const number = String(index + 1).padStart(2, '0')
 ---
 
-<article class="ag-tile">
+<article class={index % 2 === 0 ? 'ag-tile' : 'ag-tile ag-tile-flip'}>
   <div class="ag-tile-media">
-    {
-      item.featuredImage ? (
-        <Picture
-          class="ag-tile-image"
-          image={item.featuredImage}
-          sizes="(min-width: 60rem) 38rem, 100vw"
-          eager={eager}
-        />
-      ) : (
-        <span class="ag-tile-placeholder" aria-hidden="true">
-          {number}
-        </span>
-      )
-    }
+    <Cover class="ag-tile-cover" item={item} ratio="16/11" eager={eager} sizes="(min-width: 60rem) 40rem, 100vw" />
   </div>
   <div class="ag-tile-body">
     <span class="ag-tile-number" aria-hidden="true">{number}</span>
-    <div>
-      <h2 class="ag-tile-title">
-        {/* The whole tile is the link's target, through the title's link stretching over it. */}
-        {item.path ? <a href={item.path}>{title}</a> : title}
-      </h2>
-      {item.excerpt && <p class="ag-tile-excerpt">{item.excerpt}</p>}
-    </div>
-    <span class="ag-tile-arrow" aria-hidden="true">→</span>
+    {item.category && <p class="ag-tile-category">{item.category.name}</p>}
+    <h2 class="ag-tile-title">
+      {item.path ? <a href={item.path}>{title}</a> : title}
+    </h2>
+    {item.excerpt && <p class="ag-tile-excerpt">{item.excerpt}</p>}
+    <span class="ag-tile-more" aria-hidden="true">Read the story <span>→</span></span>
   </div>
 </article>

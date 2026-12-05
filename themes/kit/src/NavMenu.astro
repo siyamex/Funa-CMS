@@ -1,0 +1,77 @@
+---
+import type { ThemeMenuItem } from '@funa-cms/core-sdk'
+
+/**
+ * A menu for a header, whose nested items open beneath their parent as a dropdown: on hover, when
+ * a link inside has focus, or with the arrow button beside the parent, which keyboards and touch
+ * screens use. Works without the kit's script, which adds closing on Escape and on a click outside.
+ */
+interface Props {
+  items: ThemeMenuItem[]
+  /** Names the navigation for screen readers. */
+  label: string
+  class?: string
+  /** Set on the lists inside the first. */
+  depth?: number
+}
+
+const { items, label, class: className, depth = 0 } = Astro.props
+const here = Astro.url.pathname
+// A parent is current when one of its own links is.
+const holdsCurrent = (item: ThemeMenuItem): boolean =>
+  item.href === here || item.children.some(holdsCurrent)
+---
+
+{
+  depth === 0 ? (
+    <nav class:list={['fk-nav', className]} aria-label={label}>
+      <ul class="fk-nav-list">
+        {items.map((item) => (
+          <li class:list={['fk-nav-item', item.children.length > 0 && 'fk-has-sub', holdsCurrent(item) && 'fk-current']}>
+            <a
+              class="fk-nav-link"
+              href={item.href}
+              aria-current={item.href === here ? 'page' : undefined}
+              target={item.openInNewTab ? '_blank' : undefined}
+              rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
+            >
+              {item.label}
+            </a>
+            {item.children.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  class="fk-sub-toggle"
+                  aria-expanded="false"
+                  aria-label={`${item.label}: show the links under it`}
+                >
+                  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+                    <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+                <Astro.self items={item.children} label={label} depth={depth + 1} />
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  ) : (
+    <ul class="fk-sub">
+      {items.map((item) => (
+        <li class="fk-sub-item">
+          <a
+            class="fk-sub-link"
+            href={item.href}
+            aria-current={item.href === here ? 'page' : undefined}
+            target={item.openInNewTab ? '_blank' : undefined}
+            rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
+          >
+            {item.label}
+          </a>
+          {item.children.length > 0 && <Astro.self items={item.children} label={label} depth={depth + 1} />}
+        </li>
+      ))}
+    </ul>
+  )
+}

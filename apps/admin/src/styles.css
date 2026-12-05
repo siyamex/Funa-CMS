@@ -340,6 +340,63 @@
       background-color: color-mix(in oklab, var(--color-primary) 5%, transparent);
     }
 
+    /*
+     * On phones, each row of a list becomes a card: its main cell across the top, the other values in
+     * two columns under their labels, and its buttons along the foot. The headings stay for screen
+     * readers, so the labels drawn here are hidden from them (the "/ ''" part).
+     */
+    @media (width < 40rem) {
+      .of-cards,
+      .of-cards tbody {
+        display: block;
+      }
+      .of-cards thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .of-cards tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem 1rem;
+        padding: 1rem;
+        border-bottom: 1px solid var(--of-hairline);
+      }
+      .of-cards tbody tr:last-child {
+        border-bottom: 0;
+      }
+      .of-cards td {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        overflow-wrap: break-word;
+      }
+      .of-cards td[data-cell="main"],
+      .of-cards td[data-cell="actions"],
+      .of-cards td[data-cell="empty"],
+      .of-cards td[data-wide] {
+        grid-column: 1 / -1;
+      }
+      .of-cards td[data-cell="actions"] {
+        padding-top: 0.75rem;
+        border-top: 1px dashed var(--of-hairline);
+      }
+      .of-cards td[data-label]::before {
+        content: attr(data-label) / "";
+        display: block;
+        margin-bottom: 0.25rem;
+        font-size: 0.6875rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: color-mix(in oklab, var(--color-base-content) 55%, transparent);
+      }
+    }
+
     /* Dialogs: glass over a dimmed, blurred page, and a quick rise as they open. */
     .modal-box {
       border: 1px solid var(--of-hairline);

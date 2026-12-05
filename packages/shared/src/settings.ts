@@ -8,6 +8,7 @@ import {
   textDirectionSchema,
 } from './common'
 import { formNotifySchema } from './forms'
+import { isSocialUrl, MAX_SOCIAL_LINKS, type SocialNetwork, socialNetworks } from './interactive'
 import { imageVariantSettingsSchema } from './media'
 
 const MAX_MENU_DEPTH = 8
@@ -190,6 +191,31 @@ const pluginRefSchema = z.strictObject({
   options: z.record(z.string(), z.unknown()),
 })
 
+/**
+ * The site's profiles elsewhere, set under Theme, for themes to link to. The same networks, and the same
+ * rules for their addresses, as the page builder's social links.
+ */
+const siteSocialSchema = z.strictObject({
+  links: z
+    .array(
+      z
+        .strictObject({
+          network: z.enum(socialNetworks.map((network) => network.id) as [SocialNetwork]),
+          url: z.string().trim().max(2048),
+        })
+        .refine((link) => isSocialUrl(link.network, link.url), {
+          message:
+            'Use a web address, a mailto: address for email, or a path on this site for a feed',
+          path: ['url'],
+        }),
+    )
+    .max(MAX_SOCIAL_LINKS)
+    .refine(
+      (links) => new Set(links.map((link) => link.network)).size === links.length,
+      'List each network once',
+    ),
+})
+
 /** Core settings keys and their schemas. Everything else must be namespaced (`plugin.<slug>.*`). */
 export const settingsSchemas = {
   'site.general': z.strictObject({
@@ -243,6 +269,16 @@ export const settingsSchemas = {
    * square. Null for none. An image that's gone since leaves the site without one.
    */
   'site.icon': z.strictObject({ mediaId: idSchema.nullable() }),
+  /**
+   * The site's logo, shown by themes in the header and footer in place of its name: an image from the
+   * media library, or null for the theme's own mark. `showTitle` keeps the name beside it.
+   */
+  'site.logo': z.strictObject({
+    mediaId: idSchema.nullable(),
+    showTitle: z.boolean().default(false),
+  }),
+  /** The site's profiles elsewhere, which themes link to, usually in the footer. */
+  'site.social': siteSocialSchema,
 } as const
 
 export type SettingsKey = keyof typeof settingsSchemas
@@ -271,10 +307,15 @@ export const settingsDefaults: { [K in SettingsKey]: SettingsValue<K> } = {
   'forms.notify': { email: null },
   'site.css': { css: '' },
   'site.icon': { mediaId: null },
+  'site.logo': { mediaId: null, showTitle: false },
+  'site.social': { links: [] },
 }
 
 /** The kinds of image a site icon may be, which browsers all show in a tab. */
 export const siteIconTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const
+
+/** The kinds of image a logo may be: any image the library keeps. It doesn't keep SVGs. */
+export const siteLogoTypes = [...siteIconTypes, 'image/avif'] as const
 
 /** Settings loaded on every request, so they must stay small. */
 export const autoloadSettingsKeys: readonly SettingsKey[] = [

@@ -36,6 +36,8 @@ const post = (fields: Partial<ThemePost> = {}): ThemePost => ({
   updatedAt: '2025-03-15T10:00:00.000Z',
   author: null,
   featuredImage: null,
+  category: null,
+  readingMinutes: 1,
   contentHtml: '<p>Hi</p>',
   designed: false,
   templated: false,
@@ -57,18 +59,24 @@ const term = (taxonomy: string, slug: string): RenderableRoute => ({
 describe('template candidates', () => {
   test('follow the hierarchy, ending in index', () => {
     expect(templateCandidates({ kind: 'home', listing: listing(1, 1) })).toEqual(['home', 'index'])
-    expect(templateCandidates({ kind: 'post', post: post(), comments: null })).toEqual([
-      'single-post-hello',
-      'single-post',
-      'single',
-      'singular',
-      'index',
-    ])
+    expect(
+      templateCandidates({
+        kind: 'post',
+        post: post(),
+        comments: null,
+        related: [],
+        previous: null,
+        next: null,
+      }),
+    ).toEqual(['single-post-hello', 'single-post', 'single', 'singular', 'index'])
     expect(
       templateCandidates({
         kind: 'post',
         post: post({ type: 'page', slug: 'about' }),
         comments: null,
+        related: [],
+        previous: null,
+        next: null,
       }),
     ).toEqual(['page-about', 'page', 'singular', 'index'])
     expect(templateCandidates(term('category', 'news'))).toEqual([
@@ -149,7 +157,16 @@ describe('defineTheme', () => {
       templates: { index: 'I', single: 'S', 'page-about': 'About', archive: 'A', '404': 'Missing' },
     })
     expect(theme.menus).toEqual({ primary: 'Main menu' })
-    expect(resolveTemplate(theme, { kind: 'post', post: post(), comments: null })).toEqual({
+    expect(
+      resolveTemplate(theme, {
+        kind: 'post',
+        post: post(),
+        comments: null,
+        related: [],
+        previous: null,
+        next: null,
+      }),
+    ).toEqual({
       name: 'single',
       template: 'S',
     })
@@ -158,6 +175,9 @@ describe('defineTheme', () => {
         kind: 'post',
         post: post({ type: 'page', slug: 'about' }),
         comments: null,
+        related: [],
+        previous: null,
+        next: null,
       }),
     ).toEqual({
       name: 'page-about',
@@ -168,6 +188,9 @@ describe('defineTheme', () => {
         kind: 'post',
         post: post({ type: 'page', slug: 'team' }),
         comments: null,
+        related: [],
+        previous: null,
+        next: null,
       }),
     ).toEqual({
       name: 'index',
@@ -197,12 +220,16 @@ describe('page language', () => {
       locale: 'en',
       direction: 'ltr',
       timezone: 'UTC',
+      logo: null,
+      social: [],
     },
     menus: {},
     theme: { slug: 'default', options: {}, fonts: [] },
     parts: { header: null, footer: null, main: null },
     preview: null,
     customCss: null,
+    recent: [],
+    topics: [],
     route,
   })
 
@@ -210,14 +237,30 @@ describe('page language', () => {
     expect(pageLanguage(page({ kind: 'notFound' }))).toEqual({ lang: 'en', dir: 'ltr' })
     expect(
       pageLanguage(
-        page({ kind: 'post', post: post({ locale: 'ar', direction: 'rtl' }), comments: null }),
+        page({
+          kind: 'post',
+          post: post({ locale: 'ar', direction: 'rtl' }),
+          comments: null,
+          related: [],
+          previous: null,
+          next: null,
+        }),
       ),
     ).toEqual({
       lang: 'ar',
       dir: 'rtl',
     })
     expect(
-      pageLanguage(page({ kind: 'post', post: post({ locale: 'fa' }), comments: null })),
+      pageLanguage(
+        page({
+          kind: 'post',
+          post: post({ locale: 'fa' }),
+          comments: null,
+          related: [],
+          previous: null,
+          next: null,
+        }),
+      ),
     ).toEqual({
       lang: 'fa',
       dir: 'ltr',

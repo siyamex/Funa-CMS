@@ -1,5 +1,7 @@
 ---
 import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import PostCard from '@funa-cms/theme-kit/PostCard.astro'
+import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
 import Layout from '../components/Layout.astro'
 
 type Props = TemplateProps<Extract<RenderableRoute, { kind: 'notFound' }>>
@@ -9,10 +11,26 @@ const { page } = Astro.props
 
 <Layout page={page}>
   <header class="gz-section-head">
+    <p class="gz-kicker">Error 404</p>
     <h1>Page not found</h1>
   </header>
   <p class="gz-section-description">
     Nothing is published at this address. The story may have moved, or the link may be mistyped.
   </p>
+  <SearchForm />
   <p><a href="/">Back to the front page</a></p>
+  {
+    page.recent.length > 0 && (
+      <section class="gz-desk" aria-labelledby="gz-latest-title">
+        <h2 class="gz-desk-title" id="gz-latest-title">
+          Latest stories
+        </h2>
+        <div class="gz-grid">
+          {page.recent.slice(0, 3).map((item) => (
+            <PostCard item={item} site={page.site} level={3} class="gz-story" meta={['category', 'date']} />
+          ))}
+        </div>
+      </section>
+    )
+  }
 </Layout>

@@ -4,6 +4,8 @@
  * site's palette in any theme. A theme can restyle any of it in its own stylesheet.
  */
 
+@import "./parts.css";
+
 .visually-hidden {
   position: absolute;
   inline-size: 1px;

@@ -1,11 +1,19 @@
 ---
 import type { ThemePage } from '@funa-cms/core-sdk'
+import BackToTop from '@funa-cms/theme-kit/BackToTop.astro'
 import BlockScripts from '@funa-cms/theme-kit/BlockScripts.astro'
+import Brand from '@funa-cms/theme-kit/Brand.astro'
 import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
+import FooterLists from '@funa-cms/theme-kit/FooterLists.astro'
 import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
+import { findMenuLink } from '@funa-cms/theme-kit/helpers.ts'
 import Menu from '@funa-cms/theme-kit/Menu.astro'
+import MobileMenu from '@funa-cms/theme-kit/MobileMenu.astro'
+import NavMenu from '@funa-cms/theme-kit/NavMenu.astro'
 import PreviewBar from '@funa-cms/theme-kit/PreviewBar.astro'
 import SitePart from '@funa-cms/theme-kit/SitePart.astro'
+import SocialLinks from '@funa-cms/theme-kit/SocialLinks.astro'
+import ThemeScripts from '@funa-cms/theme-kit/ThemeScripts.astro'
 import ThemeStyle from '@funa-cms/theme-kit/ThemeStyle.astro'
 import '@funa-cms/core-sdk/blocks.css'
 import '@funa-cms/theme-kit/kit.css'
@@ -25,6 +33,7 @@ const fullWidth = wide || built !== null
 const { site } = page
 const primary = page.menus['primary'] ?? []
 const footer = page.menus['footer'] ?? []
+const contact = findMenuLink([...primary, ...footer], /contact/i)
 const year = new Date().getUTCFullYear()
 ---
 
@@ -45,16 +54,18 @@ const year = new Date().getUTCFullYear()
       page.parts.header ? (
         <SitePart part="header" html={page.parts.header} />
       ) : (
-        <header class="hb-header">
+        <header class="hb-header" data-fk-header>
           <div class="hb-container hb-header-row">
-            <a class="hb-brand" href="/" rel="home">{site.title}</a>
-            {
-              primary.length > 0 && (
-                <nav class="hb-nav" aria-label="Main">
-                  <Menu items={primary} />
-                </nav>
-              )
-            }
+            <Brand site={site} />
+            {primary.length > 0 && <NavMenu items={primary} label="Main" class="hb-nav" />}
+            <div class="hb-header-actions">
+              {contact && (
+                <a class="hb-button hb-header-cta" href={contact.href}>
+                  {contact.label}
+                </a>
+              )}
+              <MobileMenu items={primary} site={site} />
+            </div>
           </div>
         </header>
       )
@@ -67,23 +78,44 @@ const year = new Date().getUTCFullYear()
         <SitePart part="footer" html={page.parts.footer} />
       ) : (
         <footer class="hb-footer">
-          <div class="hb-container hb-footer-grid">
-            <div>
-              <p class="hb-footer-title">{site.title}</p>
-              {site.tagline && <p class="hb-footer-tagline">{site.tagline}</p>}
+          {contact && (
+            <div class="hb-container">
+              <div class="hb-footer-cta">
+                <div>
+                  <p class="hb-footer-cta-title">Let’s work on something together.</p>
+                  <p class="hb-footer-cta-text">Tell us what you have in mind, and we’ll get back to you soon.</p>
+                </div>
+                <a class="hb-button hb-button-light" href={contact.href}>
+                  {contact.label} <span aria-hidden="true">→</span>
+                </a>
+              </div>
             </div>
+          )}
+          <div class="hb-container hb-footer-grid">
+            <div class="hb-footer-about">
+              <Brand site={site} />
+              {site.tagline && <p class="hb-footer-tagline">{site.tagline}</p>}
+              <SocialLinks site={site} />
+            </div>
+            <FooterLists page={page} />
             {
               footer.length > 0 && (
-                <nav class="hb-footer-menu" aria-label="Footer">
+                <nav class="hb-footer-menu fk-footer-col" aria-label="Footer">
+                  <h2 class="fk-footer-heading">Company</h2>
                   <Menu items={footer} />
                 </nav>
               )
             }
           </div>
-          <p class="hb-container hb-copyright">© {year} {site.title}</p>
+          <div class="hb-container hb-footer-bottom">
+            <p class="hb-copyright">© {year} {site.title}. All rights reserved.</p>
+            <a class="hb-to-top" href="#content">Back to top <span aria-hidden="true">↑</span></a>
+          </div>
         </footer>
       )
     }
+    <BackToTop />
     <BlockScripts />
+    <ThemeScripts />
   </body>
 </html>

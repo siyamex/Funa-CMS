@@ -1,0 +1,39 @@
+---
+import type { ThemeSite } from '@funa-cms/core-sdk'
+import { socialSvg } from '@funa-cms/core-sdk/icons'
+
+/**
+ * The site's profiles elsewhere, set under Theme, as their networks' marks, each named for screen
+ * readers and in a tooltip. Shows nothing when there are none.
+ */
+interface Props {
+  site: ThemeSite
+  class?: string
+  /** Shows each network's name beside its mark. */
+  labels?: boolean
+}
+
+const { site, class: className, labels = false } = Astro.props
+const external = (url: string) => /^https?:\/\//i.test(url)
+---
+
+{
+  site.social.length > 0 && (
+    <ul class:list={['fk-social', labels && 'fk-social--labels', className]}>
+      {site.social.map((link) => (
+        <li>
+          <a
+            class="fk-social-link"
+            href={link.url}
+            title={link.name}
+            rel={external(link.url) ? 'me noopener' : undefined}
+            target={external(link.url) ? '_blank' : undefined}
+          >
+            <span class="fk-social-mark" set:html={socialSvg(link.network)} />
+            <span class={labels ? 'fk-social-name' : 'visually-hidden'}>{link.name}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}

@@ -14,6 +14,7 @@ import {
   settingsKeySchema,
   settingsSchemas,
   siteIconTypes,
+  siteLogoTypes,
   socialProviderInfo,
   themeStyleChoiceOf,
 } from '@funa-cms/shared'
@@ -36,6 +37,9 @@ const isManagedKey = (key: string) => isCoreSettingsKey(key) || isPluginKey(key)
 const REQUIRED_CAPABILITY: Partial<Record<string, Capability>> = {
   'theme.active': 'theme.manage',
   'theme.fonts': 'theme.manage',
+  // Shown by the theme, and set beside it under Theme.
+  'site.logo': 'theme.manage',
+  'site.social': 'theme.manage',
   'plugins.active': 'plugin.manage',
   // Set beside the inbox, by whoever reads what forms send.
   'forms.notify': 'form.manage',
@@ -172,6 +176,29 @@ async function checkIcon(runtime: Runtime, value: SettingsValue<'site.icon'>): P
   }
 }
 
+/** A logo must be an image in the library. */
+async function checkLogo(runtime: Runtime, value: SettingsValue<'site.logo'>): Promise<void> {
+  if (value.mediaId === null) return
+  const { db, schema } = commonQueries(runtime.handle)
+  const [media] = await db
+    .select({ mimeType: schema.media.mimeType })
+    .from(schema.media)
+    .where(eq(schema.media.id, value.mediaId))
+  if (!media) {
+    throw new ApiError(400, 'logo_not_found', 'Choose an image from the media library', [
+      { path: 'mediaId', message: 'There is no such file' },
+    ])
+  }
+  if (!(siteLogoTypes as readonly string[]).includes(media.mimeType)) {
+    throw new ApiError(
+      400,
+      'logo_not_image',
+      'A logo must be a PNG, JPEG, WebP, GIF or AVIF image',
+      [{ path: 'mediaId', message: 'This file isn’t one' }],
+    )
+  }
+}
+
 /** The site's own fonts must each be a font file in the library. */
 async function checkFonts(runtime: Runtime, value: SettingsValue<'theme.fonts'>): Promise<void> {
   const ids = [
@@ -220,6 +247,7 @@ export async function updateSetting(
   const value = validateValue(runtime, key, rawValue)
   if (key === 'site.reading') await checkReading(runtime, value as SettingsValue<'site.reading'>)
   if (key === 'site.icon') await checkIcon(runtime, value as SettingsValue<'site.icon'>)
+  if (key === 'site.logo') await checkLogo(runtime, value as SettingsValue<'site.logo'>)
   if (key === 'theme.fonts') await checkFonts(runtime, value as SettingsValue<'theme.fonts'>)
 
   const { db, schema } = commonQueries(runtime.handle)

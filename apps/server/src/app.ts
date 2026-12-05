@@ -21,6 +21,7 @@ import { mediaFileRoutes } from './routes/media-files'
 import { pluginRoutes } from './routes/plugins'
 import { postTypeRoutes } from './routes/post-types'
 import { postRoutes } from './routes/posts'
+import { sampleContentRoutes } from './routes/sample-content'
 import { cacheRoutes, settingsRoutes } from './routes/settings'
 import { setupRoutes } from './routes/setup'
 import { siteRoutes } from './routes/site'
@@ -195,6 +196,7 @@ export function createApp({ config, getRuntime, adminAssets = null, site = null 
       .route('/api/cache', cacheRoutes)
       .route('/api/site', siteRoutes)
       .route('/api/import', importRoutes)
+      .route('/api/sample-content', sampleContentRoutes)
       .route('/api/export', exportRoutes)
       .route('/api/forms', formRoutes)
       .route('/api/blocks', blockRoutes)

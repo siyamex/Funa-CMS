@@ -1,13 +1,15 @@
 ---
 import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import { byCategory } from '@funa-cms/theme-kit/helpers.ts'
 import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import PostCard from '@funa-cms/theme-kit/PostCard.astro'
 import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
 import Layout from '../components/Layout.astro'
-import Story from '../components/Story.astro'
+import Sidebar from '../components/Sidebar.astro'
 
 /**
- * The front page leads with its newest story, large, then the rest in a grid. Sections, authors and
- * later pages are plain lists under a ruled heading.
+ * The front page leads with its newest story beside a numbered column of the next headlines, then the
+ * rest by section. Sections, authors and later pages are ruled lists beside a sidebar.
  */
 type Props = TemplateProps<Exclude<RenderableRoute, { kind: 'post' } | { kind: 'notFound' }>>
 
@@ -16,7 +18,10 @@ const { site } = page
 const { listing } = route
 const front = route.kind === 'home' && listing.page === 1
 const lead = front ? listing.items[0] : undefined
-const rest = front ? listing.items.slice(1) : listing.items
+const headlines = front ? listing.items.slice(1, 5) : []
+const rest = front ? listing.items.slice(5) : listing.items
+const sections = front ? byCategory(rest) : []
+const loose = front ? rest.filter((item) => item.category === null) : []
 
 const heading =
   route.kind === 'search'
@@ -30,6 +35,8 @@ const heading =
         : route.kind === 'archive'
           ? route.postType.plural
           : 'Latest'
+const kicker =
+  route.kind === 'term' ? route.taxonomy.name : route.kind === 'author' ? 'Reporter' : null
 const description = route.kind === 'term' ? route.term.description : null
 const later = listing.page > 1 ? `Page ${listing.page}` : null
 const empty =
@@ -42,19 +49,99 @@ const empty =
 
 <Layout page={page}>
   <header class={front ? 'gz-section-head visually-hidden' : 'gz-section-head'}>
-    <h1>{heading}{later && <span class="gz-page-number">{later}</span>}</h1>
+    {kicker && <p class="gz-kicker">{kicker}</p>}
+    <h1>
+      {heading}
+      {later && <span class="gz-page-number">{later}</span>}
+    </h1>
     {description && <p class="gz-section-description">{description}</p>}
   </header>
   {route.kind === 'search' && <SearchForm query={route.query} />}
   {listing.items.length === 0 && <p class="gz-empty">{empty}</p>}
-  {lead && <Story item={lead} site={site} lead eager />}
   {
-    rest.length > 0 && (
-      <div class={front ? 'gz-grid' : 'gz-list'}>
-        {rest.map((item, index) => (
-          <Story item={item} site={site} eager={!front && index === 0} />
-        ))}
-      </div>
+    front ? (
+      <>
+        {lead && (
+          <section class="gz-top" aria-label="Top stories">
+            <PostCard
+              item={lead}
+              site={site}
+              level={2}
+              eager
+              class="gz-story gz-lead"
+              ratio="16/9"
+              sizes="(min-width: 64rem) 46rem, 100vw"
+              meta={['category', 'author', 'date', 'reading']}
+            />
+            {headlines.length > 0 && (
+              <div class="gz-headlines">
+                <h2 class="gz-side-title">Latest headlines</h2>
+                <ol class="gz-ranked">
+                  {headlines.map((item) => (
+                    <li>
+                      <PostCard item={item} site={site} layout="compact" level={3} meta={['category', 'date']} class="gz-story" />
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </section>
+        )}
+        {(sections.length > 0 || loose.length > 0) && (
+          <div class="gz-desks">
+            {[...sections, ...(loose.length > 0 ? [{ name: 'More stories', path: '', items: loose }] : [])].map(
+              (section) => {
+                const id = `gz-desk-${(section.path || 'more').replace(/[^a-z0-9]+/gi, '-')}`
+                const [top, ...others] = section.items
+                return (
+                  <section class="gz-desk" aria-labelledby={id}>
+                    <h2 class="gz-desk-title" id={id}>
+                      {section.path ? (
+                        <a href={section.path}>
+                          {section.name} <span aria-hidden="true">→</span>
+                        </a>
+                      ) : (
+                        section.name
+                      )}
+                    </h2>
+                    {top && <PostCard item={top} site={site} level={3} class="gz-story" meta={['author', 'date']} />}
+                    {others.length > 0 && (
+                      <ul class="gz-desk-more">
+                        {others.map((item) => (
+                          <li>
+                            <PostCard item={item} site={site} layout="compact" level={3} meta={['date']} class="gz-story" />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                )
+              },
+            )}
+          </div>
+        )}
+      </>
+    ) : (
+      rest.length > 0 && (
+        <div class="gz-columns">
+          <div class="gz-list">
+            {rest.map((item, index) => (
+              <PostCard
+                item={item}
+                site={site}
+                layout="row"
+                level={2}
+                class="gz-story"
+                eager={index === 0}
+                ratio="4/3"
+                sizes="(min-width: 40rem) 18rem, 100vw"
+                meta={['category', 'author', 'date', 'reading']}
+              />
+            ))}
+          </div>
+          <Sidebar page={page} />
+        </div>
+      )
     )
   }
   <Pagination listing={listing} />

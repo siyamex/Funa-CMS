@@ -370,3 +370,43 @@ describe('sharing a draft', () => {
     expect(htmlOf(screen.queryByRole('region', { name: 'Share a preview' }))).toBeNull()
   })
 })
+
+describe('the Site panel', () => {
+  test('lists social links, says when an address won’t do, and saves them in order', async () => {
+    openAdmin(browserAs('super_admin'), '/admin/theme/edit?panel=site')
+    const card = (
+      await screen.findByRole('heading', { name: 'Social links' }, { timeout: 5000 })
+    ).closest('section') as HTMLElement
+    within(card).getByText('No links yet.')
+    // The logo card offers the theme's own mark until an image is chosen.
+    await screen.findByText('No logo: the theme’s mark is shown.')
+
+    await userEvent.click(within(card).getByRole('button', { name: 'Add a link' }))
+    await userEvent.type(within(card).getByLabelText('Facebook address'), 'not an address')
+    await within(card).findByText('Use a web address starting with https://.')
+    expect(
+      (within(card).getByRole('button', { name: 'Save links' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
+    await userEvent.clear(within(card).getByLabelText('Facebook address'))
+    await userEvent.type(
+      within(card).getByLabelText('Facebook address'),
+      'https://www.facebook.com/fieldnotes',
+    )
+
+    await userEvent.click(within(card).getByRole('button', { name: 'Add a link' }))
+    await userEvent.selectOptions(within(card).getByLabelText('Network 2'), 'email')
+    await userEvent.type(within(card).getByLabelText('Email address'), 'mailto:hi@notes.example')
+    await userEvent.click(within(card).getByRole('button', { name: 'Move Email up' }))
+    await userEvent.click(within(card).getByRole('button', { name: 'Save links' }))
+    await within(card).findByText('Saved')
+
+    const saved = await api<{ value: { links: { network: string; url: string }[] } }>(
+      'GET',
+      '/api/settings/site.social',
+    )
+    expect(saved.value.links).toEqual([
+      { network: 'email', url: 'mailto:hi@notes.example' },
+      { network: 'facebook', url: 'https://www.facebook.com/fieldnotes' },
+    ])
+  }, 30_000)
+})

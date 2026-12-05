@@ -41,6 +41,7 @@ import { useSetting } from '../settings/use-setting'
 import { categoryInfo, categoryOf } from './catalog'
 import { OwnFonts } from './own-fonts'
 import { useLookPreview } from './preview'
+import { LogoSettings, SocialLinksSettings } from './site-identity'
 import { FALLBACK_THEME } from './theme-gallery'
 
 const route = getRouteApi('/authed/theme/edit')
@@ -72,7 +73,12 @@ export const EDITOR_PANELS = [
     icon: Languages,
     hint: 'Left to right, or right to left for Arabic, Hebrew, Persian and Urdu.',
   },
-  { id: 'site', label: 'Site', icon: Fingerprint, hint: 'The site’s name and tagline.' },
+  {
+    id: 'site',
+    label: 'Site',
+    icon: Fingerprint,
+    hint: 'The site’s name, tagline, logo and social links.',
+  },
   {
     id: 'parts',
     label: 'Header & footer',
@@ -1088,6 +1094,8 @@ function SitePanel({ onSaved }: { onSaved: () => void }) {
           </span>
         ) : null}
       </div>
+      <LogoSettings onSaved={onSaved} />
+      <SocialLinksSettings onSaved={onSaved} />
       <p className="text-xs opacity-60">
         These save straight away, apart from the theme’s design. The site icon, language and time
         zone are under{' '}

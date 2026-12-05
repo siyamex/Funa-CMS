@@ -1,12 +1,13 @@
 ---
-import {
-  formatDate,
-  pageLanguage,
-  type RenderableRoute,
-  type TemplateProps,
-} from '@funa-cms/core-sdk'
+import { pageLanguage, type RenderableRoute, type TemplateProps } from '@funa-cms/core-sdk'
+import AuthorBox from '@funa-cms/theme-kit/AuthorBox.astro'
 import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
 import Picture from '@funa-cms/theme-kit/Picture.astro'
+import PostMeta from '@funa-cms/theme-kit/PostMeta.astro'
+import PostNav from '@funa-cms/theme-kit/PostNav.astro'
+import ReadingProgress from '@funa-cms/theme-kit/ReadingProgress.astro'
+import RelatedPosts from '@funa-cms/theme-kit/RelatedPosts.astro'
+import ShareLinks from '@funa-cms/theme-kit/ShareLinks.astro'
 import Layout from '../components/Layout.astro'
 
 /** One post or page, under a heading band, or a page built in sections, edge to edge. */
@@ -20,6 +21,7 @@ const own = pageLanguage(page)
 const lang = own.lang !== site.locale ? own.lang : undefined
 const dir = own.dir !== site.direction ? own.dir : undefined
 const title = post.title || 'Untitled'
+const tags = post.terms.filter((term) => term.path !== post.category?.path)
 ---
 
 <Layout page={page} wide={post.designed}>
@@ -33,35 +35,37 @@ const title = post.title || 'Untitled'
       <article class={`hb-entry hb-entry-${post.type}`} lang={lang} dir={dir}>
         <header class="hb-hero">
           <div class="hb-container hb-narrow">
-            {!isPage && post.terms[0] && (
+            {!isPage && post.category && (
               <p class="hb-kicker">
-                <a href={post.terms[0].path}>{post.terms[0].name}</a>
+                <a href={post.category.path}>{post.category.name}</a>
               </p>
             )}
             <h1>{title}</h1>
-            {!isPage && (
-              <p class="hb-meta">
-                {post.publishedAt && (
-                  <time datetime={post.publishedAt}>{formatDate(post.publishedAt, site.locale, site.timezone)}</time>
-                )}
-                {post.author && <a href={post.author.path}>{post.author.name}</a>}
-              </p>
-            )}
+            {!isPage && post.excerpt && <p class="hb-lede">{post.excerpt}</p>}
+            {!isPage && <PostMeta item={post} site={site} show={['author', 'date', 'reading']} class="hb-meta" />}
           </div>
         </header>
-        <div class="hb-container hb-narrow hb-section">
+        <div class="hb-container hb-narrow hb-section" data-fk-article>
+          {!isPage && <ReadingProgress />}
           {post.featuredImage && (
-            <Picture class="hb-entry-image" image={post.featuredImage} sizes="(min-width: 48rem) 46rem, 100vw" eager />
+            <Picture class="hb-entry-image" image={post.featuredImage} sizes="(min-width: 64rem) 56rem, 100vw" eager />
           )}
           <div class="hb-content" set:html={post.contentHtml} />
-          {!isPage && post.terms.length > 1 && (
-            <p class="hb-tags">
-              {post.terms.slice(1).map((term) => (
-                <a href={term.path} rel="tag">
-                  {term.name}
-                </a>
-              ))}
-            </p>
+          {!isPage && (
+            <footer class="hb-entry-footer">
+              {tags.length > 0 && (
+                <p class="hb-tags">
+                  {tags.map((term) => (
+                    <a href={term.path} rel="tag">
+                      {term.name}
+                    </a>
+                  ))}
+                </p>
+              )}
+              {post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} />}
+              {post.author && <AuthorBox author={post.author} />}
+              <PostNav previous={route.previous} next={route.next} />
+            </footer>
           )}
         </div>
       </article>
@@ -71,6 +75,15 @@ const title = post.title || 'Untitled'
     route.comments && (
       <div class="hb-container hb-narrow hb-section">
         <Comments discussion={route.comments} post={post} site={site} />
+      </div>
+    )
+  }
+  {
+    !isPage && !post.designed && (route.related.length > 0 || page.recent.length > 0) && (
+      <div class="hb-more">
+        <div class="hb-container">
+          <RelatedPosts related={route.related} recent={page.recent} site={site} title="More from the blog" />
+        </div>
       </div>
     )
   }

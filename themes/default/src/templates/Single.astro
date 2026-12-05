@@ -1,15 +1,20 @@
 ---
-import {
-  formatDate,
-  pageLanguage,
-  type RenderableRoute,
-  type TemplateProps,
-} from '@funa-cms/core-sdk'
+import { pageLanguage, type RenderableRoute, type TemplateProps } from '@funa-cms/core-sdk'
+import AuthorBox from '@funa-cms/theme-kit/AuthorBox.astro'
 import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
+import { initialsOf } from '@funa-cms/theme-kit/helpers.ts'
 import Picture from '@funa-cms/theme-kit/Picture.astro'
+import PostMeta from '@funa-cms/theme-kit/PostMeta.astro'
+import PostNav from '@funa-cms/theme-kit/PostNav.astro'
+import ReadingProgress from '@funa-cms/theme-kit/ReadingProgress.astro'
+import RelatedPosts from '@funa-cms/theme-kit/RelatedPosts.astro'
+import ShareLinks from '@funa-cms/theme-kit/ShareLinks.astro'
 import Layout from '../components/Layout.astro'
 
-/** One post, page or other entry. Pages leave out the date, author and terms. */
+/**
+ * One post, page or other entry. A post leads with its category, title, summary and byline, and ends
+ * with its tags, sharing, its author and where to read next. Pages are just their title and words.
+ */
 type Props = TemplateProps<Extract<RenderableRoute, { kind: 'post' }>>
 
 const { page, route } = Astro.props
@@ -35,49 +40,60 @@ for (const term of post.terms) {
         <div class="designed-content" set:html={post.contentHtml} />
       </article>
     ) : (
-  <article class={`entry entry-${post.type}`} lang={lang} dir={dir}>
-    <header class="entry-header">
-      <h1>{post.title || 'Untitled'}</h1>
-      {
-        !isPage && (
-          <p class="byline">
-            {post.publishedAt && (
-              <time datetime={post.publishedAt}>{formatDate(post.publishedAt, site.locale, site.timezone)}</time>
-            )}
-            {post.author && <a href={post.author.path}>{post.author.name}</a>}
-          </p>
-        )
-      }
-    </header>
-    {
-      post.featuredImage && (
-        <Picture class="entry-image" image={post.featuredImage} sizes="(min-width: 48rem) 44rem, 100vw" eager />
-      )
-    }
-    <div class="entry-content" set:html={post.contentHtml} />
-    {
-      !isPage && termGroups.size > 0 && (
-        <footer class="entry-footer">
-          {[...termGroups].map(([name, terms]) => (
-            <p class="entry-terms">
-              <span class="entry-terms-label">{name}:</span>
-              {terms.map((term) => (
-                <a href={term.path} rel="tag">
-                  {term.name}
-                </a>
-              ))}
+      <article class={`entry entry-${post.type}`} lang={lang} dir={dir} data-fk-article>
+        {!isPage && <ReadingProgress />}
+        <header class="entry-header">
+          {!isPage && post.category && (
+            <p class="entry-kicker">
+              <a class="fk-chip" href={post.category.path}>{post.category.name}</a>
             </p>
-          ))}
-        </footer>
-      )
-    }
-  </article>
+          )}
+          <h1>{post.title || 'Untitled'}</h1>
+          {!isPage && post.excerpt && <p class="entry-standfirst">{post.excerpt}</p>}
+          {!isPage && (
+            <div class="byline">
+              {post.author && (
+                <span class="byline-avatar" aria-hidden="true">{initialsOf(post.author.name)}</span>
+              )}
+              <PostMeta item={post} site={site} show={['author', 'date', 'reading']} class="byline-meta" />
+            </div>
+          )}
+        </header>
+        {post.featuredImage && (
+          <Picture class="entry-image" image={post.featuredImage} sizes="(min-width: 64rem) 60rem, 100vw" eager />
+        )}
+        <div class="entry-content" set:html={post.contentHtml} />
+        {!isPage && (
+          <footer class="entry-footer">
+            {[...termGroups].map(([name, terms]) => (
+              <p class="entry-terms">
+                <span class="entry-terms-label">{name}:</span>
+                {terms.map((term) => (
+                  <a href={term.path} rel="tag">
+                    {term.name}
+                  </a>
+                ))}
+              </p>
+            ))}
+            {post.path && <ShareLinks siteUrl={site.url} path={post.path} title={post.title || 'Untitled'} />}
+            {post.author && <AuthorBox author={post.author} />}
+            <PostNav previous={route.previous} next={route.next} />
+          </footer>
+        )}
+      </article>
     )
   }
   {
     route.comments && (
       <div class={post.designed ? 'wrap designed-comments' : undefined}>
         <Comments discussion={route.comments} post={post} site={site} />
+      </div>
+    )
+  }
+  {
+    !isPage && !post.designed && (route.related.length > 0 || page.recent.length > 0) && (
+      <div class="after-entry">
+        <RelatedPosts related={route.related} recent={page.recent} site={site} />
       </div>
     )
   }

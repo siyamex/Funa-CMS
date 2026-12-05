@@ -1,11 +1,18 @@
 ---
 import type { ThemePage } from '@funa-cms/core-sdk'
+import BackToTop from '@funa-cms/theme-kit/BackToTop.astro'
 import BlockScripts from '@funa-cms/theme-kit/BlockScripts.astro'
+import Brand from '@funa-cms/theme-kit/Brand.astro'
 import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
 import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
+import { findMenuLink } from '@funa-cms/theme-kit/helpers.ts'
 import Menu from '@funa-cms/theme-kit/Menu.astro'
+import MobileMenu from '@funa-cms/theme-kit/MobileMenu.astro'
+import NavMenu from '@funa-cms/theme-kit/NavMenu.astro'
 import PreviewBar from '@funa-cms/theme-kit/PreviewBar.astro'
 import SitePart from '@funa-cms/theme-kit/SitePart.astro'
+import SocialLinks from '@funa-cms/theme-kit/SocialLinks.astro'
+import ThemeScripts from '@funa-cms/theme-kit/ThemeScripts.astro'
 import ThemeStyle from '@funa-cms/theme-kit/ThemeStyle.astro'
 import '@funa-cms/core-sdk/blocks.css'
 import '@funa-cms/theme-kit/kit.css'
@@ -25,6 +32,7 @@ const fullWidth = wide || built !== null
 const { site } = page
 const primary = page.menus['primary'] ?? []
 const footer = page.menus['footer'] ?? []
+const contact = findMenuLink([...primary, ...footer], /contact/i)
 const year = new Date().getUTCFullYear()
 ---
 
@@ -45,22 +53,16 @@ const year = new Date().getUTCFullYear()
       page.parts.header ? (
         <SitePart part="header" html={page.parts.header} />
       ) : (
-        <header class="fo-header">
-          <a class="fo-brand" href="/" rel="home">
-            <span class="fo-name">{site.title}</span>
-            {site.tagline && <span class="fo-tagline">{site.tagline}</span>}
-          </a>
-          {
-            primary.length > 0 && (
-              <nav class="fo-nav" aria-label="Main">
-                <Menu items={primary} />
-              </nav>
-            )
-          }
+        <header class="fo-header" data-fk-header>
+          <div class="fo-wrap fo-header-row">
+            <Brand site={site} />
+            {primary.length > 0 && <NavMenu items={primary} label="Main" class="fo-nav" />}
+            <MobileMenu items={primary} site={site} />
+          </div>
         </header>
       )
     }
-    <main id="content" class={fullWidth ? 'fo-main fo-canvas' : 'fo-main'} tabindex="-1">
+    <main id="content" class={fullWidth ? 'fo-main fo-canvas' : 'fo-main fo-wrap'} tabindex="-1">
       {built !== null ? <Fragment set:html={built} /> : <slot />}
     </main>
     {
@@ -68,17 +70,34 @@ const year = new Date().getUTCFullYear()
         <SitePart part="footer" html={page.parts.footer} />
       ) : (
         <footer class="fo-footer">
-          {
-            footer.length > 0 && (
-              <nav class="fo-footer-menu" aria-label="Footer">
-                <Menu items={footer} />
-              </nav>
-            )
-          }
-          <p class="fo-copyright">© {year} {site.title}</p>
+          <div class="fo-wrap">
+            <div class="fo-footer-hello">
+              <p class="fo-footer-kicker">Have a project in mind?</p>
+              {contact ? (
+                <a class="fo-footer-big" href={contact.href}>
+                  Let’s talk <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <p class="fo-footer-big">{site.title}</p>
+              )}
+            </div>
+            <div class="fo-footer-row">
+              <SocialLinks site={site} labels />
+              {footer.length > 0 && (
+                <nav class="fo-footer-menu" aria-label="Footer">
+                  <Menu items={footer} />
+                </nav>
+              )}
+            </div>
+            <p class="fo-copyright">
+              © {year} {site.title}
+            </p>
+          </div>
         </footer>
       )
     }
+    <BackToTop />
     <BlockScripts />
+    <ThemeScripts />
   </body>
 </html>

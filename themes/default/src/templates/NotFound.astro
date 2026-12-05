@@ -1,16 +1,35 @@
 ---
 import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import PostCard from '@funa-cms/theme-kit/PostCard.astro'
+import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
 import Layout from '../components/Layout.astro'
 
+/** An address with nothing at it: says so kindly, and offers a search and the latest posts. */
 type Props = TemplateProps<Extract<RenderableRoute, { kind: 'notFound' }>>
 
 const { page } = Astro.props
 ---
 
 <Layout page={page}>
-  <header class="page-header">
-    <h1>Page not found</h1>
-  </header>
-  <p>Nothing is published at this address. It may have moved, or the link may be mistyped.</p>
-  <p><a href="/">Go to the home page</a></p>
+  <section class="not-found">
+    <p class="not-found-code" aria-hidden="true">404</p>
+    <header class="page-header">
+      <h1>Page not found</h1>
+    </header>
+    <p>Nothing is published at this address. It may have moved, or the link may be mistyped.</p>
+    <SearchForm />
+    <p><a class="button" href="/">Go to the home page</a></p>
+  </section>
+  {
+    page.recent.length > 0 && (
+      <section class="not-found-recent" aria-labelledby="latest-title">
+        <h2 id="latest-title">Latest posts</h2>
+        <div class="not-found-list">
+          {page.recent.slice(0, 3).map((item) => (
+            <PostCard item={item} site={page.site} layout="compact" />
+          ))}
+        </div>
+      </section>
+    )
+  }
 </Layout>

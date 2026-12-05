@@ -6,6 +6,7 @@ import { type FormEvent, useId, useState } from 'react'
 import { type AdminApi, ApiRequestError, describeError, errorFrom } from '../api'
 import { ErrorAlert } from '../components/form'
 import { Loading, NoAccess, PageHeader } from '../components/page'
+import { SampleContentCard } from '../components/sample-content'
 import { useAdmin } from '../context'
 import { hasCapability, meQuery, roleLabels } from '../queries'
 
@@ -407,6 +408,7 @@ export function ImportPage() {
       {canExport ? <ExportSite /> : null}
       {canImport ? <ImportSite /> : null}
       {canImport ? <ImportWxr /> : null}
+      {canImport && hasCapability(me, 'settings.manage') ? <SampleContentCard /> : null}
     </div>
   )
 }

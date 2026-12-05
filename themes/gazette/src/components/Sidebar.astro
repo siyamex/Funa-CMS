@@ -1,0 +1,48 @@
+---
+import type { ThemeListItem, ThemePage } from '@funa-cms/core-sdk'
+import PostCard from '@funa-cms/theme-kit/PostCard.astro'
+
+/** The column beside a list or a story: the latest headlines, numbered, and the sections to browse. */
+interface Props {
+  page: ThemePage
+  /** Leaves out a story already on the page. */
+  except?: string
+}
+
+const { page, except } = Astro.props
+const latest: ThemeListItem[] = page.recent.filter((item) => item.id !== except).slice(0, 4)
+---
+
+<aside class="gz-sidebar" aria-label="More to read">
+  {
+    latest.length > 0 && (
+      <section class="gz-side-block">
+        <h2 class="gz-side-title">Latest</h2>
+        <ol class="gz-ranked">
+          {latest.map((item) => (
+            <li>
+              <PostCard item={item} site={page.site} layout="compact" level={3} meta={['date']} />
+            </li>
+          ))}
+        </ol>
+      </section>
+    )
+  }
+  {
+    page.topics.length > 0 && (
+      <section class="gz-side-block">
+        <h2 class="gz-side-title">Sections</h2>
+        <ul class="gz-side-topics">
+          {page.topics.map((topic) => (
+            <li>
+              <a href={topic.path}>
+                <span>{topic.name}</span>
+                <span class="gz-side-count">{topic.count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</aside>

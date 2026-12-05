@@ -1,41 +1,44 @@
 ---
 import type { ThemeListItem } from '@funa-cms/core-sdk'
-import Picture from '@funa-cms/theme-kit/Picture.astro'
+import Cover from '@funa-cms/theme-kit/Cover.astro'
 
+/**
+ * A post on the shelf: a square cover, its collection, name and a line about it. Something published
+ * in the last fortnight says it's new. "View" rises over the cover on hover; the whole card is the
+ * link, through the name's link stretching over it.
+ */
 interface Props {
   item: ThemeListItem
   eager?: boolean
+  /** The heading level of the name, to fit the page's outline. */
+  level?: 2 | 3
 }
 
-const { item, eager = false } = Astro.props
+const NEW_FOR_MS = 14 * 24 * 60 * 60 * 1000
+const { item, eager = false, level = 2 } = Astro.props
 const title = item.title || 'Untitled'
-// Without a picture, the card shows the name's first letter on the palette's surface instead.
-const initial = [...title.trim()][0]?.toUpperCase() ?? '?'
+const Heading = `h${level}` as 'h2' | 'h3'
+const isNew =
+  item.publishedAt !== null && Date.now() - new Date(item.publishedAt).getTime() < NEW_FOR_MS
 ---
 
 <article class="st-card">
   <div class="st-card-media">
-    {
-      item.featuredImage ? (
-        <Picture
-          class="st-card-image"
-          image={item.featuredImage}
-          sizes="(min-width: 72rem) 17rem, (min-width: 48rem) 30vw, 50vw"
-          eager={eager}
-        />
-      ) : (
-        <span class="st-card-placeholder" aria-hidden="true">
-          {initial}
-        </span>
-      )
-    }
+    <Cover
+      class="st-card-cover"
+      item={item}
+      ratio="1/1"
+      eager={eager}
+      sizes="(min-width: 72rem) 17rem, (min-width: 48rem) 30vw, 50vw"
+    />
+    {isNew && <span class="st-badge">New</span>}
+    {item.path && <span class="st-card-cta" aria-hidden="true">View <span>→</span></span>}
   </div>
   <div class="st-card-body">
-    <h2 class="st-card-title">
-      {/* The whole card is the link's target, through the title's link stretching over it. */}
+    {item.category && <p class="st-card-collection">{item.category.name}</p>}
+    <Heading class="st-card-title">
       {item.path ? <a href={item.path}>{title}</a> : title}
-    </h2>
+    </Heading>
     {item.excerpt && <p class="st-card-excerpt">{item.excerpt}</p>}
-    {item.path && <span class="st-card-cta" aria-hidden="true">View</span>}
   </div>
 </article>

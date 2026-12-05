@@ -1,0 +1,52 @@
+---
+import type { ThemeSite } from '@funa-cms/core-sdk'
+import { initialsOf } from './helpers'
+
+/**
+ * The site's logo, linking home: the image chosen under Theme, or a mark drawn from the site's
+ * initials, with the name beside it when there's no image or the site asked for both. Style it with
+ * `--fk-brand-height` (the logo's height) and `--fk-mark-size`.
+ */
+interface Props {
+  site: ThemeSite
+  /** Shows the tagline under the name, where there's room for it. */
+  tagline?: boolean
+  class?: string
+}
+
+const { site, tagline = false, class: className } = Astro.props
+const logo = site.logo
+const showName = logo === null || logo.showTitle
+const image = logo?.image
+// The smallest copy at least twice the logo's shown height, for sharp edges on dense screens.
+const variant = image?.variants
+  .filter((each) => each.format === 'webp')
+  .find((each) => each.height >= 160)
+---
+
+<a class:list={['fk-brand', className]} href="/" rel="home">
+  {
+    image ? (
+      <img
+        class="fk-brand-logo"
+        src={variant?.url ?? image.url}
+        alt={showName ? '' : site.title}
+        width={variant?.width ?? image.width ?? undefined}
+        height={variant?.height ?? image.height ?? undefined}
+        decoding="async"
+      />
+    ) : (
+      <span class="fk-mark" aria-hidden="true">
+        {initialsOf(site.title)}
+      </span>
+    )
+  }
+  {
+    showName && (
+      <span class="fk-brand-text">
+        <span class="fk-brand-name">{site.title}</span>
+        {tagline && site.tagline && <span class="fk-brand-tagline">{site.tagline}</span>}
+      </span>
+    )
+  }
+</a>

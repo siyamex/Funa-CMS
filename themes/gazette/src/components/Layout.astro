@@ -1,11 +1,18 @@
 ---
 import { formatDate, type ThemePage } from '@funa-cms/core-sdk'
+import BackToTop from '@funa-cms/theme-kit/BackToTop.astro'
 import BlockScripts from '@funa-cms/theme-kit/BlockScripts.astro'
+import Brand from '@funa-cms/theme-kit/Brand.astro'
 import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
+import FooterLists from '@funa-cms/theme-kit/FooterLists.astro'
 import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
 import Menu from '@funa-cms/theme-kit/Menu.astro'
+import MobileMenu from '@funa-cms/theme-kit/MobileMenu.astro'
+import NavMenu from '@funa-cms/theme-kit/NavMenu.astro'
 import PreviewBar from '@funa-cms/theme-kit/PreviewBar.astro'
 import SitePart from '@funa-cms/theme-kit/SitePart.astro'
+import SocialLinks from '@funa-cms/theme-kit/SocialLinks.astro'
+import ThemeScripts from '@funa-cms/theme-kit/ThemeScripts.astro'
 import ThemeStyle from '@funa-cms/theme-kit/ThemeStyle.astro'
 import '@funa-cms/core-sdk/blocks.css'
 import '@funa-cms/theme-kit/kit.css'
@@ -60,24 +67,40 @@ function isoDay(at: Date, timeZone: string): string {
       page.parts.header ? (
         <SitePart part="header" html={page.parts.header} />
       ) : (
-        <header class="gz-masthead">
-          <div class="gz-wrap">
-            <p class="gz-dateline">
-              <time datetime={isoDay(now, site.timezone)}>{today}</time>
-            </p>
-            <a class="gz-title" href="/" rel="home">{site.title}</a>
-            {site.tagline && <p class="gz-tagline">{site.tagline}</p>}
-          </div>
-          {
-            primary.length > 0 && (
-              <nav class="gz-sections" aria-label="Sections">
-                <div class="gz-wrap">
-                  <Menu items={primary} />
+        <>
+          <header class="gz-masthead">
+            <div class="gz-topbar">
+              <div class="gz-wrap gz-topbar-row">
+                <p class="gz-dateline">
+                  <time datetime={isoDay(now, site.timezone)}>{today}</time>
+                </p>
+                <div class="gz-topbar-tools">
+                  <SocialLinks site={site} class="gz-topbar-social" />
+                  <a class="gz-topbar-search" href="/search">Search</a>
                 </div>
-              </nav>
-            )
-          }
-        </header>
+              </div>
+            </div>
+            <div class="gz-wrap gz-nameplate">
+              {site.logo ? (
+                <Brand site={site} class="gz-brand" />
+              ) : (
+                <a class="gz-title" href="/" rel="home">
+                  {site.title}
+                </a>
+              )}
+              {site.tagline && <p class="gz-tagline">{site.tagline}</p>}
+            </div>
+          </header>
+          <div class="gz-sections" data-fk-header>
+            <div class="gz-wrap gz-sections-row">
+              <MobileMenu items={primary} site={site} />
+              {primary.length > 0 && <NavMenu items={primary} label="Sections" class="gz-nav" />}
+              <a class="gz-sections-home" href="/" rel="home">
+                {site.title}
+              </a>
+            </div>
+          </div>
+        </>
       )
     }
     <main id="content" class={fullWidth ? 'gz-main gz-canvas' : 'gz-main gz-wrap'} tabindex="-1">
@@ -89,19 +112,31 @@ function isoDay(at: Date, timeZone: string): string {
       ) : (
         <footer class="gz-footer">
           <div class="gz-wrap">
-            <a class="gz-footer-title" href="/" rel="home">{site.title}</a>
-            {
-              footer.length > 0 && (
-                <nav class="gz-footer-menu" aria-label="Footer">
+            <div class="gz-footer-top">
+              <a class="gz-footer-title" href="/" rel="home">
+                {site.title}
+              </a>
+              <SocialLinks site={site} />
+            </div>
+            <div class="gz-footer-grid">
+              <FooterLists page={page} show={['topics', 'recent']} />
+              {footer.length > 0 && (
+                <nav class="gz-footer-menu fk-footer-col" aria-label="Footer">
+                  <h2 class="fk-footer-heading">About</h2>
                   <Menu items={footer} />
                 </nav>
-              )
-            }
-            <p class="gz-copyright">© {now.getUTCFullYear()} {site.title}</p>
+              )}
+            </div>
+            <p class="gz-copyright">
+              © {now.getUTCFullYear()} {site.title}
+              {site.tagline && <span> · {site.tagline}</span>}
+            </p>
           </div>
         </footer>
       )
     }
+    <BackToTop />
     <BlockScripts />
+    <ThemeScripts />
   </body>
 </html>

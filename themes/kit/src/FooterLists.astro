@@ -1,0 +1,68 @@
+---
+import { formatDate, type ThemePage } from '@funa-cms/core-sdk'
+import Cover from './Cover.astro'
+
+/**
+ * Columns for a footer: the latest posts with small covers, and the busiest categories with how many
+ * posts each has. `show` picks which; each heading is the theme's to style. A column with nothing in
+ * it isn't drawn.
+ */
+interface Props {
+  page: ThemePage
+  show?: ('recent' | 'topics')[]
+  /** The heading level of each column's title. */
+  level?: 2 | 3
+}
+
+const { page, show = ['recent', 'topics'], level = 2 } = Astro.props
+const { site } = page
+const Heading = `h${level}` as 'h2' | 'h3'
+const recent = page.recent.slice(0, 3)
+const topics = page.topics.slice(0, 6)
+---
+
+{
+  show.map((column) =>
+    column === 'recent' && recent.length > 0 ? (
+      <div class="fk-footer-col fk-footer-recent">
+        <Heading class="fk-footer-heading">Latest posts</Heading>
+        <ul class="fk-recent">
+          {recent.map((item) => (
+            <li class="fk-recent-item">
+              <Cover class="fk-recent-cover" item={item} sizes="3.5rem" ratio="1/1" />
+              <span class="fk-recent-text">
+                {item.path ? (
+                  <a class="fk-recent-title" href={item.path}>{item.title || 'Untitled'}</a>
+                ) : (
+                  <span class="fk-recent-title">{item.title || 'Untitled'}</span>
+                )}
+                {item.publishedAt && (
+                  <time class="fk-recent-date" datetime={item.publishedAt}>
+                    {formatDate(item.publishedAt, site.locale, site.timezone)}
+                  </time>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ) : column === 'topics' && topics.length > 0 ? (
+      <div class="fk-footer-col fk-footer-topics">
+        <Heading class="fk-footer-heading">Topics</Heading>
+        <ul class="fk-topics">
+          {topics.map((topic) => (
+            <li>
+              <a class="fk-topic" href={topic.path}>
+                {topic.name}
+                <span class="fk-topic-count">
+                  {topic.count}
+                  <span class="visually-hidden">{topic.count === 1 ? ' post' : ' posts'}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ) : null,
+  )
+}

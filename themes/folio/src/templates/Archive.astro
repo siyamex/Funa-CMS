@@ -5,7 +5,10 @@ import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
 import Layout from '../components/Layout.astro'
 import Tile from '../components/Tile.astro'
 
-/** Every list of work as a wall of tiles. The home page lets the work speak without a heading. */
+/**
+ * Every list of work as a wall of tiles in a varied rhythm. The front page opens with a statement and
+ * the topics to filter by; other lists, with their name.
+ */
 type Props = TemplateProps<Exclude<RenderableRoute, { kind: 'post' } | { kind: 'notFound' }>>
 
 const { page, route } = Astro.props
@@ -32,13 +35,47 @@ const empty =
       ? 'Nothing matched. Try other words.'
       : 'What are you looking for?'
     : 'Nothing has been published here yet.'
+const front = route.kind === 'home' && !later
+const current = route.kind === 'term' ? route.term.path : null
+// The first tile, and every fifth after it, spans two columns, so the wall never looks gridded.
+const sizeOf = (index: number) => (index % 5 === 0 ? 'wide' : 'normal')
 ---
 
 <Layout page={page}>
-  <header class={route.kind === 'home' && !later ? 'fo-page-header visually-hidden' : 'fo-page-header'}>
-    <h1>{heading}{later && <span class="fo-page-number">{later}</span>}</h1>
-    {description && <p class="fo-description">{description}</p>}
-  </header>
+  {
+    front ? (
+      <header class="fo-intro">
+        <h1 class="visually-hidden">{site.title}</h1>
+        <p class="fo-intro-kicker">Selected work</p>
+        <p class="fo-intro-text">
+          {site.tagline || `${site.title} is a small studio making thoughtful work.`}
+        </p>
+      </header>
+    ) : (
+      <header class="fo-page-header">
+        <h1>
+          {heading}
+          {later && <span class="fo-page-number">{later}</span>}
+        </h1>
+        {description && <p class="fo-description">{description}</p>}
+      </header>
+    )
+  }
+  {
+    (front || route.kind === 'term') && page.topics.length > 0 && (
+      <nav class="fo-filters" aria-label="Topics">
+        <a class="fo-filter" href="/" aria-current={front ? 'page' : undefined}>
+          All work
+        </a>
+        {page.topics.map((topic) => (
+          <a class="fo-filter" href={topic.path} aria-current={topic.path === current ? 'page' : undefined}>
+            {topic.name}
+            <span class="fo-filter-count">{topic.count}</span>
+          </a>
+        ))}
+      </nav>
+    )
+  }
   {route.kind === 'search' && <SearchForm query={route.query} />}
   {
     listing.items.length === 0 ? (
@@ -46,7 +83,7 @@ const empty =
     ) : (
       <div class="fo-tiles">
         {listing.items.map((item, index) => (
-          <Tile item={item} site={site} eager={index < 2 && listing.page === 1} />
+          <Tile item={item} eager={index < 2 && listing.page === 1} size={sizeOf(index)} />
         ))}
       </div>
     )

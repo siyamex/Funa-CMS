@@ -33,14 +33,42 @@ const empty =
       ? 'Nothing matched. Try other words.'
       : 'What are you looking for?'
     : 'Nothing has been published here yet.'
+// The front page's first page leads with a welcome and its newest post; every other list, a header.
+const front = route.kind === 'home' && listing.page === 1
+const count = `${listing.totalItems} ${listing.totalItems === 1 ? 'post' : 'posts'}`
 ---
 
-<Layout page={page}>
-  <header class={route.kind === 'home' ? 'page-header visually-hidden' : 'page-header'}>
-    {kicker && <p class="kicker">{kicker}</p>}
-    <h1>{heading}{later && <span class="page-number">{later}</span>}</h1>
-    {description && <p class="page-description">{description}</p>}
-  </header>
+<Layout page={page} listing>
+  {
+    front ? (
+      <>
+        <header class="hero">
+          <h1 class="visually-hidden">{site.title}</h1>
+          <p class="hero-kicker">Welcome to {site.title}</p>
+          <p class="hero-title">{site.tagline || 'Stories, ideas and notes, written with care.'}</p>
+          {page.topics.length > 0 && (
+            <nav class="topic-row" aria-label="Browse by topic">
+              {page.topics.slice(0, 6).map((topic) => (
+                <a class="topic-pill" href={topic.path}>
+                  {topic.name}
+                </a>
+              ))}
+            </nav>
+          )}
+        </header>
+      </>
+    ) : (
+      <header class="page-header">
+        {kicker && <p class="kicker">{kicker}</p>}
+        <h1>
+          {heading}
+          {later && <span class="page-number">{later}</span>}
+        </h1>
+        {description && <p class="page-description">{description}</p>}
+        {route.kind !== 'search' && listing.totalItems > 0 && <p class="page-count">{count}</p>}
+      </header>
+    )
+  }
   {route.kind === 'search' && <SearchForm query={route.query} />}
-  <Listing listing={listing} site={site} empty={empty} />
+  <Listing listing={listing} site={site} empty={empty} feature={front} />
 </Layout>

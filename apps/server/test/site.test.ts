@@ -366,4 +366,137 @@ describe.each(engineNames)('%s', (name) => {
     expect((await route(`/company-${tag}/jobs`)).kind).toBe('notFound')
     expect((await route(`/firm-${tag}/jobs`)).kind).toBe('post')
   })
+
+  test('cards carry each post’s main category and reading time; pages carry neither', async () => {
+    const home = await page('/')
+    const items = (home.route as unknown as { listing: { items: Json[] } }).listing.items
+    const hello = items.find((item) => item['title'] === 'Hello')
+    const older = items.find((item) => item['title'] === 'Older')
+    expect(hello?.['category']).toEqual({
+      name: `Travel ${tag}`,
+      path: `/category/travel-${tag}`,
+    })
+    // A post in a sub-category is labelled with that one, the one it was put in.
+    expect(older?.['category']).toEqual({
+      name: `Ferries ${tag}`,
+      path: `/category/ferries-${tag}`,
+    })
+    expect(hello?.['readingMinutes']).toBe(1)
+    const about = await route(`/about-${tag}`)
+    expect((about['post'] as Json)['category']).toBeNull()
+    expect(about['related']).toEqual([])
+    expect(about['previous']).toBeNull()
+    expect(about['next']).toBeNull()
+  })
+
+  test('a post links on to related posts and the posts before and after it', async () => {
+    const sailing = await send<{ id: string }>('POST', '/api/taxonomies/category/terms', {
+      name: `Sailing ${tag}`,
+    })
+    const words = Array.from({ length: 450 }, (_, index) => `word${index}`).join(' ')
+    const knots = await create({
+      slug: `knots-${tag}`,
+      title: 'Knots',
+      contentAst: doc(words),
+      ...published('2019-06-01T10:00:00Z'),
+    })
+    const tides = await create({
+      slug: `tides-${tag}`,
+      title: 'Tides',
+      ...published('2019-06-02T10:00:00Z'),
+    })
+    const charts = await create({
+      slug: `charts-${tag}`,
+      title: 'Charts',
+      ...published('2019-06-03T10:00:00Z'),
+    })
+    const unpublished = await create({ slug: `rigging-${tag}`, title: 'Rigging' })
+    for (const each of [knots, tides, charts, unpublished]) {
+      await send('PUT', `/api/posts/${each.id}/terms`, { termIds: [sailing.id] })
+    }
+
+    const shown = await route(`/2019/06/tides-${tag}`)
+    const titles = (list: unknown) => (list as Json[]).map((item) => item['title'])
+    // Newest first, never the post itself, never a draft.
+    expect(titles(shown['related'])).toEqual(['Charts', 'Knots'])
+    expect((shown['previous'] as Json)['title']).toBe('Knots')
+    expect((shown['next'] as Json)['title']).toBe('Charts')
+    expect((shown['previous'] as Json)['readingMinutes']).toBe(3)
+    expect((shown['post'] as Json)['category']).toEqual({
+      name: `Sailing ${tag}`,
+      path: `/category/sailing-${tag}`,
+    })
+
+    // Every page carries the latest posts, leaving out the one shown, and the busiest categories.
+    const tidesPage = await page(`/2019/06/tides-${tag}`)
+    expect(tidesPage.recent.length).toBeLessThanOrEqual(4)
+    expect(tidesPage.recent.map((item) => item.id)).not.toContain(tides.id)
+    const topics = (await page('/')).topics
+    expect(topics.length).toBeLessThanOrEqual(8)
+    // The draft isn't counted.
+    expect(topics[0]).toEqual({
+      name: `Sailing ${tag}`,
+      path: `/category/sailing-${tag}`,
+      count: 3,
+    })
+  })
+
+  test('the logo and social links set under Theme reach the theme, checked first', async () => {
+    const empty = await page('/')
+    expect(empty.site.logo).toBeNull()
+    expect(empty.site.social).toEqual([])
+
+    await send('PUT', '/api/settings/site.logo', {
+      value: { mediaId: ids['image'], showTitle: true },
+    })
+    await send('PUT', '/api/settings/site.social', {
+      value: {
+        links: [
+          { network: 'instagram', url: 'https://www.instagram.com/harbour' },
+          { network: 'email', url: 'mailto:hello@harbour.example' },
+          { network: 'rss', url: '/feed' },
+        ],
+      },
+    })
+    const result = await page('/')
+    expect(result.site.logo?.showTitle).toBe(true)
+    expect(result.site.logo?.image.url).toContain('/media/')
+    expect(result.site.logo?.image.alt).toBe('A cover')
+    expect(result.site.social).toEqual([
+      { network: 'instagram', name: 'Instagram', url: 'https://www.instagram.com/harbour' },
+      { network: 'email', name: 'Email', url: 'mailto:hello@harbour.example' },
+      { network: 'rss', name: 'RSS feed', url: '/feed' },
+    ])
+
+    const put = (key: string, value: unknown, cookie = admin) =>
+      server.request(`/api/settings/${key}`, {
+        method: 'PUT',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({ value }),
+      })
+    const codeOf = async (response: Response) =>
+      ((await response.json()) as { error: { code: string } }).error.code
+    const missing = await put('site.logo', { mediaId: newId(), showTitle: false })
+    expect(missing.status).toBe(400)
+    expect(await codeOf(missing)).toBe('logo_not_found')
+    for (const links of [
+      [{ network: 'x', url: 'javascript:alert(1)' }],
+      [{ network: 'email', url: 'https://not-mail.example' }],
+      [
+        { network: 'x', url: 'https://x.com/a' },
+        { network: 'x', url: 'https://x.com/b' },
+      ],
+      [{ network: 'myspace', url: 'https://myspace.com/a' }],
+    ]) {
+      expect((await put('site.social', { links })).status).toBe(400)
+    }
+    const editor = await server.userWithRole('editor')
+    expect(
+      (await put('site.logo', { mediaId: null, showTitle: false }, editor.cookie)).status,
+    ).toBe(403)
+    expect((await put('site.social', { links: [] }, editor.cookie)).status).toBe(403)
+
+    await send('PUT', '/api/settings/site.logo', { value: { mediaId: null, showTitle: false } })
+    expect((await page('/')).site.logo).toBeNull()
+  })
 })

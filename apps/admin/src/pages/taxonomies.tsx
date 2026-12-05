@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { FolderTree, ListTree, Lock, Pencil, Plus, Tags, Trash2 } from 'lucide-react'
 import { type FormEvent, useId, useState } from 'react'
 import { call, describeError } from '../api'
+import { DataCell, DataEmptyRow, DataRow, DataTable } from '../components/data-table'
 import { ErrorAlert, Field } from '../components/form'
 import { EmptyState, Loading, NoAccess, PageHeader, TableCard } from '../components/page'
 import { Dialog } from '../components/ui'
@@ -242,92 +243,88 @@ export function TaxonomiesPage() {
         <Loading />
       ) : (
         <TableCard>
-          <table className="table">
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">Kind</th>
-                <th scope="col">Used by</th>
-                <th scope="col">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {taxonomies.map((taxonomy) => (
-                <tr key={taxonomy.slug}>
-                  <td>
-                    <div className="flex items-center gap-3">
-                      <span
-                        aria-hidden="true"
-                        className="grid size-8 shrink-0 place-items-center rounded-lg bg-success/10 text-success"
-                      >
-                        {taxonomy.hierarchical ? <ListTree size={15} /> : <Tags size={15} />}
-                      </span>
-                      <span className="flex min-w-0 flex-col">
-                        <Link
-                          to="/taxonomies/$slug"
-                          params={{ slug: taxonomy.slug }}
-                          className="link link-hover font-medium"
-                        >
-                          {taxonomy.name}
-                        </Link>
-                        <span className="font-mono text-xs opacity-55">{taxonomy.slug}</span>
-                      </span>
-                    </div>
-                  </td>
-                  <td>
-                    <span className="badge badge-ghost badge-sm">
-                      {taxonomy.hierarchical ? 'Nested' : 'Flat'}
+          <DataTable
+            label="Taxonomies"
+            columns={[
+              { label: 'Name' },
+              { label: 'Kind' },
+              { label: 'Used by' },
+              { label: 'Actions', hidden: true },
+            ]}
+          >
+            {taxonomies.map((taxonomy) => (
+              <DataRow key={taxonomy.slug}>
+                <DataCell kind="main">
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="grid size-8 shrink-0 place-items-center rounded-lg bg-success/10 text-success"
+                    >
+                      {taxonomy.hierarchical ? <ListTree size={15} /> : <Tags size={15} />}
                     </span>
-                  </td>
-                  <td className="text-sm">{taxonomy.postTypes.map(typeLabel).join(', ')}</td>
-                  <td>
-                    <div className="flex items-center justify-end gap-1">
+                    <span className="flex min-w-0 flex-col">
+                      <Link
+                        to="/taxonomies/$slug"
+                        params={{ slug: taxonomy.slug }}
+                        className="link link-hover font-medium"
+                      >
+                        {taxonomy.name}
+                      </Link>
+                      <span className="font-mono text-xs opacity-55">{taxonomy.slug}</span>
+                    </span>
+                  </div>
+                </DataCell>
+                <DataCell label="Kind">
+                  <span className="badge badge-ghost badge-sm">
+                    {taxonomy.hierarchical ? 'Nested' : 'Flat'}
+                  </span>
+                </DataCell>
+                <DataCell label="Used by" className="text-sm">
+                  {taxonomy.postTypes.map(typeLabel).join(', ')}
+                </DataCell>
+                <DataCell kind="actions">
+                  <div className="flex items-center justify-end gap-1">
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      aria-label={`Edit ${taxonomy.name}`}
+                      onClick={() => setDialog({ editing: taxonomy })}
+                    >
+                      <Pencil size={14} aria-hidden="true" />
+                      Edit
+                    </button>
+                    {taxonomy.protected ? (
+                      <span
+                        className="badge badge-ghost badge-sm gap-1"
+                        title="Built in, or added by a plugin"
+                      >
+                        <Lock size={11} aria-hidden="true" />
+                        Required
+                      </span>
+                    ) : (
                       <button
                         type="button"
-                        className="btn btn-sm"
-                        aria-label={`Edit ${taxonomy.name}`}
-                        onClick={() => setDialog({ editing: taxonomy })}
+                        className="btn btn-ghost btn-sm text-error"
+                        aria-label={`Delete ${taxonomy.name}`}
+                        onClick={() => {
+                          setDeleteError(null)
+                          setDeleting(taxonomy)
+                        }}
                       >
-                        <Pencil size={14} aria-hidden="true" />
-                        Edit
+                        <Trash2 size={14} aria-hidden="true" />
+                        Delete
                       </button>
-                      {taxonomy.protected ? (
-                        <span
-                          className="badge badge-ghost badge-sm gap-1"
-                          title="Built in, or added by a plugin"
-                        >
-                          <Lock size={11} aria-hidden="true" />
-                          Required
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm text-error"
-                          aria-label={`Delete ${taxonomy.name}`}
-                          onClick={() => {
-                            setDeleteError(null)
-                            setDeleting(taxonomy)
-                          }}
-                        >
-                          <Trash2 size={14} aria-hidden="true" />
-                          Delete
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {taxonomies.length === 0 ? (
-                <tr>
-                  <td colSpan={4}>
-                    <EmptyState icon={FolderTree} title="No taxonomies yet." />
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
+                    )}
+                  </div>
+                </DataCell>
+              </DataRow>
+            ))}
+            {taxonomies.length === 0 ? (
+              <DataEmptyRow columns={4}>
+                <EmptyState icon={FolderTree} title="No taxonomies yet." />
+              </DataEmptyRow>
+            ) : null}
+          </DataTable>
         </TableCard>
       )}
 

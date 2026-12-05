@@ -132,7 +132,7 @@ const built = page.parts.main
     <HeadTags tags={page.head} fallbackTitle={page.site.title} />
     <ThemeStyle style={style} page={page} />
   </head>
-  <body>
+  <body class="my-theme">
     <CustomCss page={page} />
     <PreviewBar page={page} />
     {page.parts.header ? <SitePart part="header" html={page.parts.header} /> : <header>…</header>}
@@ -157,6 +157,35 @@ const built = page.parts.main
 
 Give the theme's own header a link home with `rel="home"`, use `Menu` for each menu location, and a
 skip link to `#content` for keyboard users, as the included themes do.
+
+### Keep your styles to your own pages
+
+The website serves every installed theme's styles in one file, so a rule like `body { … }`, `a { … }` or
+`:root { --of-radius: … }` in one theme would reach the pages of every other. Give the `<body>` a class
+of your theme's own, and scope page-wide rules to it, keeping their weight as it was so your components
+and the Theme page's choices still win:
+
+```css
+:where(:root:has(> body.my-theme)) {
+  --mt-accent: var(--of-color-accent);
+  --of-radius: 0.75rem;
+}
+/* The kit's settings, such as the header's height, a little stronger than the kit's defaults. */
+:root:has(> body.my-theme) {
+  --fk-header-height: 4.5rem;
+}
+body:where(.my-theme) {
+  font-family: var(--theme-font-body);
+}
+:where(.my-theme) a {
+  color: var(--mt-accent);
+}
+:where(.my-theme) :is(h1, h2, h3) {
+  line-height: 1.15;
+}
+```
+
+Classes of your own, prefixed as the included themes do (`hb-`, `gz-`), need nothing more.
 
 ## 4. Templates
 
@@ -196,6 +225,49 @@ CMS:
 
 The SDK also has `formatDate` (in the site's language and time zone), `pagination` and
 `imageSources` for templates that need more control.
+
+### What else a page carries
+
+Beyond the route, every `page` has what a richer theme shows around it:
+
+| Field                             | What it is                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------- |
+| `site.logo`                       | The logo chosen under Theme › Site, with `showTitle` if the name goes beside it, or null |
+| `site.social`                     | The site's profiles elsewhere: `network`, `name` and `url`, in the order they were set   |
+| `page.recent`                     | The four latest posts, never the one being shown                                         |
+| `page.topics`                     | The busiest categories, each with its `count` of published posts                         |
+| Each list item's `category`       | Its main category, `{ name, path }`, or null                                             |
+| Each list item's `readingMinutes` | How long it takes to read                                                                |
+| A post route's `related`          | Up to three posts sharing a category or tag. Empty for pages                             |
+| A post route's `previous`, `next` | The posts of its type published just before and after. Null for pages                    |
+
+### Ready-made pieces
+
+The kit has the pieces the included themes are built from. Each takes its colours from the site's
+palette, so it suits any theme; restyle it with your own rules, or with the `--fk-*` properties at the
+top of `parts.css` (`--fk-brand-height`, `--fk-mark-size`, `--fk-cover-radius`, `--fk-header-height`).
+
+| Piece             | What it does                                                                                         |
+| ----------------- | ---------------------------------------------------------------------------------------------------- |
+| `Brand`           | The logo linking home, or a mark from the site's initials with its name                              |
+| `NavMenu`         | A header menu whose nested links open as dropdowns, on hover, focus or the arrow button              |
+| `MobileMenu`      | The menu button for phones, with every link, a search box and the social links. Works without script |
+| `SocialLinks`     | `site.social` as each network's mark, named for screen readers                                       |
+| `Cover`           | A post's picture, or artwork from the accent colour for one without, different for every post        |
+| `PostMeta`        | Category, author, date and reading time on one line, in the order asked for                          |
+| `PostCard`        | A post in a list: `stack`, `row`, `compact` or `overlay`                                             |
+| `ShareLinks`      | Plain share links to X, Facebook, LinkedIn, WhatsApp and email, and "Copy link"                      |
+| `AuthorBox`       | Who wrote the post, with a link to the rest of their posts                                           |
+| `PostNav`         | The previous and next posts, with small covers                                                       |
+| `RelatedPosts`    | "Keep reading": related posts, or the latest when none are related                                   |
+| `FooterLists`     | Footer columns: the latest posts and the topics                                                      |
+| `ReadingProgress` | A bar that fills as a post is read. Mark the post's element with `data-fk-article`                   |
+| `BackToTop`       | A button back to the top, shown once the page has scrolled                                           |
+| `ThemeScripts`    | What makes the dropdowns, phone menu, "Copy link", reading bar, back-to-top and sticky header work   |
+
+Mark a header with `data-fk-header` to keep it at the top as the page scrolls, with a shadow once it
+has. Put `ThemeScripts` once in the layout, beside `BlockScripts`. Everything still works without
+it, more plainly.
 
 ## 5. Palettes and fonts
 
