@@ -852,3 +852,18 @@ a.ag-footer-statement:hover {
   color: var(--ag-muted);
   font-size: 0.875rem;
 }
+
+/* ---- Home page sections, arranged in the theme editor ------------------------------------------ */
+
+.ag-cta {
+  border-block-start: 1px solid var(--ag-border);
+}
+
+.ag-text-title {
+  margin-block-end: 1rem;
+}
+
+/* Sections that sit in the page's width follow each other without doubling their spacing. */
+.ag-section + .ag-section {
+  padding-block-start: 0;
+}

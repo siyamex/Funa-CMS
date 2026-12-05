@@ -1,0 +1,100 @@
+---
+import type { ThemeListItem, ThemeListing, ThemePage } from '@funa-cms/core-sdk'
+import type { HomeSection } from '@funa-cms/shared'
+import { editable, findMenuLink, paragraphsOf, sectionAnchor } from '@funa-cms/theme-kit/helpers.ts'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import Tile from './Tile.astro'
+
+/** One of the home page's sections, as arranged in the theme editor, drawn in Folio's style. */
+interface Props {
+  section: HomeSection
+  page: ThemePage
+  listing: ThemeListing
+  posts: { rest: ThemeListItem[] }
+}
+
+const { section, page, listing, posts } = Astro.props
+const { site } = page
+const contact = findMenuLink(
+  [...(page.menus['primary'] ?? []), ...(page.menus['footer'] ?? [])],
+  /contact/i,
+)
+const marks = { id: sectionAnchor(section), ...editable(section.id, section.type) }
+// The first tile, and every fifth after it, spans two columns, so the wall never looks gridded.
+const sizeOf = (index: number) => (index % 5 === 0 ? 'wide' : 'normal')
+---
+
+{
+  section.type === 'intro' && (
+    <header class="fo-intro" {...marks}>
+      <p class="fo-intro-kicker">{section.settings.heading || 'Selected work'}</p>
+      <p class="fo-intro-text">
+        {section.settings.text || site.tagline || `${site.title} is a small studio making thoughtful work.`}
+      </p>
+      {section.settings.buttonLabel && section.settings.buttonUrl && (
+        <a class="fo-link fo-intro-link" href={section.settings.buttonUrl}>
+          {section.settings.buttonLabel} <span aria-hidden="true">→</span>
+        </a>
+      )}
+    </header>
+  )
+}
+{
+  section.type === 'topics' && page.topics.length > 0 && (
+    <nav class="fo-filters" aria-label={section.settings.title || 'Topics'} {...marks}>
+      <a class="fo-filter" href="/" aria-current="page">
+        All work
+      </a>
+      {page.topics.map((topic) => (
+        <a class="fo-filter" href={topic.path}>
+          {topic.name}
+          <span class="fo-filter-count">{topic.count}</span>
+        </a>
+      ))}
+    </nav>
+  )
+}
+{
+  section.type === 'latest' && (
+    <section class="fo-latest" aria-label={section.settings.title || 'Work'} {...marks}>
+      {section.settings.title && <h2 class="fo-section-title">{section.settings.title}</h2>}
+      {posts.rest.length === 0 ? (
+        <p class="fo-empty">Nothing has been published here yet.</p>
+      ) : (
+        <div class="fo-tiles">
+          {posts.rest.map((item, index) => (
+            <Tile item={item} eager={index < 2} size={sizeOf(index)} />
+          ))}
+        </div>
+      )}
+      <div class="fo-pagination">
+        <Pagination listing={listing} />
+      </div>
+    </section>
+  )
+}
+{
+  section.type === 'cta' && (
+    <section class="fo-cta" {...marks}>
+      <p class="fo-intro-kicker">{section.settings.heading || 'Have a project in mind?'}</p>
+      {section.settings.text && <p class="fo-cta-text">{section.settings.text}</p>}
+      {(section.settings.buttonUrl || contact) && (
+        <a class="fo-cta-link" href={section.settings.buttonUrl || contact?.href}>
+          {section.settings.buttonLabel || 'Let’s talk'} <span aria-hidden="true">↗</span>
+        </a>
+      )}
+    </section>
+  )
+}
+{
+  section.type === 'text' && (
+    <section class="fo-text" {...marks}>
+      {section.settings.heading && <h2 class="fo-section-title">{section.settings.heading}</h2>}
+      <div class="fo-content">
+        {paragraphsOf(section.settings.text).map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </div>
+    </section>
+  )
+}

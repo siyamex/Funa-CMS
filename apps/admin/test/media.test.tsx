@@ -366,6 +366,7 @@ describe('the site’s own fonts, under Theme', () => {
     await screen.findByText('That file isn’t a font. Use a WOFF2, WOFF, TTF or OTF file.')
 
     await userEvent.selectOptions(screen.getByLabelText('Headings font'), 'brand-sans')
+    await userEvent.click(screen.getByRole('tab', { name: 'Settings' }))
     await userEvent.click(screen.getByRole('button', { name: 'Direction' }))
     await userEvent.click(await screen.findByRole('radio', { name: 'Right to left' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
@@ -375,6 +376,7 @@ describe('the site’s own fonts, under Theme', () => {
     })
 
     // Removing the last file of a family takes it away, and the look stops using it.
+    await userEvent.click(screen.getByRole('tab', { name: 'Styles' }))
     await userEvent.click(screen.getByRole('button', { name: 'Fonts' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Remove Brand Sans Bold' }))
     await waitFor(async () =>

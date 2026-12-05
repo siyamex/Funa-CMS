@@ -1,5 +1,6 @@
 ---
-import { formatDate, type ThemeComment, type ThemeSite } from '@funa-cms/core-sdk'
+import type { ThemeComment, ThemeSite } from '@funa-cms/core-sdk'
+import { dateFor, wordsFor } from '../words'
 
 interface Props {
   comments: ThemeComment[]
@@ -8,9 +9,12 @@ interface Props {
   replyable: boolean
   /** The query string this page of comments has, kept on reply links, such as `cpage=2&`. */
   pageQuery: string
+  /** The language to speak, such as `dv`; English when left out. */
+  lang?: string | undefined
 }
 
-const { comments, site, replyable, pageQuery } = Astro.props
+const { comments, site, replyable, pageQuery, lang } = Astro.props
+const words = wordsFor(lang).comments
 /** Blank lines separate paragraphs; single line breaks stay line breaks. */
 const paragraphsOf = (text: string) =>
   text
@@ -36,7 +40,7 @@ const paragraphsOf = (text: string) =>
               )}
             </span>
             <a class="comment-permalink" href={`#comment-${comment.id}`}>
-              <time datetime={comment.createdAt}>{formatDate(comment.createdAt, site.locale, site.timezone)}</time>
+              <time datetime={comment.createdAt}>{dateFor(comment.createdAt, site, lang)}</time>
             </a>
           </header>
           <div class="comment-content" dir="auto">
@@ -53,12 +57,12 @@ const paragraphsOf = (text: string) =>
           </div>
           {replyable && comment.canReply && (
             <a class="comment-reply" href={`?${pageQuery}replyto=${comment.id}#respond`}>
-              Reply<span class="visually-hidden"> to {comment.authorName}</span>
+              {words.reply}<span class="visually-hidden">{words.replyToName(comment.authorName)}</span>
             </a>
           )}
         </article>
         {comment.replies.length > 0 && (
-          <Astro.self comments={comment.replies} site={site} replyable={replyable} pageQuery={pageQuery} />
+          <Astro.self comments={comment.replies} site={site} replyable={replyable} pageQuery={pageQuery} lang={lang} />
         )}
       </li>
     ))

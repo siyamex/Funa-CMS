@@ -1,20 +1,24 @@
 ---
 import { pagination, type ThemeListing } from '@funa-cms/core-sdk'
+import { wordsFor } from './words'
 
 interface Props {
   listing: ThemeListing
+  /** The language to speak, such as `dv`; English when left out. */
+  lang?: string | undefined
 }
 
-const { listing } = Astro.props
+const { listing, lang } = Astro.props
+const words = wordsFor(lang)
 const { previous, next, items } = pagination(listing)
 ---
 
 {
   listing.totalPages > 1 && (
-    <nav class="pagination" aria-label="Pages">
+    <nav class="pagination" aria-label={words.pages}>
       {previous ? (
         <a class="pagination-step" href={previous} rel="prev">
-          Newer
+          {words.newer}
         </a>
       ) : (
         <span class="pagination-step" aria-hidden="true" />
@@ -27,7 +31,7 @@ const { previous, next, items } = pagination(listing)
             </li>
           ) : (
             <li>
-              <a href={item.path} aria-current={item.current ? 'page' : undefined} aria-label={`Page ${item.page}`}>
+              <a href={item.path} aria-current={item.current ? 'page' : undefined} aria-label={words.page(item.page)}>
                 {item.page}
               </a>
             </li>
@@ -36,7 +40,7 @@ const { previous, next, items } = pagination(listing)
       </ol>
       {next ? (
         <a class="pagination-step" href={next} rel="next">
-          Older
+          {words.older}
         </a>
       ) : (
         <span class="pagination-step" aria-hidden="true" />

@@ -1,20 +1,22 @@
 ---
 import type { ThemePage } from '@funa-cms/core-sdk'
+import { wordsFor } from './words'
 
 /** Says a page is a private preview, so nobody mistakes a draft or an unsaved look for the live site. */
 interface Props {
   page: ThemePage
+  /** The language to speak, such as `dv`; English when left out. */
+  lang?: string | undefined
 }
 
 const { preview } = Astro.props.page
+const words = wordsFor(Astro.props.lang)
 ---
 
 {
   preview && (
     <p class="of-preview-bar" role="note">
-      {preview.kind === 'draft'
-        ? 'Preview: this is how the page will look. It isn’t public yet.'
-        : 'Preview: a look that isn’t saved yet.'}
+      {preview.kind === 'draft' ? words.previewDraft : words.previewLook}
     </p>
   )
 }

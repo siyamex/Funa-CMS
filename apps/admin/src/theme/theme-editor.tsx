@@ -1,19 +1,30 @@
 import type { ThemeSummary } from '@funa-cms/core-sdk'
-import { type SettingsValue, themeLayoutChoices } from '@funa-cms/shared'
+import {
+  isSectionType,
+  type SettingsValue,
+  sectionTypeInfo,
+  type ThemeLayout,
+  themeLayoutChoices,
+  themeLayoutSchema,
+} from '@funa-cms/shared'
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link, useBlocker } from '@tanstack/react-router'
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   Code2,
   ExternalLink,
   Eye,
   Fingerprint,
+  Globe,
   Languages,
+  LayoutList,
   LayoutTemplate,
   type LucideIcon,
   Monitor,
   Moon,
+  MousePointerClick,
   Palette,
   PanelsTopLeft,
   PilcrowLeft,
@@ -22,6 +33,7 @@ import {
   RotateCcw,
   Ruler,
   Save,
+  Settings2,
   SlidersHorizontal,
   Smartphone,
   Sun,
@@ -29,18 +41,28 @@ import {
   Type,
   Undo2,
 } from 'lucide-react'
-import { type ReactNode, useEffect, useId, useState } from 'react'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { ErrorAlert, Field } from '../components/form'
 import { Loading, NoAccess } from '../components/page'
 import { Dialog } from '../components/ui'
 import { useAdmin } from '../context'
 import { hasCapability, meQuery, themesQuery } from '../queries'
 import { SiteCssSettings } from '../settings/sections'
-import { SiteParts } from '../settings/site-design'
+import { SiteParts, usePublishedParts } from '../settings/site-design'
 import { useSetting } from '../settings/use-setting'
 import { categoryInfo, categoryOf } from './catalog'
+import {
+  editingLayoutOf,
+  homeOf,
+  isPagePart,
+  layoutSaves,
+  PAGE_PARTS,
+  SectionsTab,
+  sectionName,
+} from './editor-sections'
 import { OwnFonts } from './own-fonts'
 import { useLookPreview } from './preview'
+import { usePreviewInspector } from './preview-inspector'
 import { LogoSettings, SocialLinksSettings } from './site-identity'
 import { FALLBACK_THEME } from './theme-gallery'
 
@@ -62,32 +84,98 @@ const withOption = (options: Record<string, unknown>, key: string, value: string
   return next
 }
 
-export const EDITOR_PANELS = [
-  { id: 'theme', label: 'Theme', icon: LayoutTemplate, hint: 'Switch to another design.' },
-  { id: 'colours', label: 'Colours', icon: Palette, hint: 'A palette, an accent, light or dark.' },
-  { id: 'fonts', label: 'Fonts', icon: Type, hint: 'The fonts, and how large text is.' },
-  { id: 'layout', label: 'Layout', icon: Ruler, hint: 'Width, spacing, corners and buttons.' },
+/** The editor's three tabs, as Shopify, Squarespace and Framer group theirs. */
+export const EDITOR_TABS = [
+  {
+    id: 'sections',
+    label: 'Sections',
+    icon: LayoutList,
+    hint: 'Arrange the home page, and choose what every page shows.',
+  },
+  {
+    id: 'styles',
+    label: 'Styles',
+    icon: Palette,
+    hint: 'The theme, its colours, fonts, spacing and shape.',
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    icon: Settings2,
+    hint: 'The site’s name and logo, its direction, and more.',
+  },
+] as const satisfies readonly { id: string; label: string; icon: LucideIcon; hint: string }[]
+type EditorTab = (typeof EDITOR_TABS)[number]['id']
+
+/** The groups of choices under Styles and Settings, opened one at a time. */
+export const EDITOR_GROUPS = [
+  {
+    id: 'theme',
+    tab: 'styles',
+    label: 'Theme',
+    icon: LayoutTemplate,
+    hint: 'Switch to another design.',
+  },
+  {
+    id: 'colours',
+    tab: 'styles',
+    label: 'Colours',
+    icon: Palette,
+    hint: 'A palette, an accent, light or dark.',
+  },
+  {
+    id: 'fonts',
+    tab: 'styles',
+    label: 'Fonts',
+    icon: Type,
+    hint: 'The fonts, and how large text is.',
+  },
+  {
+    id: 'layout',
+    tab: 'styles',
+    label: 'Spacing & shape',
+    icon: Ruler,
+    hint: 'Width, spacing, corners and buttons.',
+  },
+  {
+    id: 'site',
+    tab: 'settings',
+    label: 'Site identity',
+    icon: Fingerprint,
+    hint: 'The site’s name, tagline, logo and social links.',
+  },
   {
     id: 'direction',
+    tab: 'settings',
     label: 'Direction',
     icon: Languages,
     hint: 'Left to right, or right to left for Arabic, Hebrew, Persian and Urdu.',
   },
   {
-    id: 'site',
-    label: 'Site',
-    icon: Fingerprint,
-    hint: 'The site’s name, tagline, logo and social links.',
+    id: 'parts',
+    tab: 'settings',
+    label: 'Header & footer builder',
+    icon: PanelsTopLeft,
+    hint: 'A header, footer, post page or list page of your own, block by block.',
   },
   {
-    id: 'parts',
-    label: 'Header & footer',
-    icon: PanelsTopLeft,
-    hint: 'Build your own header, footer, post page and list page by dragging and dropping.',
+    id: 'css',
+    tab: 'settings',
+    label: 'Custom CSS',
+    icon: Code2,
+    hint: 'Styles of your own, for super admins.',
   },
-  { id: 'css', label: 'CSS', icon: Code2, hint: 'Styles of your own, for super admins.' },
-] as const satisfies readonly { id: string; label: string; icon: LucideIcon; hint: string }[]
+] as const satisfies readonly {
+  id: string
+  tab: Exclude<EditorTab, 'sections'>
+  label: string
+  icon: LucideIcon
+  hint: string
+}[]
+type EditorGroup = (typeof EDITOR_GROUPS)[number]
 
+/** Everything the editor's address can open: a tab, or a group of choices within one. */
+export const EDITOR_PANELS = [...EDITOR_TABS, ...EDITOR_GROUPS]
 export type EditorPanel = (typeof EDITOR_PANELS)[number]['id']
 
 const DEVICES = [
@@ -96,10 +184,15 @@ const DEVICES = [
   { id: 'phone', label: 'Phone', icon: Smartphone, width: 390 },
 ] as const
 
+/** Changes in one group, such as typing in one field, within this long are one step to undo. */
+const COALESCE_MS = 1500
+
 /**
- * The theme editor: the whole screen, with tools down one side, one panel of choices at a time, and
- * the real site in the middle at desktop, tablet or phone width. Every change shows at once and is
- * kept in a history to undo and redo; nothing reaches visitors until it's saved.
+ * The theme editor: the real site in the middle at desktop, tablet or phone width, and beside it
+ * three tabs. Sections lists the page's parts to drag into order, hide, add and fill in; Styles has
+ * the theme and its look; Settings the site's identity and the rest. Parts of the preview can be
+ * clicked to edit them. Every change shows at once and is kept in a history to undo and redo;
+ * nothing reaches visitors until it's saved.
  */
 export function ThemeEditorPage() {
   const { api } = useAdmin()
@@ -144,11 +237,16 @@ function Editor({
   codes: boolean
 }) {
   const navigate = route.useNavigate()
-  const { panel: asked = 'colours' } = route.useSearch()
-  const panels = EDITOR_PANELS.filter((each) => each.id !== 'css' || codes)
-  const panel = panels.some((each) => each.id === asked) ? asked : 'colours'
+  const { panel: asked = 'sections' } = route.useSearch()
+  const groups = EDITOR_GROUPS.filter((each) => each.id !== 'css' || codes)
+  const group = groups.find((each) => each.id === asked)
+  const tab: EditorTab = group
+    ? group.tab
+    : (EDITOR_TABS.find((each) => each.id === asked)?.id ??
+      (asked === 'css' ? 'settings' : 'sections'))
   const openPanel = (id: EditorPanel) =>
     void navigate({ search: (current) => ({ ...current, panel: id }), replace: true })
+  const toggleGroup = (each: EditorGroup) => openPanel(group?.id === each.id ? each.tab : each.id)
 
   const [saved, setSaved] = useState<Look>(live)
   // A theme asked for from the gallery is tried here unsaved, with its own look.
@@ -158,20 +256,57 @@ function Editor({
     present: start,
     future: [],
   })
+  const lastGroup = useRef<{ key: string; at: number } | null>(null)
   const [device, setDevice] = useState<(typeof DEVICES)[number]['id']>('desktop')
   const [mobileView, setMobileView] = useState<'tools' | 'preview'>('tools')
+  const [selected, setSelected] = useState<string | null>(null)
+  const [inspecting, setInspecting] = useState(true)
   const look = history.present
   const changed = JSON.stringify(look) !== JSON.stringify(saved)
   const chosen = installed?.find((theme) => theme.slug === look.slug)
+  const layout = editingLayoutOf(look.options)
+  const saves = layoutSaves(look.options)
+  const home = homeOf(layout, chosen)
   const preview = useLookPreview(look.slug, look.options)
+  const general = useSetting('site.general')
+  const built = usePublishedParts()
 
-  const change = (next: Look) =>
-    setHistory(({ past, present }) => ({
-      past: [...past, present].slice(-50),
-      present: next,
-      future: [],
-    }))
-  const undo = () =>
+  const describe = (id: string, kind: string) => {
+    if (id === 'built-header') return 'Your own header: edit in the builder'
+    if (id === 'built-footer') return 'Your own footer: edit in the builder'
+    if (isPagePart(id)) return PAGE_PARTS[id].label
+    const section = home.find((each) => each.id === id)
+    if (section) return sectionName(section)
+    return isSectionType(kind) ? sectionTypeInfo[kind].label : id
+  }
+  const inspector = usePreviewInspector({
+    frame: preview.frame,
+    inspecting,
+    selected: tab === 'sections' ? selected : null,
+    describe,
+    onSelect: (id) => {
+      setMobileView('tools')
+      // A part of the site's own opens where it's built; anything else, in Sections.
+      if (id.startsWith('built-')) return openPanel('parts')
+      setSelected(id)
+      if (tab !== 'sections') openPanel('sections')
+    },
+  })
+
+  /** A new step in the history; one in the same group as the last, moments later, joins it. */
+  const change = (next: Look, coalesce?: string) => {
+    const now = Date.now()
+    const last = lastGroup.current
+    const join = coalesce !== undefined && last?.key === coalesce && now - last.at < COALESCE_MS
+    lastGroup.current = coalesce === undefined ? null : { key: coalesce, at: now }
+    setHistory(({ past, present }) =>
+      join
+        ? { past, present: next, future: [] }
+        : { past: [...past, present].slice(-50), present: next, future: [] },
+    )
+  }
+  const undo = () => {
+    lastGroup.current = null
     setHistory(({ past, present, future }) =>
       past.length === 0
         ? { past, present, future }
@@ -181,15 +316,18 @@ function Editor({
             future: [present, ...future],
           },
     )
-  const redo = () =>
+  }
+  const redo = () => {
+    lastGroup.current = null
     setHistory(({ past, present, future }) =>
       future.length === 0
         ? { past, present, future }
         : { past: [...past, present], present: future[0] as Look, future: future.slice(1) },
     )
+  }
 
   // Ctrl+Z and Ctrl+Shift+Z (or Ctrl+Y), except while typing, where they belong to the field.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: undo and redo only use state setters.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: undo and redo only use refs and setters.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return
@@ -214,19 +352,36 @@ function Editor({
     withResolver: true,
   })
 
-  // A theme's options belong to that theme, so switching starts the new one with none.
-  const chooseTheme = (slug: string) =>
-    change({ slug, options: slug === saved.slug ? saved.options : {} })
+  // A theme's look belongs to that theme, so switching starts the new one afresh, apart from what
+  // the header, footer and posts show, which every theme offers. Its sections are its own.
+  const chooseTheme = (slug: string) => {
+    setSelected(null)
+    if (slug === saved.slug) return change({ slug, options: saved.options })
+    const { header, footer, post } = layout
+    change({ slug, options: look.options['layout'] ? { layout: { header, footer, post } } : {} })
+  }
   const setOption = (key: string, value: string | undefined) =>
     change({ slug: look.slug, options: withOption(look.options, key, value) })
+  const setLayout = (next: ThemeLayout, coalesce?: string) =>
+    change({ slug: look.slug, options: { ...look.options, layout: next } }, coalesce)
 
   const save = async () => {
-    if (await setting.save(look)) setSaved(look)
+    // Saved tidied, as the site reads it: text trimmed, and anything left out filled in.
+    const tidied = themeLayoutSchema.safeParse(look.options['layout'])
+    const stored: Look = tidied.success
+      ? { ...look, options: { ...look.options, layout: tidied.data } }
+      : look
+    if (await setting.save(stored)) {
+      setSaved(stored)
+      // The tidied look stands in for the one saved, without a step of its own to undo.
+      if (stored !== look) setHistory((current) => ({ ...current, present: stored }))
+    }
   }
 
-  const current = panels.find((each) => each.id === panel) ?? panels[0]
   const frameWidth = DEVICES.find((each) => each.id === device)?.width ?? null
   const switching = look.slug !== saved.slug
+  const reloadPreview = () => preview.frame.current?.contentWindow?.location.reload()
+  const shown = (tabId: EditorTab) => groups.filter((each) => each.tab === tabId)
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-base-200">
@@ -235,14 +390,23 @@ function Editor({
           <ArrowLeft size={16} aria-hidden="true" className="rtl:-scale-x-100" />
           <span className="hidden sm:inline">Themes</span>
         </Link>
-        <div className="min-w-0 border-s border-base-content/10 ps-3">
-          <h1 className="truncate text-sm font-semibold leading-tight">
-            {chosen?.name ?? look.slug}
-          </h1>
-          <p className="truncate text-xs leading-tight opacity-60">
-            {switching ? 'Trying it out: not on your site yet' : 'In use on your site'}
-          </p>
-        </div>
+        <button
+          type="button"
+          onClick={() => openPanel('theme')}
+          className="group flex min-w-0 items-center gap-2 rounded-lg border-s border-base-content/10 px-3 py-1 text-start hover:bg-base-content/5"
+          title="Change the theme"
+        >
+          <span className="min-w-0">
+            <span className="flex items-center gap-1 truncate text-sm font-semibold leading-tight">
+              {chosen?.name ?? look.slug}
+              <ChevronDown size={14} aria-hidden="true" className="shrink-0 opacity-50" />
+            </span>
+            <span className="block truncate text-xs leading-tight opacity-60">
+              {switching ? 'Trying it out: not on your site yet' : 'In use on your site'}
+            </span>
+          </span>
+          <span className="sr-only">Change the theme</span>
+        </button>
         <fieldset className="join mx-auto hidden md:inline-flex">
           <legend className="sr-only">Preview width</legend>
           {DEVICES.map((each) => {
@@ -263,7 +427,11 @@ function Editor({
           })}
         </fieldset>
         <div className="ms-auto flex items-center gap-1 md:ms-0">
-          {changed ? (
+          {changed && !saves ? (
+            <span role="status" className="badge badge-error badge-soft badge-sm">
+              A section needs fixing
+            </span>
+          ) : changed ? (
             <span className="badge badge-warning badge-soft badge-sm hidden lg:inline-flex">
               Not saved yet
             </span>
@@ -319,7 +487,8 @@ function Editor({
           <button
             type="button"
             className="btn btn-primary btn-sm"
-            disabled={setting.saving || !changed}
+            disabled={setting.saving || !changed || !saves}
+            title={saves ? undefined : 'A section has something to fix before saving'}
             onClick={() => void save()}
           >
             <Save size={16} aria-hidden="true" />
@@ -347,7 +516,7 @@ function Editor({
           onClick={() => setMobileView('tools')}
         >
           <SlidersHorizontal size={14} aria-hidden="true" />
-          Tools
+          Edit
         </button>
         <button
           type="button"
@@ -361,89 +530,126 @@ function Editor({
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <nav
-          aria-label="Tools"
-          className={`shrink-0 flex-col items-center gap-1 overflow-y-auto border-e border-base-content/10 bg-base-100 p-1.5 md:flex ${mobileView === 'tools' ? 'flex' : 'hidden'}`}
-        >
-          {panels.map((each) => {
-            const Icon = each.icon
-            const active = each.id === panel
-            return (
-              <button
-                key={each.id}
-                type="button"
-                aria-pressed={active}
-                aria-label={each.label}
-                title={each.hint}
-                onClick={() => openPanel(each.id)}
-                className={`flex w-16 flex-col items-center gap-1 rounded-xl px-1 py-2 text-[0.6875rem] leading-tight font-medium transition-colors ${
-                  active
-                    ? 'bg-primary/12 text-primary'
-                    : 'text-base-content/70 hover:bg-base-content/5 hover:text-base-content'
-                }`}
-              >
-                <Icon size={20} aria-hidden="true" />
-                <span className="text-center">{each.label}</span>
-              </button>
-            )
-          })}
-        </nav>
-
         <aside
-          aria-label={current?.label}
-          className={`min-w-0 flex-1 overflow-y-auto bg-base-100 md:w-80 md:flex-none md:border-e md:border-base-content/10 ${mobileView === 'tools' ? 'block' : 'hidden md:block'}`}
+          aria-label="Edit the theme"
+          className={`min-w-0 flex-1 flex-col bg-base-100 md:flex md:w-[22rem] md:flex-none md:border-e md:border-base-content/10 ${mobileView === 'tools' ? 'flex' : 'hidden'}`}
         >
-          <div className="sticky top-0 z-10 border-b border-base-content/8 bg-base-100/95 px-4 py-3 backdrop-blur">
-            <h2 className="flex items-center gap-2 font-semibold">
-              {current ? (
-                <current.icon size={18} aria-hidden="true" className="text-primary" />
-              ) : null}
-              {current?.label}
-            </h2>
-            <p className="mt-0.5 text-xs opacity-60">{current?.hint}</p>
-          </div>
-          <div className="flex flex-col gap-6 p-4">
-            {panel === 'theme' ? (
-              <ThemePanel
-                installed={installed}
-                look={look}
-                live={saved}
-                onChoose={chooseTheme}
-                onType={(slug) => change({ slug, options: {} })}
-              />
-            ) : null}
-            {panel === 'colours' ? (
-              chosen?.style ? (
-                <ColoursPanel style={chosen.style} options={look.options} onChange={setOption} />
-              ) : (
-                <NoStyle />
-              )
-            ) : null}
-            {panel === 'fonts' ? (
-              <FontsPanel
-                style={chosen?.style ?? null}
-                options={look.options}
-                onChange={setOption}
-              />
-            ) : null}
-            {panel === 'layout' ? (
-              <LayoutPanel options={look.options} onChange={setOption} />
-            ) : null}
-            {panel === 'direction' ? (
-              <DirectionPanel theme={chosen} options={look.options} onChange={setOption} />
-            ) : null}
-            {panel === 'site' ? (
-              <SitePanel onSaved={() => preview.frame.current?.contentWindow?.location.reload()} />
-            ) : null}
-            {panel === 'parts' ? <PartsPanel /> : null}
-            {panel === 'css' && codes ? <SiteCssSettings /> : null}
+          <EditorTabs
+            tab={tab}
+            onTab={(id) => {
+              if (id !== tab) openPanel(id)
+            }}
+          />
+          <div
+            id={`editor-tab-${tab}`}
+            role="tabpanel"
+            aria-labelledby={`editor-tab-${tab}-button`}
+            className="min-h-0 flex-1 overflow-y-auto"
+          >
+            {tab === 'sections' ? (
+              <div className="p-4">
+                {chosen ? (
+                  <SectionsTab
+                    theme={chosen}
+                    layout={layout}
+                    onLayout={setLayout}
+                    selected={selected}
+                    onSelect={setSelected}
+                    siteTagline={general.data?.tagline ?? ''}
+                    built={built}
+                    onOpenBuilder={() => openPanel('parts')}
+                  />
+                ) : (
+                  <p className="rounded-xl bg-base-200 p-4 text-sm opacity-75">
+                    “{look.slug}” isn’t installed, so its sections can’t be shown. Choose a theme
+                    under Styles.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="flex flex-col">
+                {shown(tab).map((each) => (
+                  <Accordion
+                    key={each.id}
+                    group={each}
+                    open={group?.id === each.id}
+                    onToggle={() => toggleGroup(each)}
+                  >
+                    {each.id === 'theme' ? (
+                      <ThemePanel
+                        installed={installed}
+                        look={look}
+                        live={saved}
+                        onChoose={chooseTheme}
+                        onType={(slug) => change({ slug, options: {} })}
+                      />
+                    ) : null}
+                    {each.id === 'colours' ? (
+                      chosen?.style ? (
+                        <ColoursPanel
+                          style={chosen.style}
+                          options={look.options}
+                          onChange={setOption}
+                        />
+                      ) : (
+                        <NoStyle />
+                      )
+                    ) : null}
+                    {each.id === 'fonts' ? (
+                      <FontsPanel
+                        style={chosen?.style ?? null}
+                        options={look.options}
+                        onChange={setOption}
+                      />
+                    ) : null}
+                    {each.id === 'layout' ? (
+                      <LayoutPanel options={look.options} onChange={setOption} />
+                    ) : null}
+                    {each.id === 'direction' ? (
+                      <DirectionPanel theme={chosen} options={look.options} onChange={setOption} />
+                    ) : null}
+                    {each.id === 'site' ? <SitePanel onSaved={reloadPreview} /> : null}
+                    {each.id === 'parts' ? <PartsPanel /> : null}
+                    {each.id === 'css' && codes ? <SiteCssSettings /> : null}
+                  </Accordion>
+                ))}
+              </div>
+            )}
           </div>
         </aside>
 
         <main
           aria-label="Preview"
-          className={`min-w-0 flex-1 flex-col items-center overflow-auto p-3 sm:p-5 md:flex ${mobileView === 'preview' ? 'flex' : 'hidden'}`}
+          className={`min-w-0 flex-1 flex-col items-center gap-2 overflow-auto p-3 sm:p-4 md:flex ${mobileView === 'preview' ? 'flex' : 'hidden'}`}
         >
+          <div className="flex w-full items-center justify-between gap-3">
+            <fieldset className="join">
+              <legend className="sr-only">What clicking the preview does</legend>
+              <button
+                type="button"
+                className={`btn btn-xs join-item ${inspecting ? 'btn-primary' : 'btn-ghost bg-base-100'}`}
+                aria-pressed={inspecting}
+                onClick={() => setInspecting(true)}
+              >
+                <MousePointerClick size={13} aria-hidden="true" />
+                Click to edit
+              </button>
+              <button
+                type="button"
+                className={`btn btn-xs join-item ${inspecting ? 'btn-ghost bg-base-100' : 'btn-primary'}`}
+                aria-pressed={!inspecting}
+                onClick={() => setInspecting(false)}
+              >
+                <Globe size={13} aria-hidden="true" />
+                Browse
+              </button>
+            </fieldset>
+            <p className="hidden truncate text-xs opacity-60 sm:block">
+              {inspecting
+                ? 'Click any outlined part of the page to edit it.'
+                : 'Links work as they do on the site.'}
+            </p>
+          </div>
           {preview.error ? (
             <ErrorAlert>The preview couldn’t be made: {preview.error}</ErrorAlert>
           ) : null}
@@ -459,7 +665,10 @@ function Editor({
                   ref={preview.frame}
                   title="Preview of the website"
                   src={preview.src}
-                  onLoad={preview.onLoad}
+                  onLoad={() => {
+                    preview.onLoad()
+                    inspector.onLoad()
+                  }}
                   className="block h-full w-full flex-1 border-0"
                 />
               ) : (
@@ -470,7 +679,7 @@ function Editor({
             </div>
           ) : (
             <p className="m-auto max-w-sm text-center text-sm opacity-70">
-              “{look.slug}” isn’t installed, so it can’t be shown. Choose a theme under Theme.
+              “{look.slug}” isn’t installed, so it can’t be shown. Choose a theme under Styles.
             </p>
           )}
         </main>
@@ -494,6 +703,119 @@ function Editor({
         <p>Your changes to the theme haven’t been saved, and will be lost.</p>
       </Dialog>
     </div>
+  )
+}
+
+/** Sections, Styles and Settings, moved between with a click or the arrow keys. */
+function EditorTabs({ tab, onTab }: { tab: EditorTab; onTab: (id: EditorTab) => void }) {
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const at = EDITOR_TABS.findIndex((each) => each.id === tab)
+    const rtl = document.documentElement.dir === 'rtl'
+    const step =
+      event.key === 'ArrowRight' ? (rtl ? -1 : 1) : event.key === 'ArrowLeft' ? (rtl ? 1 : -1) : 0
+    const to =
+      event.key === 'Home'
+        ? 0
+        : event.key === 'End'
+          ? EDITOR_TABS.length - 1
+          : step === 0
+            ? -1
+            : (at + step + EDITOR_TABS.length) % EDITOR_TABS.length
+    const next = EDITOR_TABS[to]
+    if (!next) return
+    event.preventDefault()
+    onTab(next.id)
+    document.getElementById(`editor-tab-${next.id}-button`)?.focus()
+  }
+  return (
+    <div
+      role="tablist"
+      aria-label="Edit the theme"
+      onKeyDown={onKeyDown}
+      className="grid shrink-0 grid-cols-3 gap-1 border-b border-base-content/10 p-2"
+    >
+      {EDITOR_TABS.map((each) => {
+        const Icon = each.icon
+        const active = each.id === tab
+        return (
+          <button
+            key={each.id}
+            id={`editor-tab-${each.id}-button`}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-controls={`editor-tab-${each.id}`}
+            tabIndex={active ? 0 : -1}
+            title={each.hint}
+            onClick={() => onTab(each.id)}
+            className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium transition-colors ${
+              active
+                ? 'bg-primary/12 text-primary'
+                : 'text-base-content/70 hover:bg-base-content/5 hover:text-base-content'
+            }`}
+          >
+            <Icon size={16} aria-hidden="true" />
+            {each.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** One group of choices that opens in place; opening another closes it. */
+function Accordion({
+  group,
+  open,
+  onToggle,
+  children,
+}: {
+  group: EditorGroup
+  open: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  const id = useId()
+  const Icon = group.icon
+  return (
+    <section className="border-b border-base-content/8">
+      <h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          // Named by its label alone; the hint describes it.
+          aria-labelledby={`${id}-label`}
+          aria-describedby={`${id}-hint`}
+          onClick={onToggle}
+          className={`flex w-full items-center gap-3 px-4 py-3 text-start transition-colors hover:bg-base-content/4 ${open ? 'bg-base-content/3' : ''}`}
+        >
+          <span
+            className={`grid size-8 shrink-0 place-items-center rounded-lg ${open ? 'bg-primary/12 text-primary' : 'bg-base-200 text-base-content/70'}`}
+          >
+            <Icon size={16} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span id={`${id}-label`} className="block text-sm font-medium">
+              {group.label}
+            </span>
+            <span id={`${id}-hint`} className="block truncate text-xs opacity-60">
+              {group.hint}
+            </span>
+          </span>
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className={`shrink-0 opacity-50 transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        </button>
+      </h2>
+      {open ? (
+        <div id={id} className="flex flex-col gap-6 px-4 pt-2 pb-6">
+          {children}
+        </div>
+      ) : null}
+    </section>
   )
 }
 

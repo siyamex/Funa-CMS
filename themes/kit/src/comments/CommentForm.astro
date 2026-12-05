@@ -1,5 +1,6 @@
 ---
-import { errorMessage, NOTICES, type NoticeKind } from './messages'
+import { wordsFor } from '../words'
+import { errorMessage, NOTICES, type NoticeKind, noticeText } from './messages'
 
 interface Props {
   postId: string
@@ -10,9 +11,12 @@ interface Props {
   /** The comment being replied to. `name` is null when it isn't on this page. */
   replyTo: { id: string; name: string | null } | null
   requireSignIn: boolean
+  /** The language to speak, such as `dv`; English when left out. */
+  lang?: string | undefined
 }
 
-const { postId, path, pageQuery, replyTo, requireSignIn } = Astro.props
+const { postId, path, pageQuery, replyTo, requireSignIn, lang } = Astro.props
+const words = wordsFor(lang).comments
 const query = Astro.url.searchParams
 const notice = query.get('comment')
 const noticeKind = notice !== null && Object.hasOwn(NOTICES, notice) ? (notice as NoticeKind) : null
@@ -26,22 +30,22 @@ const cancel = `${path}${pageQuery ? `?${pageQuery.replace(/&$/, '')}` : ''}#res
     {
       replyTo ? (
         <Fragment>
-          {replyTo.name ? `Reply to ${replyTo.name}` : 'Reply to a comment'}
+          {words.replyTo(replyTo.name)}
           <a class="respond-cancel" href={cancel}>
-            Cancel reply
+            {words.cancelReply}
           </a>
         </Fragment>
       ) : (
-        'Leave a comment'
+        words.leave
       )
     }
   </h3>
-  {noticeKind && <p class={`notice notice-${noticeKind}`} role="status">{NOTICES[noticeKind]}</p>}
-  {error !== null && <p class="notice notice-error" role="alert">{errorMessage(error)}</p>}
+  {noticeKind && <p class={`notice notice-${noticeKind}`} role="status">{noticeText(noticeKind, lang)}</p>}
+  {error !== null && <p class="notice notice-error" role="alert">{errorMessage(error, lang)}</p>}
   {
     requireSignIn && (
       <p class="respond-sign-in" data-sign-in-note>
-        Please <a href={signIn}>sign in</a> to comment.
+        {words.signIn.before}<a href={signIn}>{words.signIn.link}</a>{words.signIn.after}
       </p>
     )
   }
@@ -51,20 +55,22 @@ const cancel = `${path}${pageQuery ? `?${pageQuery.replace(/&$/, '')}` : ''}#res
     class="comment-form"
     data-comment-form
     data-require-sign-in={requireSignIn ? 'true' : 'false'}
+    data-lang={lang}
+    data-commenting-as={lang ? words.commentingAs('{name}') : undefined}
   >
     <input type="hidden" name="postId" value={postId} />
     <input type="hidden" name="parentId" value={replyTo?.id ?? ''} />
     <p class="field">
-      <label for="comment-content">Comment</label>
+      <label for="comment-content">{words.comment}</label>
       <textarea id="comment-content" name="content" rows="6" maxlength="10000" required dir="auto"></textarea>
     </p>
     <div class="guest-fields" data-guest-fields>
       <p class="field">
-        <label for="comment-name">Name</label>
+        <label for="comment-name">{words.name}</label>
         <input id="comment-name" name="authorName" autocomplete="name" maxlength="100" required={!requireSignIn} />
       </p>
       <p class="field">
-        <label for="comment-email">Email <span class="field-hint">(never shown)</span></label>
+        <label for="comment-email">{words.email} <span class="field-hint">{words.neverShown}</span></label>
         <input
           id="comment-email"
           name="authorEmail"
@@ -75,18 +81,18 @@ const cancel = `${path}${pageQuery ? `?${pageQuery.replace(/&$/, '')}` : ''}#res
         />
       </p>
       <p class="field">
-        <label for="comment-url">Website <span class="field-hint">(optional)</span></label>
+        <label for="comment-url">{words.website} <span class="field-hint">{words.optional}</span></label>
         <input id="comment-url" name="authorUrl" type="url" autocomplete="url" maxlength="2048" />
       </p>
     </div>
     <p class="signed-in-as" data-signed-in hidden></p>
     <!-- A trap for bots. People never see it, so anything typed here marks a script. -->
     <div class="trap" aria-hidden="true">
-      <label for="comment-website">Leave this empty</label>
+      <label for="comment-website">{words.trap}</label>
       <input id="comment-website" name="website" tabindex="-1" autocomplete="off" />
     </div>
     <p class="notice notice-error" data-form-error role="alert" hidden></p>
-    <p class="form-actions"><button type="submit">Post comment</button></p>
+    <p class="form-actions"><button type="submit">{words.post}</button></p>
   </form>
 </div>
 

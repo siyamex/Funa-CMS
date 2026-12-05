@@ -1,5 +1,6 @@
 ---
 import type { ThemeComment, ThemeDiscussion, ThemePost, ThemeSite } from '@funa-cms/core-sdk'
+import { wordsFor } from '../words'
 import CommentForm from './CommentForm.astro'
 import CommentList from './CommentList.astro'
 
@@ -7,9 +8,12 @@ interface Props {
   discussion: ThemeDiscussion
   post: ThemePost
   site: ThemeSite
+  /** The language to speak, such as `dv`; English when left out. */
+  lang?: string | undefined
 }
 
-const { discussion, post, site } = Astro.props
+const { discussion, post, site, lang } = Astro.props
+const words = wordsFor(lang).comments
 const path = post.path ?? Astro.url.pathname
 const pageQuery = discussion.page > 1 ? `cpage=${discussion.page}&` : ''
 const pageLink = (page: number) =>
@@ -31,12 +35,7 @@ const replyTo =
     ? { id: asked, name: target?.authorName ?? null }
     : null
 
-const heading =
-  discussion.total === 0
-    ? 'Comments'
-    : discussion.total === 1
-      ? '1 comment'
-      : `${discussion.total} comments`
+const heading = words.heading(discussion.total)
 ---
 
 {
@@ -44,26 +43,26 @@ const heading =
     <section id="comments" class="comments" aria-labelledby="comments-title">
       <h2 id="comments-title">{heading}</h2>
       {discussion.threads.length > 0 && (
-        <CommentList comments={discussion.threads} site={site} replyable={discussion.open} pageQuery={pageQuery} />
+        <CommentList comments={discussion.threads} site={site} replyable={discussion.open} pageQuery={pageQuery} lang={lang} />
       )}
       {discussion.truncated && (
-        <p class="comments-note">This page has more replies than can be shown here.</p>
+        <p class="comments-note">{words.moreReplies}</p>
       )}
       {discussion.totalPages > 1 && (
-        <nav class="comments-pages" aria-label="Comment pages">
+        <nav class="comments-pages" aria-label={words.pagesLabel}>
           {discussion.page > 1 ? (
             <a href={pageLink(discussion.page - 1)} rel="prev">
-              Earlier comments
+              {words.earlier}
             </a>
           ) : (
             <span />
           )}
           <span class="comments-page-number">
-            Page {discussion.page} of {discussion.totalPages}
+            {words.pageOf(discussion.page, discussion.totalPages)}
           </span>
           {discussion.page < discussion.totalPages ? (
             <a href={pageLink(discussion.page + 1)} rel="next">
-              Later comments
+              {words.later}
             </a>
           ) : (
             <span />
@@ -77,9 +76,10 @@ const heading =
           pageQuery={pageQuery}
           replyTo={replyTo}
           requireSignIn={discussion.requireSignIn}
+          lang={lang}
         />
       ) : (
-        <p class="comments-closed">Comments are closed.</p>
+        <p class="comments-closed">{words.closed}</p>
       )}
     </section>
   )

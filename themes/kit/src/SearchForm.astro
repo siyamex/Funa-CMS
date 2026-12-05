@@ -1,12 +1,16 @@
 ---
 import { MAX_SEARCH_LENGTH } from '@funa-cms/shared'
+import { wordsFor } from './words'
 
 /** A search box: the site's search, at `/search`, with what was searched for already in it. */
 interface Props {
   query?: string
+  /** The language to speak, such as `dv`; English when left out. */
+  lang?: string | undefined
 }
 
-const { query = '' } = Astro.props
+const { query = '', lang } = Astro.props
+const words = wordsFor(lang)
 ---
 
 <form class="of-search" role="search" action="/search" method="get">
@@ -14,9 +18,9 @@ const { query = '' } = Astro.props
     class="of-search__input"
     type="search"
     name="q"
-    aria-label="Search the site"
+    aria-label={words.searchTheSite}
     maxlength={MAX_SEARCH_LENGTH}
     value={query}
   />
-  <button class="of-search__button" type="submit">Search</button>
+  <button class="of-search__button" type="submit">{words.search}</button>
 </form>

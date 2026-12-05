@@ -1,4 +1,9 @@
-import { STYLE_PREVIEW_MINUTES, STYLE_PREVIEW_PARAM, themeStyleChoiceOf } from '@funa-cms/shared'
+import {
+  STYLE_PREVIEW_MINUTES,
+  STYLE_PREVIEW_PARAM,
+  themeLayoutSchema,
+  themeStyleChoiceOf,
+} from '@funa-cms/shared'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { call, describeError } from '../api'
 import { useAdmin } from '../context'
@@ -33,7 +38,11 @@ export function useLookPreview(
   const [error, setError] = useState<string | null>(null)
   const [renewals, setRenewals] = useState(0)
   const choice = themeStyleChoiceOf(options)
-  const look = JSON.stringify({ theme, choice })
+  // The arrangement of the theme's pages travels with the look, so sections show as they're placed.
+  // One that wouldn't save, such as a button's link half typed, waits until it would.
+  const parsed = themeLayoutSchema.safeParse(options['layout'])
+  const layout = options['layout'] !== undefined && parsed.success ? parsed.data : undefined
+  const look = JSON.stringify({ theme, choice, layout })
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `look` stands for the theme and choice.
   useEffect(() => {
@@ -41,7 +50,15 @@ export function useLookPreview(
     const timer = setTimeout(async () => {
       try {
         const signed = await call(
-          api.client.api.site['style-preview'].$post({ json: { theme, options: choice } }),
+          api.client.api.site['style-preview'].$post({
+            json: {
+              theme,
+              options: {
+                ...choice,
+                ...(layout ? { layout } : {}),
+              },
+            },
+          }),
         )
         if (cancelled) return
         setToken(signed.token)

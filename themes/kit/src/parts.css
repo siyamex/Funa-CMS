@@ -1120,6 +1120,23 @@ a.fk-recent-title:hover {
   transform-origin: left;
 }
 
+/* Arrows point the way the page reads: in a right-to-left language, the other way. */
+.fk-arrow {
+  display: inline-block;
+}
+
+.fk-arrow-before {
+  margin-inline-end: 0.3em;
+}
+
+.fk-arrow-after {
+  margin-inline-start: 0.3em;
+}
+
+[dir="rtl"] .fk-arrow {
+  transform: scaleX(-1);
+}
+
 [dir="rtl"] .fk-progress-bar {
   transform-origin: right;
 }

@@ -90,14 +90,14 @@ function copyLinks(root: Document) {
     button.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(button.dataset['fkCopy'] ?? location.href)
-        if (label) label.textContent = 'Copied'
+        if (label) label.textContent = button.dataset['fkCopied'] ?? 'Copied'
         button.dataset['copied'] = ''
         window.setTimeout(() => {
           if (label) label.textContent = initial
           delete button.dataset['copied']
         }, 2000)
       } catch {
-        if (label) label.textContent = 'Couldn’t copy'
+        if (label) label.textContent = button.dataset['fkCopyFailed'] ?? 'Couldn’t copy'
       }
     })
   }

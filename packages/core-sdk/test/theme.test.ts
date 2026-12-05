@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { defaultThemeLayout } from '@funa-cms/shared'
 import {
   chooseTheme,
   defineTheme,
@@ -224,7 +225,7 @@ describe('page language', () => {
       social: [],
     },
     menus: {},
-    theme: { slug: 'default', options: {}, fonts: [] },
+    theme: { slug: 'default', options: {}, fonts: [], layout: defaultThemeLayout },
     parts: { header: null, footer: null, main: null },
     preview: null,
     customCss: null,

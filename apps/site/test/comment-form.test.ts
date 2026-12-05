@@ -40,11 +40,17 @@ function setUp(options: {
   requireSignIn?: boolean
   me?: { name: string } | null
   answer?: Response | Error
+  /** The language the page speaks, as a theme writes it on the form. */
+  lang?: { code: string; commentingAs: string }
 }) {
   const view = new Window({ url: 'https://site.example/2025/03/hello' })
   windows.push(view)
   view.document.body.innerHTML = FORM.replace('REQUIRE', options.requireSignIn ? 'true' : 'false')
   const form = view.document.querySelector('form') as unknown as HTMLFormElement
+  if (options.lang) {
+    form.dataset['lang'] = options.lang.code
+    form.dataset['commentingAs'] = options.lang.commentingAs
+  }
   const calls: Call[] = []
   const visited: string[] = []
   const fetchStub = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -151,5 +157,23 @@ describe('the comment form script', () => {
     const open = setUp({ requireSignIn: false })
     await open.ready
     expect(open.form.hidden).toBe(false)
+  })
+
+  test('in Dhivehi, problems and who’s commenting are said in Dhivehi', async () => {
+    const dhivehi = { code: 'dv', commentingAs: '{name} ގެ ގޮތުގައި ޚިޔާލު ފާޅުކުރަނީ.' }
+    const page = setUp({
+      lang: dhivehi,
+      me: { name: 'ޢަލީ' },
+      answer: Response.json({ location: '/2025/03/hello?comment_error=rate_limited#respond' }),
+    })
+    await page.ready
+    const signedIn = page.form.querySelector('[data-signed-in]') as unknown as HTMLElement
+    expect(signedIn.textContent).toBe('ޢަލީ ގެ ގޮތުގައި ޚިޔާލު ފާޅުކުރަނީ.')
+    await page.submit()
+    expect(page.errorText()).toBe('ވަރަށް އަވަހަށް ޚިޔާލު ފޮނުވެނީ. އެއް މިނިޓު ފަހުން އަލުން މަސައްކަތްކުރައްވާ.')
+    const offline = setUp({ lang: dhivehi, answer: new Error('offline') })
+    await offline.ready
+    await offline.submit()
+    expect(offline.errorText()).toBe('ޚިޔާލު ނުފޮނުވުނު. އަލުން މަސައްކަތްކުރައްވާ.')
   })
 })

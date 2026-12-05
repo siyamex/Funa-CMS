@@ -1,8 +1,11 @@
 ---
 import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import { frontPosts, homeSections } from '@funa-cms/theme-kit/helpers.ts'
 import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
+import HomeSection from '../components/HomeSection.astro'
 import Layout from '../components/Layout.astro'
 import Listing from '../components/Listing.astro'
+import { sections } from '../sections'
 
 /** Any list of posts: the home page, a category or tag, an author, or a post type's archive. */
 type Props = TemplateProps<Exclude<RenderableRoute, { kind: 'post' } | { kind: 'notFound' }>>
@@ -33,8 +36,11 @@ const empty =
       ? 'Nothing matched. Try other words.'
       : 'What are you looking for?'
     : 'Nothing has been published here yet.'
-// The front page's first page leads with a welcome and its newest post; every other list, a header.
+// The front page is drawn from its sections, as arranged in the theme editor; every other list,
+// and the front page's later pages, have a header and the posts.
 const front = route.kind === 'home' && listing.page === 1
+const drawn = front ? homeSections(page.theme.layout, sections) : []
+const posts = frontPosts(listing.items, drawn, front)
 const count = `${listing.totalItems} ${listing.totalItems === 1 ? 'post' : 'posts'}`
 ---
 
@@ -42,33 +48,31 @@ const count = `${listing.totalItems} ${listing.totalItems === 1 ? 'post' : 'post
   {
     front ? (
       <>
-        <header class="hero">
-          <h1 class="visually-hidden">{site.title}</h1>
-          <p class="hero-kicker">Welcome to {site.title}</p>
-          <p class="hero-title">{site.tagline || 'Stories, ideas and notes, written with care.'}</p>
-          {page.topics.length > 0 && (
-            <nav class="topic-row" aria-label="Browse by topic">
-              {page.topics.slice(0, 6).map((topic) => (
-                <a class="topic-pill" href={topic.path}>
-                  {topic.name}
-                </a>
-              ))}
-            </nav>
-          )}
-        </header>
+        <h1 class="visually-hidden">{site.title}</h1>
+        {drawn.map((section) => (
+          <HomeSection
+            section={section}
+            page={page}
+            listing={listing}
+            posts={posts}
+            topicsShown={drawn.some((each) => each.type === 'topics')}
+          />
+        ))}
       </>
     ) : (
-      <header class="page-header">
-        {kicker && <p class="kicker">{kicker}</p>}
-        <h1>
-          {heading}
-          {later && <span class="page-number">{later}</span>}
-        </h1>
-        {description && <p class="page-description">{description}</p>}
-        {route.kind !== 'search' && listing.totalItems > 0 && <p class="page-count">{count}</p>}
-      </header>
+      <>
+        <header class="page-header">
+          {kicker && <p class="kicker">{kicker}</p>}
+          <h1>
+            {heading}
+            {later && <span class="page-number">{later}</span>}
+          </h1>
+          {description && <p class="page-description">{description}</p>}
+          {route.kind !== 'search' && listing.totalItems > 0 && <p class="page-count">{count}</p>}
+        </header>
+        {route.kind === 'search' && <SearchForm query={route.query} />}
+        <Listing listing={listing} site={site} empty={empty} />
+      </>
     )
   }
-  {route.kind === 'search' && <SearchForm query={route.query} />}
-  <Listing listing={listing} site={site} empty={empty} feature={front} />
 </Layout>

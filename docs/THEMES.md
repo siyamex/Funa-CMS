@@ -16,7 +16,8 @@ only receives data and turns it into HTML.
 - [Templates](#4-templates)
 - [Palettes and fonts](#5-palettes-and-fonts)
 - [Honour the Theme page's layout choices](#6-honour-the-theme-pages-layout-choices)
-- [Check it](#7-check-it)
+- [Sections and the theme editor](#7-sections-and-the-theme-editor)
+- [Check it](#8-check-it)
 - [Checklist](#checklist)
 
 ## How a theme works
@@ -269,6 +270,35 @@ Mark a header with `data-fk-header` to keep it at the top as the page scrolls, w
 has. Put `ThemeScripts` once in the layout, beside `BlockScripts`. Everything still works without
 it, more plainly.
 
+### In another language
+
+The pieces speak English unless a theme asks otherwise. Pass `lang` to any piece that has words, such
+as `MobileMenu`, `NavMenu`, `Pagination`, `SearchForm`, `PostCard`, `PostMeta`, `ShareLinks`,
+`AuthorBox`, `PostNav`, `RelatedPosts`, `FooterLists`, `BackToTop`, `PreviewBar` and the comments'
+`Comments`, and it speaks that language: its labels, its reading time, its dates and the messages the
+comment form and "Copy link" show in the browser. The kit speaks English and Dhivehi (`dv`); a code
+it doesn't have falls back to English.
+
+```astro
+---
+import { dateFor, wordsFor } from '@funa-cms/theme-kit/words.ts'
+const kit = wordsFor('dv') // kit.search is 'ހޯދާ'
+---
+<Pagination listing={listing} lang="dv" />
+<time datetime={iso}>{dateFor(iso, site, 'dv', { weekday: true })}</time>
+```
+
+`dateFor` writes a date as the language does, in the site's time zone, including Dhivehi, which
+browsers have no date format for. To add a language, add its words to `themes/kit/src/words.ts`
+(every word English has; the site's tests check that none is missing) and, if browsers can't write
+its dates, its month names to `dateFor`.
+
+The Dhivehi News theme shows the rest: it sets `<html lang="dv" dir="rtl">` whatever the site's
+language setting, since everything it says is Dhivehi, and a post marked with a language of its own
+keeps it on its `<article>`. It brings its own font, imported in its layout from an npm package
+(`@fontsource-variable/noto-sans-thaana`), so the site serves the files itself; name it first in the
+theme's font pairings. Thaana needs taller lines than Latin, no capitals and no letter spacing.
+
 ## 5. Palettes and fonts
 
 `src/style.ts` lists what the site can choose on the Theme page. The first palette and the first font
@@ -365,19 +395,125 @@ Also set `--of-content-width`, `--of-wide-width` and `--of-gutter` to match your
 built in the page builder line up with the theme's own content. `blocks.css` lists every other token
 a theme may tune (`--of-space-*`, `--of-text-*`, `--of-shadow-*`, `--of-measure-*`).
 
-## 7. Check it
+## 7. Sections and the theme editor
+
+The theme editor's **Sections** tab shows the page as a list: the header, the home page's sections,
+the footer and post pages. People drag the home page's sections into order, hide them, add new ones
+and fill them in, and switch parts of the header, footer and posts on or off. They can also click a
+part of the preview to edit it. A theme takes part in three ways.
+
+### Say which sections it draws
+
+There are six kinds of home page section, the same in every theme. Each theme draws them in its own
+style:
+
+| Kind       | What it is                                                   | Settings                                      |
+| ---------- | ------------------------------------------------------------ | --------------------------------------------- |
+| `intro`    | A welcome banner: a big heading, a line of text and a button | `heading`, `text`, `buttonLabel`, `buttonUrl` |
+| `featured` | The newest post shown large, with up to four beside it       | `title`, `count` (0 to 4)                     |
+| `latest`   | Every post, newest first, with the page numbers              | `title`                                       |
+| `topics`   | The categories with the most posts                           | `title`                                       |
+| `cta`      | A heading, a line of text and a button, on a band of colour  | `heading`, `text`, `buttonLabel`, `buttonUrl` |
+| `text`     | A heading and paragraphs of the site's own                   | `heading`, `text`                             |
+
+List the kinds your theme draws, and how it arranges them until the site changes anything, in
+`src/sections.ts`. Then add `sections` to `defineTheme`:
+
+```ts
+import type { ThemeSections } from '@funa-cms/core-sdk'
+import { sectionOf } from '@funa-cms/shared'
+
+export const sections: ThemeSections = {
+  supports: ['intro', 'featured', 'latest', 'topics', 'cta', 'text'],
+  defaults: [
+    sectionOf('intro'),
+    sectionOf('featured', 'featured', { title: 'Latest news', count: 3 }),
+    sectionOf('latest'),
+  ],
+}
+```
+
+`latest` must be supported. It carries the page numbers, so it is always drawn, even if a site's
+arrangement lost it. `defineTheme` refuses defaults of a kind the theme doesn't support. A theme
+without `sections` lays out its home page itself, and the editor says so.
+
+### Draw the home page from them
+
+On the first page of the home page, draw the sections in order. `homeSections` gives the site's
+arrangement, or your defaults, without hidden sections or kinds you don't support. `frontPosts`
+splits the posts for a `featured` section into a lead, those beside it, and the rest for `latest`:
+
+```astro
+---
+import { frontPosts, homeSections } from '@funa-cms/theme-kit/helpers.ts'
+import HomeSection from '../components/HomeSection.astro'
+import { sections } from '../sections'
+
+const front = route.kind === 'home' && listing.page === 1
+const drawn = front ? homeSections(page.theme.layout, sections) : []
+const posts = frontPosts(listing.items, drawn, front)
+---
+
+{front && (
+  <>
+    <h1 class="visually-hidden">{page.site.title}</h1>
+    {drawn.map((section) => <HomeSection section={section} page={page} listing={listing} posts={posts} />)}
+  </>
+)}
+```
+
+In `HomeSection.astro`, switch on `section.type` and read `section.settings`. Everything in the
+settings is plain text. Let Astro escape it, never use `set:html` on it, and split a `text`
+section's paragraphs with `paragraphsOf`. Empty settings mean "the theme's own". For example, an
+empty `intro` heading should fall back to the site's tagline, and a `cta` without a link should go
+to the Contact page if the menus have one. Other pages of the list, and category, tag, author and
+search lists, keep their usual heading and grid.
+
+### Honour the switches
+
+`page.theme.layout` also carries what the header, footer and post pages show. Every switch is on
+until the site turns it off. Leave a part out when its switch is off:
+
+| `page.theme.layout.` | Switches                                                 |
+| -------------------- | -------------------------------------------------------- |
+| `header`             | `sticky`, `search`, `tagline`, `button` (a contact link) |
+| `footer`             | `about`, `recent`, `topics`, `menu`, `invite`            |
+| `post`               | `readingBar`, `share`, `authorBox`, `postNav`, `related` |
+
+```astro
+<header class="at-header" data-fk-header={header.sticky ? '' : undefined} {...editable('header', 'header')}>
+  …
+  <MobileMenu items={primary} site={site} search={header.search} />
+</header>
+```
+
+A switch your theme has nothing for, such as a footer invitation it doesn't draw, needs nothing.
+
+### Mark what can be clicked
+
+The editor finds the parts of the preview by two attributes, which `editable(id, label)` from the
+kit's helpers writes. Put them on each home page section (the section's `id` and its `type`), on the
+theme's header (`'header'`), footer (`'footer'`) and a post's main column (`'post'`). The kit's
+`SitePart` already marks a header or footer the site built itself, and a click on it opens the
+builder. The attributes do nothing on the live site. In the editor's preview, the marked parts show
+an outline and their name under the pointer, and a click selects them.
+
+## 8. Check it
 
 1. **Typecheck**, which reads the `.astro` files too:
    `bun run --filter @funa-cms/site typecheck`.
 2. **See it.** Run the API and `bun run --filter @funa-cms/site dev`, open the admin's **Theme**
    page and press **Preview** on your theme's card: the editor shows the real site in it, beside its
-   choices, before anything is saved. Try each palette, both light and dark, every layout choice, a phone-sized
+   choices, before anything is saved. Drag, hide and add sections, click each part of the preview,
+   and turn each switch off. Try each palette, both light and dark, every layout choice, a phone-sized
    preview, and a right-to-left language under Settings, General.
 3. **Test it.** The website's tests in `apps/site/test/site.test.ts` render every theme through the
    same cases (the home page, a post, a built header and footer, search, a page that isn't there and
    more) from three tables. Add your theme to each: `THEMES` (with a palette and the accent it
    should produce), the list of slugs that builds `templatePages`, and `OWN_PARTS` (the classes on
-   your own header and footer). Then run `bun run --filter @funa-cms/site test`.
+   your own header and footer). If it draws sections, add it to `RICH_THEMES` too. Its home page
+   is then also tested as arranged in the editor: sections reordered and hidden, and switches off.
+   Then run `bun run --filter @funa-cms/site test`.
 4. **Build** the website, `bun run --filter @funa-cms/site build`, and restart it.
 
 ## Checklist
@@ -391,6 +527,8 @@ a theme may tune (`--of-space-*`, `--of-text-*`, `--of-shadow-*`, `--of-measure-
 - [ ] Classes under a prefix of the theme's own
 - [ ] Three or more palettes, readable in light and dark, and two or more font pairings
 - [ ] Widths, spacing, corners and buttons built from the shared variables
+- [ ] `sections` declared, the home page drawn from them, the header, footer and post switches
+  honoured, and the parts marked with `editable`
 - [ ] Logical CSS properties throughout, and a skip link
 - [ ] Added to `apps/site/package.json`, `apps/site/src/themes.ts` and the site's test tables
 - [ ] Typecheck, tests and a look at every choice on the Theme page

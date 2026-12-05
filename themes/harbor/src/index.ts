@@ -1,5 +1,6 @@
 import { defineTheme } from '@funa-cms/core-sdk'
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js'
+import { sections } from './sections'
 import { style } from './style'
 import Archive from './templates/Archive.astro'
 import Index from './templates/Index.astro'
@@ -20,6 +21,7 @@ export default defineTheme<AstroComponentFactory>({
     'For a business or product: a sticky header, bold page headings, news in cards and a dark footer. Made for pages built in sections.',
   menus: { primary: 'Main menu', footer: 'Footer' },
   style,
+  sections,
   templates: {
     index: Index,
     singular: Single,

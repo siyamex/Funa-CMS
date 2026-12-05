@@ -441,25 +441,30 @@ redirects to it, or, with none chosen, answers 204, so browsers don't log a miss
 
 ### Themes that come with it
 
-| Theme   | For                                                                                    |
-| ------- | -------------------------------------------------------------------------------------- |
-| Default | Plain, readable writing in any language                                                |
-| Harbor  | A business or product: sticky header, bold page headings, news in cards, a dark footer |
-| Folio   | A portfolio: quiet type, work as image tiles, each piece shown large                   |
-| Gazette | A magazine or news site: a masthead with the date, a lead story above a grid           |
-| Store   | A shop or catalogue: a banner, picture-first product cards, a two-column product page  |
-| Agency  | A studio: a bold statement, numbered work tiles, case studies, a “let’s talk” footer   |
+| Theme        | For                                                                                      |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| Default      | Plain, readable writing in any language                                                  |
+| Harbor       | A business or product: sticky header, bold page headings, news in cards, a dark footer   |
+| Folio        | A portfolio: quiet type, work as image tiles, each piece shown large                     |
+| Gazette      | A magazine or news site: a masthead with the date, a lead story above a grid             |
+| Dhivehi News | A news site in Dhivehi: right to left and in Thaana throughout, with its own Thaana font |
+| Store        | A shop or catalogue: a banner, picture-first product cards, a two-column product page    |
+| Agency       | A studio: a bold statement, numbered work tiles, case studies, a “let’s talk” footer     |
 
 **Theme** in the admin shows every theme with a live thumbnail of your site in it, the one in use
 first, with filters by kind. **Preview** tries one without changing the site; **Activate** puts it in
-use, after asking. **Customize** opens the theme editor full screen: tools down the side (Theme,
-Colours, Fonts, Layout, Site, Header & footer, CSS), one panel at a time, and the real site in the
-middle at desktop, tablet or phone width. There you choose a palette, an accent (from ready-made
+use, after asking. **Customize** opens the theme editor full screen, with the real site in the
+middle at desktop, tablet or phone width and three tabs beside it. **Sections** lists the page:
+the home page's sections to drag into order, hide, add and fill in, and what the header, footer and
+posts show; any part of the preview can be clicked to edit it. **Styles** has the theme, colours,
+fonts, and spacing and shape; **Settings** the site's name and logo, its direction, the header and
+footer builder and custom CSS. There you choose a palette, an accent (from ready-made
 swatches or any colour), a font pairing, and for any theme the text size, page width, spacing,
 corners, button shape, and whether the site follows the visitor's device or is always light or
 always dark. Each starts as the theme's own; every change shows at once, can be undone and redone,
 and reaches visitors only when it's saved. Most palettes have a dark version for readers whose device
-prefers dark. Fonts are ones readers' devices already have, so pages load nothing from font services.
+prefers dark. Fonts are ones readers' devices already have, or, like Dhivehi News's Thaana font, come with the
+theme and are served by the site itself, so pages load nothing from font services.
 Pages built in sections take the theme's palette too, and get the page's whole width.
 
 ### Layout blocks

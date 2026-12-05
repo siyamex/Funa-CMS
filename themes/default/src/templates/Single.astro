@@ -2,7 +2,7 @@
 import { pageLanguage, type RenderableRoute, type TemplateProps } from '@funa-cms/core-sdk'
 import AuthorBox from '@funa-cms/theme-kit/AuthorBox.astro'
 import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
-import { initialsOf } from '@funa-cms/theme-kit/helpers.ts'
+import { editable, initialsOf } from '@funa-cms/theme-kit/helpers.ts'
 import Picture from '@funa-cms/theme-kit/Picture.astro'
 import PostMeta from '@funa-cms/theme-kit/PostMeta.astro'
 import PostNav from '@funa-cms/theme-kit/PostNav.astro'
@@ -25,6 +25,7 @@ const isPage = post.type === 'page'
 const own = pageLanguage(page)
 const lang = own.lang !== site.locale ? own.lang : undefined
 const dir = own.dir !== site.direction ? own.dir : undefined
+const shows = page.theme.layout.post
 const termGroups = new Map<string, typeof post.terms>()
 for (const term of post.terms) {
   termGroups.set(term.taxonomyName, [...(termGroups.get(term.taxonomyName) ?? []), term])
@@ -40,8 +41,14 @@ for (const term of post.terms) {
         <div class="designed-content" set:html={post.contentHtml} />
       </article>
     ) : (
-      <article class={`entry entry-${post.type}`} lang={lang} dir={dir} data-fk-article>
-        {!isPage && <ReadingProgress />}
+      <article
+        class={`entry entry-${post.type}`}
+        lang={lang}
+        dir={dir}
+        data-fk-article
+        {...editable('post', 'post')}
+      >
+        {!isPage && shows.readingBar && <ReadingProgress />}
         <header class="entry-header">
           {!isPage && post.category && (
             <p class="entry-kicker">
@@ -75,9 +82,9 @@ for (const term of post.terms) {
                 ))}
               </p>
             ))}
-            {post.path && <ShareLinks siteUrl={site.url} path={post.path} title={post.title || 'Untitled'} />}
-            {post.author && <AuthorBox author={post.author} />}
-            <PostNav previous={route.previous} next={route.next} />
+            {shows.share && post.path && <ShareLinks siteUrl={site.url} path={post.path} title={post.title || 'Untitled'} />}
+            {shows.authorBox && post.author && <AuthorBox author={post.author} />}
+            {shows.postNav && <PostNav previous={route.previous} next={route.next} />}
           </footer>
         )}
       </article>
@@ -91,7 +98,7 @@ for (const term of post.terms) {
     )
   }
   {
-    !isPage && !post.designed && (route.related.length > 0 || page.recent.length > 0) && (
+    !isPage && !post.designed && shows.related && (route.related.length > 0 || page.recent.length > 0) && (
       <div class="after-entry">
         <RelatedPosts related={route.related} recent={page.recent} site={site} />
       </div>

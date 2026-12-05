@@ -161,8 +161,13 @@ describe('code in the page builder', () => {
 describe('the site’s CSS', () => {
   test('a super admin sets it under Theme', async () => {
     openAdmin(browserAs('super_admin'), '/admin/theme?tab=css')
-    const heading = await screen.findByRole('heading', { name: 'Custom CSS' }, { timeout: 10_000 })
-    const section = heading.closest('section') as HTMLElement
+    // The editor's group is named Custom CSS too; the card inside it is the last.
+    const headings = await screen.findAllByRole(
+      'heading',
+      { name: 'Custom CSS' },
+      { timeout: 10_000 },
+    )
+    const section = headings.at(-1)?.closest('section') as HTMLElement
     const box = await within(section).findByRole('textbox', {}, { timeout: 10_000 })
     await userEvent.click(box)
     await userEvent.paste('body { --brand: teal }')

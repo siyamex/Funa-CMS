@@ -1,5 +1,6 @@
 import { defineTheme } from '@funa-cms/core-sdk'
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js'
+import { sections } from './sections'
 import { style } from './style'
 import Archive from './templates/Archive.astro'
 import Index from './templates/Index.astro'
@@ -17,6 +18,7 @@ export default defineTheme<AstroComponentFactory>({
     'For a magazine or news site: a masthead with the date, a lead story above a grid of the rest, and serif reading.',
   menus: { primary: 'Sections bar', footer: 'Footer' },
   style,
+  sections,
   templates: {
     index: Index,
     singular: Single,

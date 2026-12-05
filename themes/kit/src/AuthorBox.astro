@@ -1,21 +1,25 @@
 ---
 import type { ThemeListItem } from '@funa-cms/core-sdk'
 import { initialsOf } from './helpers'
+import { wordsFor } from './words'
 
 /** Who wrote the post, under it: their initials, their name and a link to everything they've written. */
 interface Props {
   author: NonNullable<ThemeListItem['author']>
   class?: string
+  /** The language to speak, such as `dv`; English when left out. */
+  lang?: string | undefined
 }
 
-const { author, class: className } = Astro.props
+const { author, class: className, lang } = Astro.props
+const words = wordsFor(lang)
 ---
 
-<aside class:list={['fk-author', className]} aria-label="About the author">
+<aside class:list={['fk-author', className]} aria-label={words.aboutTheAuthor}>
   <span class="fk-author-avatar" aria-hidden="true">{initialsOf(author.name)}</span>
   <div class="fk-author-body">
-    <p class="fk-author-kicker">Written by</p>
+    <p class="fk-author-kicker">{words.writtenBy}</p>
     <p class="fk-author-name"><a href={author.path}>{author.name}</a></p>
-    <a class="fk-author-more" href={author.path}>More from {author.name} <span aria-hidden="true">→</span></a>
+    <a class="fk-author-more" href={author.path}>{words.moreFrom(author.name)} <span class="fk-arrow" aria-hidden="true">→</span></a>
   </div>
 </aside>

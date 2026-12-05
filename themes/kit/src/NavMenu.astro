@@ -1,5 +1,6 @@
 ---
 import type { ThemeMenuItem } from '@funa-cms/core-sdk'
+import { wordsFor } from './words'
 
 /**
  * A menu for a header, whose nested items open beneath their parent as a dropdown: on hover, when
@@ -13,9 +14,12 @@ interface Props {
   class?: string
   /** Set on the lists inside the first. */
   depth?: number
+  /** The language to speak, such as `dv`; English when left out. */
+  lang?: string | undefined
 }
 
-const { items, label, class: className, depth = 0 } = Astro.props
+const { items, label, class: className, depth = 0, lang } = Astro.props
+const words = wordsFor(lang)
 const here = Astro.url.pathname
 // A parent is current when one of its own links is.
 const holdsCurrent = (item: ThemeMenuItem): boolean =>
@@ -43,13 +47,13 @@ const holdsCurrent = (item: ThemeMenuItem): boolean =>
                   type="button"
                   class="fk-sub-toggle"
                   aria-expanded="false"
-                  aria-label={`${item.label}: show the links under it`}
+                  aria-label={words.showUnder(item.label)}
                 >
                   <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
                     <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" />
                   </svg>
                 </button>
-                <Astro.self items={item.children} label={label} depth={depth + 1} />
+                <Astro.self items={item.children} label={label} depth={depth + 1} lang={lang} />
               </>
             )}
           </li>
@@ -69,7 +73,7 @@ const holdsCurrent = (item: ThemeMenuItem): boolean =>
           >
             {item.label}
           </a>
-          {item.children.length > 0 && <Astro.self items={item.children} label={label} depth={depth + 1} />}
+          {item.children.length > 0 && <Astro.self items={item.children} label={label} depth={depth + 1} lang={lang} />}
         </li>
       ))}
     </ul>

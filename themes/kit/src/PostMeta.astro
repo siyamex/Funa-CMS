@@ -1,6 +1,7 @@
 ---
-import { formatDate, type ThemeListItem, type ThemeSite } from '@funa-cms/core-sdk'
+import type { ThemeListItem, ThemeSite } from '@funa-cms/core-sdk'
 import { readingLabel } from './helpers'
+import { dateFor } from './words'
 
 /**
  * A post's details on one line: its category as a link, the author, the date and how long it takes
@@ -13,9 +14,11 @@ interface Props {
   site: ThemeSite
   show?: MetaPart[]
   class?: string
+  /** The language to speak, such as `dv`; English when left out. */
+  lang?: string | undefined
 }
 
-const { item, site, show = ['category', 'date', 'reading'], class: className } = Astro.props
+const { item, site, show = ['category', 'date', 'reading'], class: className, lang } = Astro.props
 const parts = show.filter((part) => {
   if (part === 'category') return item.category !== null
   if (part === 'author') return item.author !== null
@@ -37,10 +40,10 @@ const parts = show.filter((part) => {
           {part === 'author' && item.author && <a href={item.author.path}>{item.author.name}</a>}
           {part === 'date' && item.publishedAt && (
             <time datetime={item.publishedAt}>
-              {formatDate(item.publishedAt, site.locale, site.timezone)}
+              {dateFor(item.publishedAt, site, lang)}
             </time>
           )}
-          {part === 'reading' && readingLabel(item.readingMinutes)}
+          {part === 'reading' && readingLabel(item.readingMinutes, lang)}
         </span>
       ))}
     </p>

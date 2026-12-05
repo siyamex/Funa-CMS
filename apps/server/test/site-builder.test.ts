@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { commonQueries } from '@funa-cms/db/common'
 import { engineNames } from '@funa-cms/db/testing'
-import { MAX_PREVIEW_LINKS_PER_POST } from '@funa-cms/shared'
+import { defaultThemeLayout, MAX_PREVIEW_LINKS_PER_POST } from '@funa-cms/shared'
 import { eq } from 'drizzle-orm'
 import { createMemoryStore } from '../src/cache/store'
 import { signStylePreview, verifyStylePreview } from '../src/services/previews'
@@ -450,6 +450,7 @@ describe.each(engineNames)('%s', (name) => {
         slug: 'harbor',
         options: { palette: 'sunrise', accent: '#123ABC' },
         fonts: [],
+        layout: defaultThemeLayout,
       })
       expect(shown.preview).toEqual({ kind: 'style' })
       expect(headers.get('cache-control')).toBe('private, no-store')
@@ -469,6 +470,7 @@ describe.each(engineNames)('%s', (name) => {
       expect(await verifyStylePreview(server.runtime, token)).toEqual({
         slug: 'folio',
         options: {},
+        layout: defaultThemeLayout,
       })
       expect(await verifyStylePreview(server.runtime, token, Date.now() + 31 * 60_000)).toBeNull()
     })

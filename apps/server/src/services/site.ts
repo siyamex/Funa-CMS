@@ -31,6 +31,7 @@ import {
   sitePartSlugs,
   socialLabel,
   termPath,
+  themeLayoutOf,
   themeStyleChoiceOf,
 } from '@funa-cms/shared'
 import {
@@ -1236,7 +1237,12 @@ export async function sitePage(
       social: site.social.map((link) => ({ ...link, name: socialLabel(link.network) })),
     },
     menus,
-    theme: { slug: theme.slug, options: choice, fonts },
+    theme: {
+      slug: theme.slug,
+      options: choice,
+      fonts,
+      layout: look ? look.layout : themeLayoutOf(site.theme.options),
+    },
     parts,
     preview,
     customCss: customCss === '' ? null : cssForStyleElement(customCss),

@@ -3,6 +3,7 @@ import type { ThemeMenuItem, ThemeSite } from '@funa-cms/core-sdk'
 import { MAX_SEARCH_LENGTH } from '@funa-cms/shared'
 import Menu from './Menu.astro'
 import SocialLinks from './SocialLinks.astro'
+import { wordsFor } from './words'
 
 /**
  * The menu on small screens: a button that opens a panel with every link, nested ones indented, a
@@ -16,27 +17,30 @@ interface Props {
   /** Offers the search box in the panel. */
   search?: boolean
   class?: string
+  /** The language to speak, such as `dv`; English when left out. */
+  lang?: string | undefined
 }
 
-const { items, site, search = true, class: className } = Astro.props
+const { items, site, search = true, class: className, lang } = Astro.props
+const words = wordsFor(lang)
 ---
 
 <details class:list={['fk-mobile', className]}>
-  <summary class="fk-mobile-toggle" aria-label="Menu">
+  <summary class="fk-mobile-toggle" aria-label={words.menu}>
     <span class="fk-burger" aria-hidden="true"><span></span><span></span><span></span></span>
   </summary>
   <div class="fk-mobile-panel">
-    <nav class="fk-mobile-nav" aria-label="Main">
-      {items.length > 0 ? <Menu items={items} /> : <ul><li><a href="/">Home</a></li></ul>}
+    <nav class="fk-mobile-nav" aria-label={words.mainMenu}>
+      {items.length > 0 ? <Menu items={items} /> : <ul><li><a href="/">{words.home}</a></li></ul>}
     </nav>
     {
       search && (
         <form class="fk-mobile-search" role="search" action="/search" method="get">
           <label class="visually-hidden" for="fk-mobile-q">
-            Search
+            {words.search}
           </label>
-          <input id="fk-mobile-q" type="search" name="q" placeholder="Search…" maxlength={MAX_SEARCH_LENGTH} />
-          <button type="submit">Search</button>
+          <input id="fk-mobile-q" type="search" name="q" placeholder={words.searchPlaceholder} maxlength={MAX_SEARCH_LENGTH} />
+          <button type="submit">{words.search}</button>
         </form>
       )
     }

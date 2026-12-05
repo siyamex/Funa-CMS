@@ -1,0 +1,137 @@
+---
+import type { ThemeListItem, ThemeListing, ThemePage } from '@funa-cms/core-sdk'
+import type { HomeSection } from '@funa-cms/shared'
+import { editable, findMenuLink, paragraphsOf, sectionAnchor } from '@funa-cms/theme-kit/helpers.ts'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import WorkTile from './WorkTile.astro'
+
+/** One of the home page's sections, as arranged in the theme editor, drawn in Agency's style. */
+interface Props {
+  section: HomeSection
+  page: ThemePage
+  listing: ThemeListing
+  posts: { rest: ThemeListItem[] }
+}
+
+const { section, page, listing, posts } = Astro.props
+const { site } = page
+const contact = findMenuLink(
+  [...(page.menus['primary'] ?? []), ...(page.menus['footer'] ?? [])],
+  /contact/i,
+)
+const invite = contact?.href ?? (page.parts.footer ? null : '#contact')
+const marks = { id: sectionAnchor(section), ...editable(section.id, section.type) }
+---
+
+{
+  section.type === 'intro' && (
+    <section class="ag-hero" {...marks}>
+      <div class="ag-container">
+        <p class="ag-kicker">{site.title}</p>
+        <h2 class="ag-statement">{section.settings.heading || site.tagline || site.title}</h2>
+        {section.settings.text && <p class="ag-lede">{section.settings.text}</p>}
+        <div class="ag-hero-actions">
+          {listing.items.length > 0 && (
+            <a class="ag-button" href={section.settings.buttonUrl || '#work'}>
+              {section.settings.buttonLabel || 'See our work'} <span aria-hidden="true">↓</span>
+            </a>
+          )}
+          {invite && (
+            <a class="ag-button ag-button-ghost" href={invite}>
+              Get in touch
+            </a>
+          )}
+        </div>
+      </div>
+      {page.topics.length > 0 && (
+        <div class="ag-marquee" aria-hidden="true">
+          <div class="ag-marquee-track">
+            {[0, 1].map(() => (
+              <ul class="ag-marquee-list">
+                {page.topics.map((topic) => (
+                  <li>{topic.name}</li>
+                ))}
+              </ul>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+{
+  section.type === 'latest' && (
+    <section class="ag-container ag-section" id="work" {...editable(section.id, section.type)}>
+      {listing.items.length > 0 && (
+        <div class="ag-section-head">
+          <h2 class="ag-section-title">{section.settings.title || 'Selected work'}</h2>
+          <p class="ag-section-count">
+            {listing.totalItems} {listing.totalItems === 1 ? 'story' : 'stories'}
+          </p>
+        </div>
+      )}
+      {posts.rest.length === 0 ? (
+        <p class="ag-empty">Nothing has been published here yet.</p>
+      ) : (
+        <div class="ag-work">
+          {posts.rest.map((item, index) => (
+            <WorkTile item={item} index={index} eager={index === 0} />
+          ))}
+        </div>
+      )}
+      <Pagination listing={listing} />
+    </section>
+  )
+}
+{
+  section.type === 'topics' && page.topics.length > 0 && (
+    <section class="ag-capabilities" aria-labelledby={`${marks.id}-title`} {...marks}>
+      <div class="ag-container">
+        <div class="ag-section-head">
+          <h2 class="ag-section-title" id={`${marks.id}-title`}>
+            {section.settings.title || 'What we cover'}
+          </h2>
+        </div>
+        <ol class="ag-capability-list">
+          {page.topics.map((topic) => (
+            <li>
+              <a class="ag-capability" href={topic.path}>
+                <span class="ag-capability-name">{topic.name}</span>
+                <span class="ag-capability-count">
+                  {topic.count} {topic.count === 1 ? 'story' : 'stories'}
+                </span>
+                <span class="ag-capability-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+{
+  section.type === 'cta' && (
+    <section class="ag-container ag-section ag-cta" {...marks}>
+      <p class="ag-footer-kicker">{section.settings.text || 'Have a project in mind?'}</p>
+      {section.settings.buttonUrl || contact ? (
+        <a class="ag-footer-statement" href={section.settings.buttonUrl || contact?.href}>
+          {section.settings.heading || 'Let’s work together'} <span aria-hidden="true">↗</span>
+        </a>
+      ) : (
+        <h2 class="ag-footer-statement">{section.settings.heading || 'Let’s work together.'}</h2>
+      )}
+    </section>
+  )
+}
+{
+  section.type === 'text' && (
+    <section class="ag-container ag-narrow ag-section" {...marks}>
+      {section.settings.heading && <h2 class="ag-section-title ag-text-title">{section.settings.heading}</h2>}
+      <div class="ag-content">
+        {paragraphsOf(section.settings.text).map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </div>
+    </section>
+  )
+}

@@ -16,6 +16,7 @@ import {
   siteIconTypes,
   siteLogoTypes,
   socialProviderInfo,
+  themeLayoutSchema,
   themeStyleChoiceOf,
 } from '@funa-cms/shared'
 import { and, eq, inArray } from 'drizzle-orm'
@@ -176,6 +177,23 @@ async function checkIcon(runtime: Runtime, value: SettingsValue<'site.icon'>): P
   }
 }
 
+/** The arrangement made in the theme editor, when there is one, must be one the site can draw. */
+function checkLayout(value: SettingsValue<'theme.active'>): void {
+  const layout = value.options['layout']
+  if (layout === undefined) return
+  const parsed = themeLayoutSchema.safeParse(layout)
+  if (parsed.success) return
+  throw new ApiError(
+    400,
+    'invalid_layout',
+    parsed.error.issues[0]?.message ?? 'The theme’s layout can’t be used',
+    parsed.error.issues.map((issue) => ({
+      path: ['options', 'layout', ...issue.path].join('.'),
+      message: issue.message,
+    })),
+  )
+}
+
 /** A logo must be an image in the library. */
 async function checkLogo(runtime: Runtime, value: SettingsValue<'site.logo'>): Promise<void> {
   if (value.mediaId === null) return
@@ -248,6 +266,7 @@ export async function updateSetting(
   if (key === 'site.reading') await checkReading(runtime, value as SettingsValue<'site.reading'>)
   if (key === 'site.icon') await checkIcon(runtime, value as SettingsValue<'site.icon'>)
   if (key === 'site.logo') await checkLogo(runtime, value as SettingsValue<'site.logo'>)
+  if (key === 'theme.active') checkLayout(value as SettingsValue<'theme.active'>)
   if (key === 'theme.fonts') await checkFonts(runtime, value as SettingsValue<'theme.fonts'>)
 
   const { db, schema } = commonQueries(runtime.handle)

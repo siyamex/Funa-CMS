@@ -1,0 +1,194 @@
+---
+import type { ThemePage } from '@funa-cms/core-sdk'
+import BackToTop from '@funa-cms/theme-kit/BackToTop.astro'
+import BlockScripts from '@funa-cms/theme-kit/BlockScripts.astro'
+import Brand from '@funa-cms/theme-kit/Brand.astro'
+import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
+import FooterLists from '@funa-cms/theme-kit/FooterLists.astro'
+import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
+import { editable, findMenuLink } from '@funa-cms/theme-kit/helpers.ts'
+import Menu from '@funa-cms/theme-kit/Menu.astro'
+import MobileMenu from '@funa-cms/theme-kit/MobileMenu.astro'
+import NavMenu from '@funa-cms/theme-kit/NavMenu.astro'
+import PreviewBar from '@funa-cms/theme-kit/PreviewBar.astro'
+import SitePart from '@funa-cms/theme-kit/SitePart.astro'
+import SocialLinks from '@funa-cms/theme-kit/SocialLinks.astro'
+import ThemeScripts from '@funa-cms/theme-kit/ThemeScripts.astro'
+import ThemeStyle from '@funa-cms/theme-kit/ThemeStyle.astro'
+import { dateFor, wordsFor } from '@funa-cms/theme-kit/words.ts'
+import '@fontsource-variable/noto-sans-thaana'
+import '@funa-cms/core-sdk/blocks.css'
+import '@funa-cms/theme-kit/kit.css'
+import '../styles.css'
+import { style } from '../style'
+import { LANG, words } from '../words'
+
+/**
+ * Every page of the Dhivehi theme: in Dhivehi and right to left, whatever language the site's
+ * settings name, since everything the theme says is Dhivehi. A dated top bar, the nameplate, a
+ * sticky bar of sections in the accent colour, the freshest headlines, then the page and a footer.
+ */
+interface Props {
+  page: ThemePage
+  /** The page's whole width, for a page laid out in sections, which set their own widths. */
+  wide?: boolean
+}
+
+const { page, wide = false } = Astro.props
+// A list of posts the site built a template for fills the page, in place of the theme's own.
+const built = page.parts.main
+const fullWidth = wide || built !== null
+const { site } = page
+const kit = wordsFor(LANG)
+const primary = page.menus['primary'] ?? []
+const footer = page.menus['footer'] ?? []
+const contact = findMenuLink([...primary, ...footer], /contact|ގުޅު/i)
+const now = new Date()
+const { header, footer: footerShows } = page.theme.layout
+const fresh = page.recent.filter((item) => item.path).slice(0, 3)
+---
+
+<!doctype html>
+<html lang={LANG} dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <HeadTags tags={page.head} fallbackTitle={site.title} />
+    <ThemeStyle style={style} page={page} />
+    <meta name="generator" content="Funa CMS" />
+  </head>
+  <body class="dhivehi">
+    <CustomCss page={page} />
+    <PreviewBar page={page} lang={LANG} />
+    <a class="skip-link" href="#content">{words.skipToContent}</a>
+    {
+      page.parts.header ? (
+        <SitePart part="header" html={page.parts.header} />
+      ) : (
+        <>
+          <header class="dh-masthead" {...editable('header', 'header')}>
+            <div class="dh-topbar">
+              <div class="dh-wrap dh-topbar-row">
+                <p class="dh-dateline">
+                  <time datetime={now.toISOString()}>{dateFor(now.toISOString(), site, LANG, { weekday: true })}</time>
+                </p>
+                <div class="dh-topbar-tools">
+                  <SocialLinks site={site} class="dh-topbar-social" />
+                  {header.search && (
+                    <a class="dh-topbar-link" href="/search">
+                      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false">
+                        <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2" />
+                        <path d="m20 20-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                      </svg>
+                      {kit.search}
+                    </a>
+                  )}
+                  {header.button && contact && (
+                    <a class="dh-topbar-button" href={contact.href}>
+                      {words.contact}
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div class="dh-wrap dh-nameplate">
+              {site.logo ? (
+                <Brand site={site} class="dh-brand" />
+              ) : (
+                <a class="dh-title" href="/" rel="home">
+                  {site.title}
+                </a>
+              )}
+              {header.tagline && site.tagline && <p class="dh-tagline">{site.tagline}</p>}
+            </div>
+          </header>
+          <div class="dh-bar" data-fk-header={header.sticky ? '' : undefined}>
+            <div class="dh-wrap dh-bar-row">
+              <a class="dh-bar-home" href="/" rel="home">
+                {site.title}
+              </a>
+              {primary.length > 0 && <NavMenu items={primary} label={words.sections} class="dh-nav" lang={LANG} />}
+              <MobileMenu items={primary} site={site} search={header.search} lang={LANG} />
+            </div>
+          </div>
+          {fresh.length > 0 && (
+            <div class="dh-fresh">
+              <div class="dh-wrap dh-fresh-row">
+                <p class="dh-fresh-label">
+                  <span class="dh-pulse" aria-hidden="true" />
+                  {words.breaking}
+                </p>
+                <ul class="dh-fresh-list">
+                  {fresh.map((item) => (
+                    <li>
+                      <a href={item.path}>{item.title || kit.untitled}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+        </>
+      )
+    }
+    <main id="content" class={fullWidth ? 'dh-main dh-canvas' : 'dh-main dh-wrap'} tabindex="-1">
+      {built !== null ? <Fragment set:html={built} /> : <slot />}
+    </main>
+    {
+      page.parts.footer ? (
+        <SitePart part="footer" html={page.parts.footer} />
+      ) : (
+        <footer class="dh-footer" {...editable('footer', 'footer')}>
+          {footerShows.invite && (
+            <div class="dh-invite">
+              <div class="dh-wrap dh-invite-row">
+                <div>
+                  <p class="dh-invite-title">{words.haveAStory}</p>
+                  <p class="dh-invite-text">{words.shareYourStory}</p>
+                </div>
+                {contact && (
+                  <a class="dh-invite-button" href={contact.href}>
+                    {words.contact}
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+          <div class="dh-wrap">
+            <div class="dh-footer-grid">
+              {footerShows.about && (
+                <div class="dh-footer-about">
+                  <a class="dh-footer-title" href="/" rel="home">
+                    {site.title}
+                  </a>
+                  {site.tagline && <p class="dh-footer-tagline">{site.tagline}</p>}
+                  <SocialLinks site={site} />
+                </div>
+              )}
+              <FooterLists
+                page={page}
+                lang={LANG}
+                show={[
+                  ...(footerShows.recent ? (['recent'] as const) : []),
+                  ...(footerShows.topics ? (['topics'] as const) : []),
+                ]}
+              />
+              {footerShows.menu && footer.length > 0 && (
+                <nav class="dh-footer-menu fk-footer-col" aria-label={words.aboutTheSite}>
+                  <h2 class="fk-footer-heading">{words.aboutTheSite}</h2>
+                  <Menu items={footer} />
+                </nav>
+              )}
+            </div>
+            <p class="dh-copyright">
+              © {now.getUTCFullYear()} {site.title} · {words.rightsReserved}
+            </p>
+          </div>
+        </footer>
+      )
+    }
+    <BackToTop lang={LANG} />
+    <BlockScripts />
+    <ThemeScripts />
+  </body>
+</html>

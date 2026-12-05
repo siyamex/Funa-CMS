@@ -1,6 +1,7 @@
 ---
 import { socialSvg } from '@funa-cms/core-sdk/icons'
 import { absoluteUrl } from './helpers'
+import { wordsFor } from './words'
 
 /**
  * Buttons to share a post: plain links to each network's own share page, so nothing is loaded from
@@ -12,9 +13,12 @@ interface Props {
   path: string
   title: string
   class?: string
+  /** The language to speak, such as `dv`; English when left out. */
+  lang?: string | undefined
 }
 
-const { siteUrl, path, title, class: className } = Astro.props
+const { siteUrl, path, title, class: className, lang } = Astro.props
+const words = wordsFor(lang)
 const url = absoluteUrl(siteUrl, path)
 const u = encodeURIComponent(url)
 const t = encodeURIComponent(title)
@@ -31,12 +35,12 @@ const targets = [
     href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}`,
   },
   { network: 'whatsapp', name: 'WhatsApp', href: `https://wa.me/?text=${t}%20${u}` },
-  { network: 'email', name: 'Email', href: `mailto:?subject=${t}&body=${u}` },
+  { network: 'email', name: words.email, href: `mailto:?subject=${t}&body=${u}` },
 ] as const
 ---
 
 <div class:list={['fk-share', className]}>
-  <p class="fk-share-label">Share</p>
+  <p class="fk-share-label">{words.share}</p>
   <ul class="fk-share-list">
     {
       targets.map((target) => (
@@ -44,22 +48,22 @@ const targets = [
           <a
             class="fk-share-link"
             href={target.href}
-            title={`Share on ${target.name}`}
+            title={words.shareOn(target.name)}
             target={target.network === 'email' ? undefined : '_blank'}
             rel={target.network === 'email' ? undefined : 'noopener noreferrer'}
           >
             <span set:html={socialSvg(target.network)} />
-            <span class="visually-hidden">Share on {target.name}</span>
+            <span class="visually-hidden">{words.shareOn(target.name)}</span>
           </a>
         </li>
       ))
     }
     <li>
-      <button type="button" class="fk-share-link fk-copy" data-fk-copy={url} title="Copy the link" hidden>
+      <button type="button" class="fk-share-link fk-copy" data-fk-copy={url} data-fk-copied={words.copied} data-fk-copy-failed={words.copyFailed} title={words.copyLink} hidden>
         <svg viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true" focusable="false">
           <path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
         </svg>
-        <span class="fk-copy-label">Copy link</span>
+        <span class="fk-copy-label">{words.copyLink}</span>
       </button>
     </li>
   </ul>

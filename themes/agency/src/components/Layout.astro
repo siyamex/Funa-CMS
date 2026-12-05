@@ -6,7 +6,7 @@ import Brand from '@funa-cms/theme-kit/Brand.astro'
 import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
 import FooterLists from '@funa-cms/theme-kit/FooterLists.astro'
 import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
-import { findMenuLink } from '@funa-cms/theme-kit/helpers.ts'
+import { editable, findMenuLink } from '@funa-cms/theme-kit/helpers.ts'
 import Menu from '@funa-cms/theme-kit/Menu.astro'
 import MobileMenu from '@funa-cms/theme-kit/MobileMenu.astro'
 import NavMenu from '@funa-cms/theme-kit/NavMenu.astro'
@@ -37,6 +37,7 @@ const footer = page.menus['footer'] ?? []
 const contact = findMenuLink([...primary, ...footer], /contact/i)
 const invite = contact?.href ?? (page.parts.footer ? null : '#contact')
 const year = new Date().getUTCFullYear()
+const { header, footer: footerShows } = page.theme.layout
 ---
 
 <!doctype html>
@@ -56,17 +57,21 @@ const year = new Date().getUTCFullYear()
       page.parts.header ? (
         <SitePart part="header" html={page.parts.header} />
       ) : (
-        <header class="ag-header" data-fk-header>
+        <header
+          class="ag-header"
+          data-fk-header={header.sticky ? '' : undefined}
+          {...editable('header', 'header')}
+        >
           <div class="ag-container ag-header-row">
             <Brand site={site} />
             {primary.length > 0 && <NavMenu items={primary} label="Main" class="ag-nav" />}
             <div class="ag-header-actions">
-              {invite && (
+              {header.button && invite && (
                 <a class="ag-header-cta" href={invite}>
                   Get in touch
                 </a>
               )}
-              <MobileMenu items={primary} site={site} />
+              <MobileMenu items={primary} site={site} search={header.search} />
             </div>
           </div>
         </header>
@@ -79,24 +84,30 @@ const year = new Date().getUTCFullYear()
       page.parts.footer ? (
         <SitePart part="footer" html={page.parts.footer} />
       ) : (
-        <footer class="ag-footer" id="contact">
+        <footer class="ag-footer" id="contact" {...editable('footer', 'footer')}>
           <div class="ag-container">
-            <p class="ag-footer-kicker">Have a project in mind?</p>
-            {contact ? (
-              <a class="ag-footer-statement" href={contact.href}>
-                Let’s work together <span aria-hidden="true">↗</span>
-              </a>
-            ) : (
-              <p class="ag-footer-statement">Let’s work together.</p>
+            {footerShows.invite && (
+              <>
+                <p class="ag-footer-kicker">Have a project in mind?</p>
+                {contact ? (
+                  <a class="ag-footer-statement" href={contact.href}>
+                    Let’s work together <span aria-hidden="true">↗</span>
+                  </a>
+                ) : (
+                  <p class="ag-footer-statement">Let’s work together.</p>
+                )}
+              </>
             )}
             <div class="ag-footer-grid">
-              <div class="ag-footer-about">
-                <Brand site={site} />
-                {site.tagline && <p class="ag-footer-tagline">{site.tagline}</p>}
-                <SocialLinks site={site} />
-              </div>
-              <FooterLists page={page} show={['topics']} />
-              {footer.length > 0 && (
+              {footerShows.about && (
+                <div class="ag-footer-about">
+                  <Brand site={site} />
+                  {site.tagline && <p class="ag-footer-tagline">{site.tagline}</p>}
+                  <SocialLinks site={site} />
+                </div>
+              )}
+              <FooterLists page={page} show={footerShows.topics ? ['topics'] : []} />
+              {footerShows.menu && footer.length > 0 && (
                 <nav class="ag-footer-menu fk-footer-col" aria-label="Footer">
                   <h2 class="fk-footer-heading">Studio</h2>
                   <Menu items={footer} />

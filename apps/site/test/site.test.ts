@@ -10,6 +10,7 @@ import type {
   ThemePost,
   ThemeRoute,
 } from '@funa-cms/core-sdk'
+import { defaultThemeLayout, themeLayoutSchema } from '@funa-cms/shared'
 
 /**
  * Builds the site, runs it as it runs in production, and reads pages from it. The API is a stub that
@@ -132,7 +133,7 @@ const pageWith = (route: ThemeRoute, overrides: Partial<ThemePage> = {}): ThemeP
   site,
   head: titled('Field Notes'),
   menus,
-  theme: { slug: 'default', options: {}, fonts: [] },
+  theme: { slug: 'default', options: {}, fonts: [], layout: defaultThemeLayout },
   parts: { header: null, footer: null, main: null },
   preview: null,
   customCss: null,
@@ -193,7 +194,7 @@ const THEMES = [
 
 const themedPages = Object.fromEntries(
   THEMES.flatMap(({ slug, options }) => {
-    const theme = { slug, options: { ...options }, fonts: [] }
+    const theme = { slug, options: { ...options }, fonts: [], layout: defaultThemeLayout }
     return [
       [
         `/t/${slug}/home`,
@@ -347,7 +348,7 @@ const topics = [
 ]
 const richPages = Object.fromEntries(
   RICH_THEMES.flatMap((slug) => {
-    const theme = { slug, options: {}, fonts: [] }
+    const theme = { slug, options: {}, fonts: [], layout: defaultThemeLayout }
     const extras = { theme, recent, topics }
     return [
       [
@@ -390,6 +391,65 @@ const richPages = Object.fromEntries(
   }),
 ) as Record<string, ThemePage>
 
+/** Pages arranged in the theme editor: their own home sections, and parts switched off. */
+const arranged = themeLayoutSchema.parse({
+  home: [
+    { id: 'welcome', type: 'intro', hidden: true, settings: { heading: 'A hidden welcome' } },
+    {
+      id: 'hello',
+      type: 'text',
+      settings: { heading: 'Hello there', text: 'First.\n\nSecond <b>.' },
+    },
+    {
+      id: 'book',
+      type: 'cta',
+      settings: { heading: 'Book a call', buttonLabel: 'Book now', buttonUrl: '/contact' },
+    },
+    { id: 'everything', type: 'latest', settings: { title: 'Everything we wrote' } },
+  ],
+  header: { sticky: false, search: false },
+  post: { share: false, authorBox: false, related: false, postNav: false, readingBar: false },
+})
+/** Every theme laid out in sections, which the arranged pages are read in. */
+const ARRANGED_THEMES = [...RICH_THEMES, 'dhivehi'] as const
+const arrangedPages = Object.fromEntries(
+  ARRANGED_THEMES.flatMap((slug) => {
+    const theme = { slug, options: {}, fonts: [], layout: arranged }
+    return [
+      [
+        `/t/${slug}/arranged`,
+        pageWith(
+          {
+            kind: 'home',
+            listing: {
+              items: [item(1), item(2)],
+              page: 1,
+              totalPages: 1,
+              totalItems: 2,
+              basePath: '/',
+            },
+          },
+          { theme, recent, topics },
+        ),
+      ],
+      [
+        `/t/${slug}/arranged-post`,
+        pageWith(
+          {
+            kind: 'post',
+            post: { ...post, category: { name: 'Travel', path: '/category/travel' } },
+            comments: null,
+            related: [item(4, { title: 'A related one' })],
+            previous: item(5, { title: 'The one before' }),
+            next: item(6, { title: 'The one after' }),
+          },
+          { theme, recent: [], topics },
+        ),
+      ],
+    ]
+  }),
+) as Record<string, ThemePage>
+
 const BUILT_LIST =
   '<section class="of-section of-section--contained of-pad-medium"><div class="of-section__inner"><header class="of-archive-title"><h1>Travel</h1></header></div></section>'
 const TEMPLATED_POST =
@@ -397,7 +457,7 @@ const TEMPLATED_POST =
 
 const templatePages = Object.fromEntries(
   ['default', 'harbor', 'folio', 'gazette', 'store', 'agency'].flatMap((slug) => {
-    const theme = { slug, options: {}, fonts: [] }
+    const theme = { slug, options: {}, fonts: [], layout: defaultThemeLayout }
     const listing = {
       items: [item(1)],
       page: 1,
@@ -474,6 +534,82 @@ const BUILT_FOOTER =
 /** As the server sends it: the site's CSS then the page's, with every `<` already escaped. */
 const CUSTOM_CSS = 'body { --brand: teal }\n.of-section::after { content: "\\3c /style>" }'
 
+/**
+ * The Dhivehi theme, on a site whose settings still say English: everything the theme says is
+ * Dhivehi, in Thaana, right to left, while what the site wrote shows as written.
+ */
+const dhivehiTheme = {
+  slug: 'dhivehi',
+  options: { palette: 'flag' },
+  fonts: [],
+  layout: defaultThemeLayout,
+}
+const dhivehiHome = {
+  kind: 'home' as const,
+  listing: {
+    items: [
+      item(1, { category: { name: 'Travel', path: '/category/travel' }, readingMinutes: 6 }),
+      item(2, { category: { name: 'Travel', path: '/category/travel' } }),
+      item(3),
+    ],
+    page: 1,
+    totalPages: 2,
+    totalItems: 6,
+    basePath: '/',
+  },
+}
+const dhivehiPost = (fields: Partial<ThemePost> = {}): ThemeRoute => ({
+  kind: 'post',
+  post: { ...post, category: { name: 'Travel', path: '/category/travel' }, ...fields },
+  comments: discussion,
+  related: [item(4, { title: 'A related one' })],
+  previous: item(5, { title: 'The one before' }),
+  next: item(6, { title: 'The one after' }),
+})
+const dhivehiListing = {
+  items: [item(1)],
+  page: 1,
+  totalPages: 1,
+  totalItems: 1,
+  basePath: '/search/garden',
+}
+const dhivehiPages: Record<string, ThemePage> = {
+  '/t/dhivehi/dv-home': pageWith(dhivehiHome, {
+    theme: dhivehiTheme,
+    recent,
+    topics,
+    site: { ...site, social },
+  }),
+  '/t/dhivehi/dv-post': pageWith(dhivehiPost(), { theme: dhivehiTheme, recent, topics }),
+  '/t/dhivehi/dv-post-dhivehi': pageWith(dhivehiPost({ locale: null, direction: null }), {
+    theme: dhivehiTheme,
+    recent,
+    topics,
+  }),
+  '/t/dhivehi/dv-post-english': pageWith(dhivehiPost({ locale: 'en', direction: 'ltr' }), {
+    theme: dhivehiTheme,
+    recent,
+    topics,
+  }),
+  '/t/dhivehi/dv-missing': pageWith({ kind: 'notFound' }, { theme: dhivehiTheme, recent }),
+  '/t/dhivehi/dv-search': pageWith(
+    { kind: 'search', query: 'garden', listing: dhivehiListing },
+    { theme: dhivehiTheme },
+  ),
+  '/t/dhivehi/dv-search-empty': pageWith(
+    { kind: 'search', query: 'nothing', listing: { ...dhivehiListing, items: [], totalItems: 0 } },
+    { theme: dhivehiTheme },
+  ),
+  '/t/dhivehi/dv-built': pageWith(
+    { kind: 'notFound' },
+    { theme: dhivehiTheme, parts: { header: BUILT_HEADER, footer: BUILT_FOOTER, main: null } },
+  ),
+  '/t/dhivehi/dv-previewed': pageWith(
+    { kind: 'post', post, comments: null, related: [], previous: null, next: null },
+    { theme: dhivehiTheme, preview: { kind: 'draft' } },
+  ),
+}
+
 const builtPages = Object.fromEntries(
   OWN_PARTS.flatMap(({ slug }) => [
     [
@@ -481,7 +617,7 @@ const builtPages = Object.fromEntries(
       pageWith(
         { kind: 'notFound' },
         {
-          theme: { slug, options: {}, fonts: [] },
+          theme: { slug, options: {}, fonts: [], layout: defaultThemeLayout },
           parts: { header: BUILT_HEADER, footer: BUILT_FOOTER, main: null },
         },
       ),
@@ -491,7 +627,7 @@ const builtPages = Object.fromEntries(
       pageWith(
         { kind: 'notFound' },
         {
-          theme: { slug, options: {}, fonts: [] },
+          theme: { slug, options: {}, fonts: [], layout: defaultThemeLayout },
           parts: { header: null, footer: BUILT_FOOTER, main: null },
         },
       ),
@@ -500,7 +636,10 @@ const builtPages = Object.fromEntries(
       `/t/${slug}/styled`,
       pageWith(
         { kind: 'notFound' },
-        { theme: { slug, options: {}, fonts: [] }, customCss: CUSTOM_CSS },
+        {
+          theme: { slug, options: {}, fonts: [], layout: defaultThemeLayout },
+          customCss: CUSTOM_CSS,
+        },
       ),
     ],
     [
@@ -508,7 +647,7 @@ const builtPages = Object.fromEntries(
       pageWith(
         { kind: 'post', post, comments: null, related: [], previous: null, next: null },
         {
-          theme: { slug, options: {}, fonts: [] },
+          theme: { slug, options: {}, fonts: [], layout: defaultThemeLayout },
           preview: { kind: 'draft' },
         },
       ),
@@ -630,7 +769,7 @@ const routes: Record<string, ThemePage> = {
   ),
   '/themed': pageWith(
     { kind: 'notFound' },
-    { theme: { slug: 'not-installed', options: {}, fonts: [] } },
+    { theme: { slug: 'not-installed', options: {}, fonts: [], layout: defaultThemeLayout } },
   ),
   '/own-fonts': pageWith(
     { kind: 'notFound' },
@@ -638,6 +777,7 @@ const routes: Record<string, ThemePage> = {
       theme: {
         slug: 'store',
         options: { headingFont: 'brand', bodyFont: 'naskh' },
+        layout: defaultThemeLayout,
         fonts: [
           {
             id: 'brand',
@@ -660,6 +800,8 @@ const routes: Record<string, ThemePage> = {
   ...builtPages,
   ...templatePages,
   ...richPages,
+  ...arrangedPages,
+  ...dhivehiPages,
 }
 
 let api: ReturnType<typeof Bun.serve> | undefined
@@ -1057,10 +1199,10 @@ describe.each(OWN_PARTS)('the site’s own header and footer in the $slug theme'
   test('take the place of the theme’s, as the server drew them', async () => {
     const html = await (await get(`/t/${theme.slug}/built`)).text()
     expect(html).toContain(
-      `<header class="of-site-part of-site-part--header">${BUILT_HEADER}</header>`,
+      `<header class="of-site-part of-site-part--header" data-fk-section="built-header" data-fk-label="built">${BUILT_HEADER}</header>`,
     )
     expect(html).toContain(
-      `<footer class="of-site-part of-site-part--footer">${BUILT_FOOTER}</footer>`,
+      `<footer class="of-site-part of-site-part--footer" data-fk-section="built-footer" data-fk-label="built">${BUILT_FOOTER}</footer>`,
     )
     expect(html).not.toContain(theme.header)
     expect(html).not.toContain(theme.footer)
@@ -1231,6 +1373,7 @@ describe('the theme list', () => {
       ['harbor', 'Harbor'],
       ['folio', 'Folio'],
       ['gazette', 'Gazette'],
+      ['dhivehi', 'Dhivehi News'],
       ['store', 'Store'],
       ['agency', 'Agency'],
     ])
@@ -1239,6 +1382,7 @@ describe('the theme list', () => {
       'blog',
       'business',
       'portfolio',
+      'news',
       'news',
       'shop',
       'agency',
@@ -1325,5 +1469,192 @@ describe.each(RICH)('the $slug theme’s richer pieces', (theme) => {
       expect(html).toContain('<div class="fk-progress" hidden aria-hidden="true">')
       expect(html).toContain('data-fk-article')
     }
+  })
+})
+
+describe.each(ARRANGED_THEMES)('the %s theme, arranged in the theme editor', (slug) => {
+  test('draws the home sections in the order chosen, leaving out hidden ones', async () => {
+    const html = await (await get(`/t/${slug}/arranged`)).text()
+    expect(html).not.toContain('A hidden welcome')
+    const hello = html.indexOf('Hello there')
+    const book = html.indexOf('Book a call')
+    const posts = html.indexOf('href="/2025/03/post-1"')
+    expect(hello).toBeGreaterThan(-1)
+    expect(book).toBeGreaterThan(hello)
+    expect(posts).toBeGreaterThan(book)
+    // The text block's paragraphs, escaped: it's plain text, never HTML.
+    expect(html).toContain('<p>First.</p>')
+    expect(html).toContain('<p>Second &lt;b&gt;.</p>')
+    expect(html).toContain('href="/contact"')
+    // Each section says what it is, for the theme editor to find it in the preview.
+    expect(html).toContain('data-fk-section="hello" data-fk-label="text"')
+    expect(html).toContain('data-fk-section="book" data-fk-label="cta"')
+    expect(html).toContain('data-fk-section="header"')
+    // The header doesn't stay at the top, and offers no search.
+    expect(html).not.toContain('data-fk-header')
+    expect(html).not.toContain('class="fk-mobile-search"')
+  })
+
+  test('a post leaves out the parts switched off', async () => {
+    const html = await (await get(`/t/${slug}/arranged-post`)).text()
+    expect(html).toContain('<p>First <strong>post</strong>.</p>')
+    expect(html).not.toContain('data-fk-copy')
+    expect(html).not.toContain('class="fk-author"')
+    expect(html).not.toContain('class="fk-progress"')
+    expect(html).not.toContain('A related one')
+    expect(html).not.toContain('The one after')
+    expect(html).toContain('data-fk-section="post"')
+  })
+})
+
+describe('the Dhivehi News theme', () => {
+  const html = async (name: string) => (await get(`/t/dhivehi/${name}`)).text()
+  /** Words of the theme's own, which the Dhivehi theme never says in English. */
+  const ENGLISH = [
+    'Skip to content',
+    '>Search<',
+    'Latest',
+    'min read',
+    'Newer',
+    'Older',
+    'Share',
+    'Copy link',
+    'Written by',
+    'About the author',
+    'Comments',
+    'Leave a comment',
+    'Post comment',
+    'Back to top',
+    'show the links under it',
+    'Topics',
+    'More stories',
+    'Page not found',
+    'March',
+  ]
+  const thaana = /[ހ-޿]/
+
+  test('every page is Dhivehi and right to left, whatever the site’s settings say', async () => {
+    const page = await html('dv-home')
+    expect(page).toContain('<html lang="dv" dir="rtl">')
+    expect(page).toContain('<body class="dhivehi">')
+    expect(page).toContain('<a class="skip-link" href="#content">ސީދާ ލިޔުމަށް</a>')
+    expect(page).toContain(`--of-color-accent:#c8102e`)
+    for (const english of ENGLISH) expect(page, english).not.toContain(english)
+    // Today, in Dhivehi, with the day's name.
+    expect(page).toMatch(
+      /<p class="dh-dateline"><time datetime="[^"]+">[ހ-޿]+، \d+ [ހ-޿]+ \d{4}<\/time>/,
+    )
+  })
+
+  test('the front page: the freshest headlines, the lead story, the news by section and the sections', async () => {
+    const page = await html('dv-home')
+    expect(page).toContain('ތާޒާ ޚަބަރު')
+    expect(page).toContain('<a href="/2025/03/post-7">Newest notes</a>')
+    // The lead story, then the next one numbered beside it under the section's Dhivehi title.
+    expect(page).toContain('fk-card--overlay')
+    expect(page).toContain('މުހިންމު ޚަބަރުތައް')
+    expect(page.indexOf('href="/2025/03/post-1"')).toBeLessThan(
+      page.indexOf('href="/2025/03/post-2"'),
+    )
+    expect(page).toContain('6 މިނިޓުގެ ކިޔުމެއް')
+    expect(page).toContain('15 މާރިޗު 2025')
+    expect(page).toContain('އެންމެ ފަހުގެ ޚަބަރުތައް')
+    expect(page).toContain('<a class="fk-chip" href="/category/travel">Travel</a>')
+    // Every section, as sections to browse, and pages of news in Dhivehi.
+    expect(page).toContain('<nav class="dh-topics"')
+    expect(page).toContain('href="/page/2"')
+    expect(page).toContain('aria-label="ޞަފްޙާތައް"')
+    expect(page).toContain('ކުރީގެ ލިޔުންތައް')
+    // The menu and phone menu speak Dhivehi too.
+    expect(page).toContain('aria-label="About: ތިރީގައިވާ ލިންކުތައް ދައްކާ"')
+    expect(page).toContain('<summary class="fk-mobile-toggle" aria-label="މެނޫ">')
+    expect(page).toContain('placeholder="ހޯދާ…"')
+    // The footer: the latest and the sections, the rights, and back to the top.
+    expect(page).toContain('<h2 class="fk-footer-heading">އެންމެ ފަހުގެ ލިޔުންތައް</h2>')
+    expect(page).toContain('<h2 class="fk-footer-heading">މައުޟޫޢުތައް</h2>')
+    expect(page).toContain('ހުރިހާ ޙައްޤެއް ލިބިގެންވޭ')
+    expect(page).toContain('<span class="visually-hidden">މައްޗަށް</span>')
+  })
+
+  test('a story: its byline, sharing, author, neighbours, comments and more stories, in Dhivehi', async () => {
+    const page = await html('dv-post')
+    expect(page).toContain('Hello &lt;world&gt;</h1>')
+    expect(page).toContain('<p>First <strong>post</strong>.</p>')
+    for (const english of ENGLISH) expect(page, english).not.toContain(english)
+    expect(page).toContain('<p class="fk-share-label">ޙިއްސާކުރައްވާ</p>')
+    expect(page).toContain('title="X ގައި ޙިއްސާކުރައްވާ"')
+    expect(page).toContain('data-fk-copied="ކޮޕީކުރެވިއްޖެ"')
+    expect(page).toContain('<aside class="fk-author" aria-label="ލިޔުންތެރިޔާގެ ތަޢާރަފު">')
+    expect(page).toContain('ކުރީގެ ލިޔުން')
+    expect(page).toContain('<span class="fk-postnav-title">The one after</span>')
+    expect(page).toContain('<span>ޓެގުތައް:</span>')
+    expect(page).toContain('href="/tag/boats"')
+    // Comments, escaped and threaded as ever, with the form in Dhivehi.
+    expect(page).toContain('<h2 id="comments-title">3 ޚިޔާލު</h2>')
+    expect(page).toContain('Grace &lt;script&gt;')
+    expect(page).toContain('<h3 class="respond-title">ޚިޔާލު ފާޅުކުރައްވާ</h3>')
+    expect(page).toContain('data-lang="dv"')
+    expect(page).toContain('<button type="submit">ފޮނުވާ</button>')
+    expect(page).toContain('16 މާރިޗު 2025')
+    expect(page).toContain('ޞަފްޙާ 1 / 2')
+    expect(page).toContain('A related one')
+    expect(page).toContain('އިތުރު ޚަބަރުތައް')
+  })
+
+  test('a story keeps the language it’s marked with; one with none is Dhivehi', async () => {
+    // Marked Arabic: still right to left, and said to be Arabic.
+    expect(await html('dv-post')).toMatch(
+      /<article class="dh-article dh-article-post" lang="ar" dir="rtl">/,
+    )
+    // Marked English: left to right inside the Dhivehi page.
+    expect(await html('dv-post-english')).toMatch(
+      /<article class="dh-article dh-article-post" lang="en" dir="ltr">/,
+    )
+    // Unmarked: the page's own Dhivehi, so nothing is added.
+    expect(await html('dv-post-dhivehi')).toContain('<article class="dh-article dh-article-post">')
+  })
+
+  test('a page that isn’t there, and searching, say so in Dhivehi', async () => {
+    const missing = await get('/t/dhivehi/dv-missing')
+    expect(missing.status).toBe(404)
+    const page = await missing.text()
+    expect(page).toContain('<h1>ޞަފްޙާ ނުފެނުނު</h1>')
+    expect(page).toContain('ފުރަތަމަ ޞަފްޙާއަށް ދާން')
+    expect(page).toContain('aria-label="ސައިޓުގައި ހޯދާ"')
+    for (const english of ENGLISH) expect(page, english).not.toContain(english)
+    const search = await html('dv-search')
+    expect(search).toContain('<h1>“garden” ހޯދުމުގެ ނަތީޖާ')
+    expect(search).toContain('href="/2025/03/post-1"')
+    expect(search).toContain('value="garden"')
+    expect(await html('dv-search-empty')).toContain('އެއްވެސް ނަތީޖާއެއް ނުފެނުނު')
+  })
+
+  test('the site’s own header and footer take the theme’s place; a preview says so in Dhivehi', async () => {
+    const built = await html('dv-built')
+    expect(built).toContain(
+      `<header class="of-site-part of-site-part--header" data-fk-section="built-header" data-fk-label="built">${BUILT_HEADER}</header>`,
+    )
+    expect(built).not.toContain('class="dh-masthead"')
+    expect(built).not.toContain('class="dh-footer"')
+    expect(built.match(/<main /g)).toHaveLength(1)
+    const previewed = await html('dv-previewed')
+    expect(previewed).toContain('<p class="of-preview-bar" role="note">ޕްރިވިއު:')
+  })
+
+  test('its stylesheet carries Thaana: the font that comes with it, and its own look', async () => {
+    const page = await html('dv-home')
+    const hrefs = [...page.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(
+      (match) => match[1],
+    )
+    let css = ''
+    for (const href of hrefs) css += await (await get(href as string)).text()
+    expect(css).toContain('.dh-topbar')
+    expect(css).toContain('Noto Sans Thaana Variable')
+    expect(css).toMatch(/unicode-range:[^;}]*U\+0?780-0?7B1/i)
+    // The font's files are served by the site itself.
+    const font = css.match(/url\(([^)]*noto-sans-thaana-thaana[^)]*\.woff2)\)/)?.[1]
+    expect(font).toBeTruthy()
+    expect((await get((font as string).replace(/^["']|["']$/g, ''))).status).toBe(200)
+    expect(thaana.test(page)).toBe(true)
   })
 })

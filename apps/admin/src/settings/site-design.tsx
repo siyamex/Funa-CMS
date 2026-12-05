@@ -42,17 +42,9 @@ export const PART_NAMES: Record<SitePartSlug, { name: string; noun: string; desc
 
 const partsQueryKey = ['posts', SITE_PART_TYPE]
 
-/**
- * The site's own header and footer. Each starts as the theme's; building one makes a draft to design
- * in the page builder, which replaces the theme's on every page once it's published.
- */
-export function SiteParts() {
+const usePartsQuery = () => {
   const { api } = useAdmin()
-  const queryClient = useQueryClient()
-  const navigate = useNavigate()
-  const [busy, setBusy] = useState<SitePartSlug | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const parts = useQuery({
+  return useQuery({
     queryKey: partsQueryKey,
     queryFn: async () =>
       (
@@ -63,6 +55,27 @@ export function SiteParts() {
         )
       ).items,
   })
+}
+
+/** The site's own parts that are published, and so stand in for the theme's on every page. */
+export function usePublishedParts(): ReadonlySet<string> {
+  const parts = usePartsQuery()
+  return new Set(
+    (parts.data ?? []).filter((part) => part.status === 'published').map((part) => part.slug),
+  )
+}
+
+/**
+ * The site's own header and footer. Each starts as the theme's; building one makes a draft to design
+ * in the page builder, which replaces the theme's on every page once it's published.
+ */
+export function SiteParts() {
+  const { api } = useAdmin()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState<SitePartSlug | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const parts = usePartsQuery()
 
   const edit = (id: string) =>
     navigate({ to: '/content/$type/edit', params: { type: SITE_PART_TYPE }, search: { id } })

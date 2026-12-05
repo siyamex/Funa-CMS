@@ -304,8 +304,30 @@ main:focus {
   }
 }
 
-.hb-hero-home h1 {
+.hb-hero-home h1,
+.hb-hero-title {
+  max-inline-size: 24ch;
+  margin: 0;
   font-size: clamp(2.4rem, 6vw, 4.4rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+/* A call to action in the page sits on its own band, without the footer's spacing below it. */
+.hb-cta {
+  margin-block-end: 0;
+}
+
+.hb-text h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+/* Sections that sit in the page's width follow each other without doubling their spacing. */
+.hb-section + .hb-section {
+  padding-block-start: 0;
 }
 
 .hb-hero-actions {

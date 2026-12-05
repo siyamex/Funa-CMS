@@ -294,7 +294,8 @@ main:focus {
   text-decoration: none;
 }
 
-.st-banner h1 {
+.st-banner h1,
+.st-banner-title {
   margin: 0;
   font-size: clamp(2.3rem, 5.5vw, 4rem);
   font-weight: 800;
@@ -892,5 +893,44 @@ main:focus {
 
 /* The comments follow the product closely, without a second section's worth of space. */
 .st-entry + .st-section {
+  padding-block-start: 0;
+}
+
+/* ---- Home page sections, arranged in the theme editor ------------------------------------------ */
+
+.st-banner-title {
+  margin: 0;
+}
+
+.st-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: clamp(1.75rem, 4vw, 2.75rem);
+  border-radius: var(--of-radius-large);
+  background: var(--st-surface);
+}
+
+.st-cta-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 800;
+}
+
+.st-cta-text {
+  margin: 0.4rem 0 0;
+  color: var(--st-muted);
+}
+
+.st-text-title {
+  margin: 0 0 1rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 800;
+}
+
+/* Sections that sit in the page's width follow each other without doubling their spacing. */
+.st-section + .st-section {
   padding-block-start: 0;
 }

@@ -1,4 +1,4 @@
-import { errorMessage, GENERIC_ERROR } from './messages'
+import { errorMessage, genericError } from './messages'
 
 export interface EnhanceOptions {
   fetch?: typeof fetch
@@ -36,6 +36,8 @@ export async function enhanceCommentForm(
   const signedIn = form.querySelector<HTMLElement>('[data-signed-in]')
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')
   const signInNote = form.parentElement?.querySelector<HTMLElement>('[data-sign-in-note]') ?? null
+  // The language the page speaks, which the form carries.
+  const lang = form.dataset['lang']
 
   const showError = (message: string | null) => {
     if (!errorBox) return
@@ -63,13 +65,13 @@ export async function enhanceCommentForm(
       const target = new URL(location, view.location.href)
       const code = target.searchParams.get('comment_error')
       if (code !== null) {
-        showError(errorMessage(code))
+        showError(errorMessage(code, lang))
         if (button) button.disabled = false
         return
       }
       navigate(target)
     } catch {
-      showError(GENERIC_ERROR)
+      showError(genericError(lang))
       if (button) button.disabled = false
     }
   })
@@ -89,7 +91,10 @@ export async function enhanceCommentForm(
       for (const input of guestFields.querySelectorAll('input')) input.disabled = true
     }
     if (signedIn && typeof me.name === 'string' && me.name !== '') {
-      signedIn.textContent = `Commenting as ${me.name}.`
+      signedIn.textContent = (form.dataset['commentingAs'] ?? 'Commenting as {name}.').replace(
+        '{name}',
+        me.name,
+      )
       signedIn.hidden = false
     }
     if (signInNote) signInNote.hidden = true

@@ -1,0 +1,35 @@
+---
+import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import PostCard from '@funa-cms/theme-kit/PostCard.astro'
+import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
+import Layout from '../components/Layout.astro'
+import { LANG, words } from '../words'
+
+type Props = TemplateProps<Extract<RenderableRoute, { kind: 'notFound' }>>
+
+const { page } = Astro.props
+---
+
+<Layout page={page}>
+  <header class="dh-page-head">
+    <p class="dh-kicker">{words.notFoundKicker}</p>
+    <h1>{words.notFound}</h1>
+  </header>
+  <p class="dh-page-description">{words.notFoundText}</p>
+  <SearchForm lang={LANG} />
+  <p class="dh-back"><a href="/">{words.backHome}</a></p>
+  {
+    page.recent.length > 0 && (
+      <section class="dh-latest" aria-labelledby="dh-latest-title">
+        <h2 class="dh-block-title" id="dh-latest-title">
+          {words.latest}
+        </h2>
+        <div class="dh-grid">
+          {page.recent.slice(0, 3).map((item) => (
+            <PostCard item={item} site={page.site} lang={LANG} level={3} class="dh-story" meta={['category', 'date']} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+</Layout>

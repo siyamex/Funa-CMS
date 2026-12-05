@@ -797,3 +797,127 @@ main.canvas {
 .made-with a:hover {
   text-decoration: underline;
 }
+
+/* ---- Home page sections, arranged in the theme editor ------------------------------------------ */
+
+.default-theme main > [data-fk-section] + [data-fk-section] {
+  margin-block-start: clamp(2.5rem, 6vw, 4rem);
+}
+
+.section-title {
+  margin: 0 0 1.5rem;
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.hero-text {
+  max-inline-size: 38rem;
+  margin: 1.1rem 0 0;
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+
+.hero-actions {
+  margin: 1.75rem 0 0;
+}
+
+.featured-side {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 1.25rem 2rem;
+  margin-block-start: 1.75rem;
+}
+
+.featured .featured-card {
+  margin-block-end: 0;
+}
+
+.topic-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topic-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--of-radius) * 2);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    transform 0.25s var(--fk-ease);
+}
+
+.topic-card:hover {
+  border-color: var(--accent);
+  color: var(--text);
+  transform: translateY(-3px);
+}
+
+.topic-card-name {
+  font-size: 1.1rem;
+  font-weight: 750;
+}
+
+.topic-card-count {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.cta-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: clamp(1.75rem, 4vw, 2.75rem);
+  border-radius: calc(var(--of-radius) * 3);
+  background:
+    radial-gradient(circle at 90% 10%, rgb(255 255 255 / 0.22), transparent 45%), var(--accent);
+  color: var(--on-accent);
+}
+
+.cta-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cta-text {
+  margin: 0.4rem 0 0;
+  opacity: 0.88;
+}
+
+:where(.default-theme) .cta-button {
+  background: var(--on-accent);
+  color: var(--accent);
+}
+
+:where(.default-theme) .cta-button:hover {
+  color: var(--accent);
+}
+
+.text-section {
+  max-inline-size: var(--measure);
+  font-family: var(--font-reading);
+  font-size: 1.125rem;
+  line-height: 1.75;
+}
+
+.text-section .section-title {
+  font-family: var(--font);
+}
+
+.text-section p {
+  margin: 0 0 1em;
+}

@@ -7,7 +7,7 @@ import {
 } from '@funa-cms/core-sdk'
 import Cover from '@funa-cms/theme-kit/Cover.astro'
 import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
-import { readingLabel } from '@funa-cms/theme-kit/helpers.ts'
+import { editable, readingLabel } from '@funa-cms/theme-kit/helpers.ts'
 import Picture from '@funa-cms/theme-kit/Picture.astro'
 import ReadingProgress from '@funa-cms/theme-kit/ReadingProgress.astro'
 import ShareLinks from '@funa-cms/theme-kit/ShareLinks.astro'
@@ -29,7 +29,8 @@ const lang = own.lang !== site.locale ? own.lang : undefined
 const dir = own.dir !== site.direction ? own.dir : undefined
 const title = post.title || 'Untitled'
 const tags = post.terms.filter((term) => term.path !== post.category?.path)
-const onward = route.next ?? route.previous
+const shows = page.theme.layout.post
+const onward = shows.postNav ? (route.next ?? route.previous) : null
 const more = (route.related.length > 0 ? route.related : page.recent)
   .filter((item) => item.id !== onward?.id)
   .slice(0, 2)
@@ -89,10 +90,10 @@ const more = (route.related.length > 0 ? route.related : page.recent)
         ) : (
           !isPage && <Cover class="fo-entry-image" item={post} ratio="21/9" sizes="100vw" />
         )}
-        <div class="fo-entry-body" data-fk-article>
-          {!isPage && <ReadingProgress />}
+        <div class="fo-entry-body" data-fk-article {...editable('post', 'post')}>
+          {!isPage && shows.readingBar && <ReadingProgress />}
           <div class="fo-content" set:html={post.contentHtml} />
-          {!isPage && post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} class="fo-share" />}
+          {!isPage && shows.share && post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} class="fo-share" />}
         </div>
       </article>
     )
@@ -116,7 +117,7 @@ const more = (route.related.length > 0 ? route.related : page.recent)
     )
   }
   {
-    !isPage && !post.designed && more.length > 0 && (
+    !isPage && !post.designed && shows.related && more.length > 0 && (
       <section class="fo-more" aria-labelledby="fo-more-title">
         <h2 id="fo-more-title">More work</h2>
         <div class="fo-tiles fo-tiles-two">

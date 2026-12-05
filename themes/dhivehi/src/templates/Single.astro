@@ -1,0 +1,112 @@
+---
+import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import AuthorBox from '@funa-cms/theme-kit/AuthorBox.astro'
+import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
+import { editable, initialsOf } from '@funa-cms/theme-kit/helpers.ts'
+import Picture from '@funa-cms/theme-kit/Picture.astro'
+import PostMeta from '@funa-cms/theme-kit/PostMeta.astro'
+import PostNav from '@funa-cms/theme-kit/PostNav.astro'
+import ReadingProgress from '@funa-cms/theme-kit/ReadingProgress.astro'
+import RelatedPosts from '@funa-cms/theme-kit/RelatedPosts.astro'
+import ShareLinks from '@funa-cms/theme-kit/ShareLinks.astro'
+import { wordsFor } from '@funa-cms/theme-kit/words.ts'
+import Layout from '../components/Layout.astro'
+import Sidebar from '../components/Sidebar.astro'
+import { LANG, words } from '../words'
+
+/**
+ * A story: its section, headline, summary and byline, a large picture, then the text beside a column
+ * of the latest news. It ends with its tags, sharing, the reporter and more stories. A post written
+ * in another language, and marked so, keeps its own language and direction.
+ */
+type Props = TemplateProps<Extract<RenderableRoute, { kind: 'post' }>>
+
+const { page, route } = Astro.props
+const { site } = page
+const { post } = route
+const isPage = post.type === 'page'
+const own = post.locale && wordsFor(post.locale).code !== LANG ? post.locale : undefined
+const lang = own
+const dir = own ? (post.direction ?? undefined) : undefined
+const title = post.title || wordsFor(LANG).untitled
+const section = isPage ? null : post.category
+const tags = post.terms.filter((term) => term.path !== section?.path)
+const shows = page.theme.layout.post
+---
+
+<Layout page={page} wide={post.designed}>
+  {
+    post.designed ? (
+      <article class="dh-designed" lang={lang} dir={dir}>
+        {!post.templated && <h1 class="visually-hidden">{title}</h1>}
+        <div class="dh-designed-content" set:html={post.contentHtml} />
+      </article>
+    ) : (
+      <article class={`dh-article dh-article-${post.type}`} lang={lang} dir={dir}>
+        <header class="dh-article-header">
+          {section && (
+            <p class="dh-kicker">
+              <a href={section.path}>{section.name}</a>
+            </p>
+          )}
+          <h1>{title}</h1>
+          {post.excerpt && <p class="dh-article-summary">{post.excerpt}</p>}
+          {!isPage && (
+            <div class="dh-article-byline">
+              {post.author && (
+                <span class="dh-avatar" aria-hidden="true">
+                  {initialsOf(post.author.name)}
+                </span>
+              )}
+              <PostMeta item={post} site={site} lang={LANG} show={['author', 'date', 'reading']} class="dh-byline" />
+            </div>
+          )}
+        </header>
+        {post.featuredImage && (
+          <figure class="dh-article-figure">
+            <Picture image={post.featuredImage} sizes="(min-width: 64rem) 50rem, 100vw" eager />
+            {post.featuredImage.alt && <figcaption>{post.featuredImage.alt}</figcaption>}
+          </figure>
+        )}
+        <div class={isPage ? 'dh-article-layout dh-article-layout-page' : 'dh-article-layout'}>
+          <div class="dh-article-main" data-fk-article {...editable('post', 'post')}>
+            {!isPage && shows.readingBar && <ReadingProgress />}
+            <div class="dh-body" set:html={post.contentHtml} />
+            {!isPage && (
+              <footer class="dh-article-footer">
+                {tags.length > 0 && (
+                  <p class="dh-tags">
+                    <span>{words.tags}</span>
+                    {tags.map((term) => (
+                      <a href={term.path} rel="tag">
+                        {term.name}
+                      </a>
+                    ))}
+                  </p>
+                )}
+                {shows.share && post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} lang={LANG} />}
+                {shows.authorBox && post.author && <AuthorBox author={post.author} lang={LANG} />}
+                {shows.postNav && <PostNav previous={route.previous} next={route.next} lang={LANG} />}
+              </footer>
+            )}
+          </div>
+          {!isPage && <Sidebar page={page} except={post.id} />}
+        </div>
+      </article>
+    )
+  }
+  {
+    route.comments && (
+      <div class={post.designed ? 'dh-wrap dh-comments' : 'dh-comments'}>
+        <Comments discussion={route.comments} post={post} site={site} lang={LANG} />
+      </div>
+    )
+  }
+  {
+    !isPage && !post.designed && shows.related && (route.related.length > 0 || page.recent.length > 0) && (
+      <div class="dh-more">
+        <RelatedPosts related={route.related} recent={page.recent} site={site} lang={LANG} title={words.moreStories} />
+      </div>
+    )
+  }
+</Layout>

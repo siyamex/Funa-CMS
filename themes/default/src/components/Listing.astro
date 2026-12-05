@@ -3,57 +3,32 @@ import type { ThemeListing, ThemeSite } from '@funa-cms/core-sdk'
 import Pagination from '@funa-cms/theme-kit/Pagination.astro'
 import PostCard from '@funa-cms/theme-kit/PostCard.astro'
 
-/**
- * A page of posts: the newest one large beside its excerpt when `feature` is set, then the rest in a
- * grid of cards, and links to the other pages.
- */
+/** A page of posts in a grid of cards, and links to the other pages. */
 interface Props {
   listing: ThemeListing
   site: ThemeSite
   empty: string
-  feature?: boolean
 }
 
-const { listing, site, empty, feature = false } = Astro.props
-const [first, ...rest] = listing.items
-const featured = feature && first ? first : null
-const grid = featured ? rest : listing.items
+const { listing, site, empty } = Astro.props
 ---
 
 {
   listing.items.length === 0 ? (
     <p class="empty">{empty}</p>
   ) : (
-    <>
-      {featured && (
-        <section class="featured" aria-label="Featured">
-          <PostCard
-            item={featured}
-            site={site}
-            layout="row"
-            level={2}
-            eager
-            class="featured-card"
-            sizes="(min-width: 64rem) 34rem, (min-width: 40rem) 40vw, 100vw"
-            meta={['category', 'author', 'date', 'reading']}
-          />
-        </section>
-      )}
-      {grid.length > 0 && (
-        <div class="summaries">
-          {grid.map((item, index) => (
-            <PostCard
-              item={item}
-              site={site}
-              level={2}
-              class="summary"
-              eager={!featured && index === 0 && listing.page === 1}
-              meta={['category', 'author', 'date', 'reading']}
-            />
-          ))}
-        </div>
-      )}
-    </>
+    <div class="summaries">
+      {listing.items.map((item, index) => (
+        <PostCard
+          item={item}
+          site={site}
+          level={2}
+          class="summary"
+          eager={index === 0 && listing.page === 1}
+          meta={['category', 'author', 'date', 'reading']}
+        />
+      ))}
+    </div>
   )
 }
 <Pagination listing={listing} />

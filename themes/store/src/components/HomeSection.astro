@@ -1,0 +1,136 @@
+---
+import type { ThemeListItem, ThemeListing, ThemePage } from '@funa-cms/core-sdk'
+import type { HomeSection } from '@funa-cms/shared'
+import Cover from '@funa-cms/theme-kit/Cover.astro'
+import { editable, findMenuLink, paragraphsOf, sectionAnchor } from '@funa-cms/theme-kit/helpers.ts'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import ProductCard from './ProductCard.astro'
+
+/** One of the home page's sections, as arranged in the theme editor, drawn as a shop front. */
+interface Props {
+  section: HomeSection
+  page: ThemePage
+  listing: ThemeListing
+  posts: { rest: ThemeListItem[] }
+}
+
+const { section, page, listing, posts } = Astro.props
+const { site } = page
+const contact = findMenuLink(
+  [...(page.menus['primary'] ?? []), ...(page.menus['footer'] ?? [])],
+  /contact/i,
+)
+const marks = { id: sectionAnchor(section), ...editable(section.id, section.type) }
+const collage = listing.items.slice(0, 3)
+const count = listing.totalItems === 1 ? '1 item' : `${listing.totalItems} items`
+---
+
+{
+  section.type === 'intro' && (
+    <section class="st-banner" {...marks}>
+      <div class="st-container st-banner-inner">
+        <div class="st-banner-text">
+          <p class="st-kicker">Welcome to {site.title}</p>
+          <h2 class="st-banner-title">{section.settings.heading || site.tagline || 'Good things, chosen with care.'}</h2>
+          <p class="st-lede">
+            {section.settings.text || 'Browse our newest picks, or find exactly what you’re after by collection.'}
+          </p>
+          {listing.items.length > 0 && (
+            <div class="st-banner-actions">
+              <a class="st-button" href={section.settings.buttonUrl || '#products'}>
+                {section.settings.buttonLabel || 'Shop new in'}
+              </a>
+              {page.topics.length > 0 && (
+                <a class="st-button st-button-ghost" href="#collections">
+                  Browse collections
+                </a>
+              )}
+            </div>
+          )}
+        </div>
+        {collage.length > 0 && (
+          <div class={`st-collage st-collage-${collage.length}`} aria-hidden="true">
+            {collage.map((item, index) => (
+              <Cover class={`st-collage-item st-collage-item-${index + 1}`} item={item} ratio="1/1" sizes="16rem" eager={index === 0} />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+{
+  section.type === 'topics' && page.topics.length > 0 && (
+    <section class="st-container st-collections" id="collections" aria-labelledby={`${marks.id}-title`} {...editable(section.id, section.type)}>
+      <div class="st-shelf-head">
+        <h2 id={`${marks.id}-title`}>{section.settings.title || 'Shop by collection'}</h2>
+      </div>
+      <ul class="st-collection-grid">
+        {page.topics.slice(0, 6).map((topic) => (
+          <li>
+            <a class="st-collection" href={topic.path}>
+              <Cover class="st-collection-cover" item={{ title: topic.name, featuredImage: null, category: null }} ratio="4/3" sizes="14rem" />
+              <span class="st-collection-text">
+                <span class="st-collection-name">{topic.name}</span>
+                <span class="st-collection-count">
+                  {topic.count} {topic.count === 1 ? 'item' : 'items'}
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+{
+  section.type === 'latest' && (
+    <section class="st-container st-section" id="products" {...editable(section.id, section.type)}>
+      {listing.items.length > 0 && (
+        <div class="st-shelf-head">
+          <h2>{section.settings.title || 'New in'}</h2>
+          <p class="st-count">{count}</p>
+        </div>
+      )}
+      {posts.rest.length === 0 ? (
+        <p class="st-empty">Nothing is on the shelves here yet.</p>
+      ) : (
+        <div class="st-grid">
+          {posts.rest.map((item) => (
+            <ProductCard item={item} level={3} />
+          ))}
+        </div>
+      )}
+      <Pagination listing={listing} />
+    </section>
+  )
+}
+{
+  section.type === 'cta' && (
+    <section class="st-container st-section" {...marks}>
+      <div class="st-cta">
+        <div>
+          <h2 class="st-cta-title">{section.settings.heading || 'Looking for something special?'}</h2>
+          {section.settings.text && <p class="st-cta-text">{section.settings.text}</p>}
+        </div>
+        {(section.settings.buttonUrl || contact) && (
+          <a class="st-button" href={section.settings.buttonUrl || contact?.href}>
+            {section.settings.buttonLabel || contact?.label || 'Get in touch'}
+          </a>
+        )}
+      </div>
+    </section>
+  )
+}
+{
+  section.type === 'text' && (
+    <section class="st-container st-narrow st-section" {...marks}>
+      {section.settings.heading && <h2 class="st-text-title">{section.settings.heading}</h2>}
+      <div class="st-content">
+        {paragraphsOf(section.settings.text).map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </div>
+    </section>
+  )
+}

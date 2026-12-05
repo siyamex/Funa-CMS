@@ -329,6 +329,9 @@ describe('settings', () => {
     // Previewed from the gallery: tried unsaved, with its own look.
     openAdmin(browserAs('super_admin'), '/admin/theme/edit?theme=quiet')
     await screen.findByText('Trying it out: not on your site yet')
+    // Colours are under Styles, beside the theme's sections.
+    await userEvent.click(screen.getByRole('tab', { name: 'Styles' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Colours' }))
     // The theme's first palette and pairing are where it starts.
     expect(((await screen.findByRole('radio', { name: /Day/ })) as HTMLInputElement).checked).toBe(
       true,
@@ -376,7 +379,7 @@ describe('settings', () => {
     })
     openAdmin(browserAs('super_admin'), '/admin/theme/edit?panel=fonts')
     await userEvent.click(await screen.findByRole('radio', { name: 'Larger' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Layout' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Spacing & shape' }))
     await userEvent.click(await screen.findByRole('radio', { name: 'Full width' }))
     await userEvent.click(screen.getByRole('radio', { name: 'Roomy' }))
     await userEvent.click(screen.getByRole('radio', { name: 'Round' }))
@@ -423,7 +426,7 @@ describe('settings', () => {
     cleanup()
 
     openAdmin(browserAs('super_admin'), '/admin/theme?tab=design')
-    await userEvent.click(await screen.findByRole('button', { name: 'Layout' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Spacing & shape' }))
     await userEvent.click(await screen.findByRole('radio', { name: 'Compact' }))
     await userEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
     expect(htmlOf(screen.queryByText('Not saved yet'))).toBeNull()

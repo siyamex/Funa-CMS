@@ -6,6 +6,7 @@ import BlockScripts from '@funa-cms/theme-kit/BlockScripts.astro'
 import Brand from '@funa-cms/theme-kit/Brand.astro'
 import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
 import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
+import { editable } from '@funa-cms/theme-kit/helpers.ts'
 import Menu from '@funa-cms/theme-kit/Menu.astro'
 import MobileMenu from '@funa-cms/theme-kit/MobileMenu.astro'
 import NavMenu from '@funa-cms/theme-kit/NavMenu.astro'
@@ -34,6 +35,7 @@ const primary = page.menus['primary'] ?? []
 const footer = page.menus['footer'] ?? []
 const year = new Date().getUTCFullYear()
 const query = page.route.kind === 'search' ? page.route.query : ''
+const { header, footer: footerShows } = page.theme.layout
 ---
 
 <!doctype html>
@@ -53,11 +55,16 @@ const query = page.route.kind === 'search' ? page.route.query : ''
       page.parts.header ? (
         <SitePart part="header" html={page.parts.header} />
       ) : (
-        <header class="st-header" data-fk-header>
-          {site.tagline && <p class="st-announcement">{site.tagline}</p>}
+        <header
+          class="st-header"
+          data-fk-header={header.sticky ? '' : undefined}
+          {...editable('header', 'header')}
+        >
+          {header.tagline && site.tagline && <p class="st-announcement">{site.tagline}</p>}
           <div class="st-container st-header-row">
-            <MobileMenu items={primary} site={site} />
+            <MobileMenu items={primary} site={site} search={header.search} />
             <Brand site={site} />
+            {header.search && (
             <form class="st-header-search" role="search" action="/search" method="get">
               <label class="visually-hidden" for="st-q">
                 Search the shop
@@ -70,6 +77,8 @@ const query = page.route.kind === 'search' ? page.route.query : ''
                 </svg>
               </button>
             </form>
+            )}
+            {header.search && (
             <a class="st-search-link" href="/search" title="Search">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
                 <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
@@ -77,6 +86,7 @@ const query = page.route.kind === 'search' ? page.route.query : ''
               </svg>
               <span class="visually-hidden">Search</span>
             </a>
+            )}
           </div>
           {
             primary.length > 0 && (
@@ -97,15 +107,17 @@ const query = page.route.kind === 'search' ? page.route.query : ''
       page.parts.footer ? (
         <SitePart part="footer" html={page.parts.footer} />
       ) : (
-        <footer class="st-footer">
+        <footer class="st-footer" {...editable('footer', 'footer')}>
           <div class="st-container st-footer-grid">
-            <div class="st-footer-about">
-              <Brand site={site} />
-              {site.tagline && <p class="st-footer-tagline">{site.tagline}</p>}
-              <SocialLinks site={site} />
-            </div>
+            {footerShows.about && (
+              <div class="st-footer-about">
+                <Brand site={site} />
+                {site.tagline && <p class="st-footer-tagline">{site.tagline}</p>}
+                <SocialLinks site={site} />
+              </div>
+            )}
             {
-              page.topics.length > 0 && (
+              footerShows.topics && page.topics.length > 0 && (
                 <nav class="st-footer-col" aria-label="Collections">
                   <h2 class="fk-footer-heading">Shop</h2>
                   <ul>
@@ -119,7 +131,7 @@ const query = page.route.kind === 'search' ? page.route.query : ''
               )
             }
             {
-              footer.length > 0 && (
+              footerShows.menu && footer.length > 0 && (
                 <nav class="st-footer-col st-footer-menu" aria-label="Footer">
                   <h2 class="fk-footer-heading">Help</h2>
                   <Menu items={footer} />

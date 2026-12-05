@@ -1,0 +1,165 @@
+---
+import type { ThemeListItem, ThemeListing, ThemePage } from '@funa-cms/core-sdk'
+import type { HomeSection } from '@funa-cms/shared'
+import {
+  byCategory,
+  editable,
+  findMenuLink,
+  paragraphsOf,
+  sectionAnchor,
+} from '@funa-cms/theme-kit/helpers.ts'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import PostCard from '@funa-cms/theme-kit/PostCard.astro'
+
+/**
+ * One of the front page's sections, as arranged in the theme editor, set as a newspaper would: the
+ * lead story beside numbered headlines, desks of stories by section, an editor's note and so on.
+ */
+interface Props {
+  section: HomeSection
+  page: ThemePage
+  listing: ThemeListing
+  posts: { lead: ThemeListItem | null; side: ThemeListItem[]; rest: ThemeListItem[] }
+}
+
+const { section, page, listing, posts } = Astro.props
+const { site } = page
+const contact = findMenuLink(
+  [...(page.menus['primary'] ?? []), ...(page.menus['footer'] ?? [])],
+  /contact/i,
+)
+const marks = { id: sectionAnchor(section), ...editable(section.id, section.type) }
+const desks = section.type === 'latest' ? byCategory(posts.rest) : []
+const loose = section.type === 'latest' ? posts.rest.filter((item) => item.category === null) : []
+const columns = [
+  ...desks,
+  ...(loose.length > 0 ? [{ name: 'More stories', path: '', items: loose }] : []),
+]
+---
+
+{
+  section.type === 'intro' && (
+    <section class="gz-note" {...marks}>
+      <p class="gz-kicker">From the editor</p>
+      <h2 class="gz-note-title">{section.settings.heading || site.tagline || `Welcome to ${site.title}`}</h2>
+      {section.settings.text && <p class="gz-note-text">{section.settings.text}</p>}
+      {section.settings.buttonLabel && section.settings.buttonUrl && (
+        <a class="gz-note-link" href={section.settings.buttonUrl}>
+          {section.settings.buttonLabel} <span aria-hidden="true">→</span>
+        </a>
+      )}
+    </section>
+  )
+}
+{
+  section.type === 'featured' && posts.lead && (
+    <section class="gz-top" aria-label="Top stories" {...marks}>
+      <PostCard
+        item={posts.lead}
+        site={site}
+        level={2}
+        eager
+        class="gz-story gz-lead"
+        ratio="16/9"
+        sizes="(min-width: 64rem) 46rem, 100vw"
+        meta={['category', 'author', 'date', 'reading']}
+      />
+      {posts.side.length > 0 && (
+        <div class="gz-headlines">
+          <h2 class="gz-side-title">{section.settings.title || 'Latest headlines'}</h2>
+          <ol class="gz-ranked">
+            {posts.side.map((item) => (
+              <li>
+                <PostCard item={item} site={site} layout="compact" level={3} meta={['category', 'date']} class="gz-story" />
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </section>
+  )
+}
+{
+  section.type === 'latest' && (
+    <section class="gz-latest" aria-label={section.settings.title || 'Latest'} {...marks}>
+      {section.settings.title && <h2 class="gz-desk-title gz-latest-title">{section.settings.title}</h2>}
+      {columns.length > 0 && (
+        <div class="gz-desks">
+          {columns.map((column) => {
+            const id = `${marks.id}-${(column.path || 'more').replace(/[^a-z0-9]+/gi, '-')}`
+            const [top, ...others] = column.items
+            return (
+              <section class="gz-desk" aria-labelledby={id}>
+                <h2 class="gz-desk-title" id={id}>
+                  {column.path ? (
+                    <a href={column.path}>
+                      {column.name} <span aria-hidden="true">→</span>
+                    </a>
+                  ) : (
+                    column.name
+                  )}
+                </h2>
+                {top && <PostCard item={top} site={site} level={3} class="gz-story" meta={['author', 'date']} />}
+                {others.length > 0 && (
+                  <ul class="gz-desk-more">
+                    {others.map((item) => (
+                      <li>
+                        <PostCard item={item} site={site} layout="compact" level={3} meta={['date']} class="gz-story" />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )
+          })}
+        </div>
+      )}
+      {listing.items.length === 0 && <p class="gz-empty">Nothing has been published here yet.</p>}
+      <Pagination listing={listing} />
+    </section>
+  )
+}
+{
+  section.type === 'topics' && page.topics.length > 0 && (
+    <nav class="gz-sections-strip" aria-label={section.settings.title || 'Sections'} {...marks}>
+      <h2 class="gz-side-title">{section.settings.title || 'Sections'}</h2>
+      <ul>
+        {page.topics.map((topic) => (
+          <li>
+            <a href={topic.path}>
+              {topic.name}
+              <span class="gz-side-count">{topic.count}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+{
+  section.type === 'cta' && (
+    <section class="gz-cta" {...marks}>
+      <div>
+        <h2 class="gz-cta-title">{section.settings.heading || 'Have a story for us?'}</h2>
+        {section.settings.text && <p class="gz-cta-text">{section.settings.text}</p>}
+      </div>
+      {(section.settings.buttonUrl || contact) && (
+        <a class="gz-cta-button" href={section.settings.buttonUrl || contact?.href}>
+          {section.settings.buttonLabel || contact?.label || 'Get in touch'}
+        </a>
+      )}
+    </section>
+  )
+}
+{
+  section.type === 'text' && (
+    <section class="gz-text" {...marks}>
+      {section.settings.heading && <h2 class="gz-desk-title">{section.settings.heading}</h2>}
+      <div class="gz-body">
+        {paragraphsOf(section.settings.text).map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </div>
+    </section>
+  )
+}

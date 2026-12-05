@@ -6,6 +6,7 @@ import Brand from '@funa-cms/theme-kit/Brand.astro'
 import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
 import FooterLists from '@funa-cms/theme-kit/FooterLists.astro'
 import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
+import { editable } from '@funa-cms/theme-kit/helpers.ts'
 import Menu from '@funa-cms/theme-kit/Menu.astro'
 import MobileMenu from '@funa-cms/theme-kit/MobileMenu.astro'
 import NavMenu from '@funa-cms/theme-kit/NavMenu.astro'
@@ -33,6 +34,7 @@ const { site } = page
 const primary = page.menus['primary'] ?? []
 const footer = page.menus['footer'] ?? []
 const now = new Date()
+const { header, footer: footerShows } = page.theme.layout
 // Today in the site's own time zone and language, as a newspaper dates its front page.
 const today = formatDate(now.toISOString(), site.locale, site.timezone)
 /** The same day as `YYYY-MM-DD`, for machines. UTC's if the site's time zone isn't one there is. */
@@ -68,7 +70,7 @@ function isoDay(at: Date, timeZone: string): string {
         <SitePart part="header" html={page.parts.header} />
       ) : (
         <>
-          <header class="gz-masthead">
+          <header class="gz-masthead" {...editable('header', 'header')}>
             <div class="gz-topbar">
               <div class="gz-wrap gz-topbar-row">
                 <p class="gz-dateline">
@@ -76,7 +78,11 @@ function isoDay(at: Date, timeZone: string): string {
                 </p>
                 <div class="gz-topbar-tools">
                   <SocialLinks site={site} class="gz-topbar-social" />
-                  <a class="gz-topbar-search" href="/search">Search</a>
+                  {header.search && (
+                    <a class="gz-topbar-search" href="/search">
+                      Search
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
@@ -88,12 +94,12 @@ function isoDay(at: Date, timeZone: string): string {
                   {site.title}
                 </a>
               )}
-              {site.tagline && <p class="gz-tagline">{site.tagline}</p>}
+              {header.tagline && site.tagline && <p class="gz-tagline">{site.tagline}</p>}
             </div>
           </header>
-          <div class="gz-sections" data-fk-header>
+          <div class="gz-sections" data-fk-header={header.sticky ? '' : undefined}>
             <div class="gz-wrap gz-sections-row">
-              <MobileMenu items={primary} site={site} />
+              <MobileMenu items={primary} site={site} search={header.search} />
               {primary.length > 0 && <NavMenu items={primary} label="Sections" class="gz-nav" />}
               <a class="gz-sections-home" href="/" rel="home">
                 {site.title}
@@ -110,17 +116,25 @@ function isoDay(at: Date, timeZone: string): string {
       page.parts.footer ? (
         <SitePart part="footer" html={page.parts.footer} />
       ) : (
-        <footer class="gz-footer">
+        <footer class="gz-footer" {...editable('footer', 'footer')}>
           <div class="gz-wrap">
-            <div class="gz-footer-top">
-              <a class="gz-footer-title" href="/" rel="home">
-                {site.title}
-              </a>
-              <SocialLinks site={site} />
-            </div>
+            {footerShows.about && (
+              <div class="gz-footer-top">
+                <a class="gz-footer-title" href="/" rel="home">
+                  {site.title}
+                </a>
+                <SocialLinks site={site} />
+              </div>
+            )}
             <div class="gz-footer-grid">
-              <FooterLists page={page} show={['topics', 'recent']} />
-              {footer.length > 0 && (
+              <FooterLists
+                page={page}
+                show={[
+                  ...(footerShows.topics ? (['topics'] as const) : []),
+                  ...(footerShows.recent ? (['recent'] as const) : []),
+                ]}
+              />
+              {footerShows.menu && footer.length > 0 && (
                 <nav class="gz-footer-menu fk-footer-col" aria-label="Footer">
                   <h2 class="fk-footer-heading">About</h2>
                   <Menu items={footer} />

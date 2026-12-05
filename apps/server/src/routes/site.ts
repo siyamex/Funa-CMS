@@ -1,5 +1,5 @@
 import type { ThemePage } from '@funa-cms/core-sdk'
-import { identifierSchema, themeStyleChoiceSchema } from '@funa-cms/shared'
+import { identifierSchema, themeLayoutSchema, themeStyleChoiceSchema } from '@funa-cms/shared'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { cachedJson, cacheKey } from '../cache/respond'
@@ -19,12 +19,13 @@ const pageQuery = z.object({
   /** A preview link's token, from `?preview=` on the website's address. */
   preview: z.string().max(200).optional(),
   /** A look signed by `POST /api/site/style-preview`, from `?style-preview=`. */
-  stylePreview: z.string().max(2048).optional(),
+  stylePreview: z.string().max(8192).optional(),
 })
 
 const stylePreviewBody = z.strictObject({
   theme: identifierSchema,
-  options: themeStyleChoiceSchema,
+  // The look, and the arrangement of the theme's pages, as the theme editor has them.
+  options: themeStyleChoiceSchema.extend({ layout: themeLayoutSchema.optional() }),
 })
 
 /**
@@ -66,7 +67,14 @@ export const siteRoutes = new Hono<AppEnv>()
     validate('json', stylePreviewBody),
     async (c) => {
       const { theme, options } = c.req.valid('json')
-      return c.json(await signStylePreview(c.get('runtime'), { slug: theme, options }), 201)
+      return c.json(
+        await signStylePreview(c.get('runtime'), {
+          slug: theme,
+          options,
+          ...(options.layout ? { layout: options.layout } : {}),
+        }),
+        201,
+      )
     },
   )
 

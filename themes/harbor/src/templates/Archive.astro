@@ -1,14 +1,16 @@
 ---
 import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
-import { findMenuLink } from '@funa-cms/theme-kit/helpers.ts'
+import { frontPosts, homeSections } from '@funa-cms/theme-kit/helpers.ts'
 import Pagination from '@funa-cms/theme-kit/Pagination.astro'
 import PostCard from '@funa-cms/theme-kit/PostCard.astro'
 import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
+import HomeSection from '../components/HomeSection.astro'
 import Layout from '../components/Layout.astro'
+import { sections } from '../sections'
 
 /**
- * Lists of posts. The front page opens with a bold band, then leads with the newest story beside the
- * next few, cards for the rest, and a band of topics; every other list has a heading band and cards.
+ * Lists of posts. The front page is drawn from its sections, as arranged in the theme editor; every
+ * other list, and the front page's later pages, have a heading band and cards.
  */
 type Props = TemplateProps<Exclude<RenderableRoute, { kind: 'post' } | { kind: 'notFound' }>>
 
@@ -46,134 +48,52 @@ const empty =
       : 'What are you looking for?'
     : 'Nothing has been published here yet.'
 const front = route.kind === 'home' && listing.page === 1
-const [lead, ...others] = listing.items
-const side = front ? others.slice(0, 3) : []
-const rest = front ? others.slice(3) : listing.items
-const contact = findMenuLink(
-  [...(page.menus['primary'] ?? []), ...(page.menus['footer'] ?? [])],
-  /contact/i,
-)
+const drawn = front ? homeSections(page.theme.layout, sections) : []
+const posts = frontPosts(listing.items, drawn, front)
 ---
 
 <Layout page={page}>
   {
     front ? (
-      <header class="hb-hero hb-hero-home">
-        <div class="hb-container hb-hero-grid">
-          <div>
-            <p class="hb-kicker">{site.title}</p>
-            <h1>{site.tagline || 'Ideas, news and stories from our team.'}</h1>
-            <p class="hb-lede">Read what we’re working on, what we’ve learned, and what’s next.</p>
-            <div class="hb-hero-actions">
-              <a class="hb-button" href="#latest">Read the latest</a>
-              {contact && (
-                <a class="hb-button hb-button-ghost" href={contact.href}>
-                  {contact.label}
-                </a>
-              )}
-            </div>
-          </div>
-          {listing.totalItems > 0 && (
-            <dl class="hb-stats">
-              <div>
-                <dt>Articles</dt>
-                <dd>{listing.totalItems}</dd>
-              </div>
-              <div>
-                <dt>Topics</dt>
-                <dd>{page.topics.length}</dd>
-              </div>
-            </dl>
-          )}
-        </div>
-      </header>
+      <>
+        <h1 class="visually-hidden">{site.title}</h1>
+        {drawn.map((section) => (
+          <HomeSection section={section} page={page} listing={listing} posts={posts} />
+        ))}
+      </>
     ) : (
-      <header class="hb-hero">
-        <div class="hb-container">
-          {kicker && <p class="hb-kicker">{kicker}</p>}
-          <h1>
-            {heading}
-            {later && <span class="hb-page-number">{later}</span>}
-          </h1>
-          {description && <p class="hb-lede">{description}</p>}
-        </div>
-      </header>
-    )
-  }
-  <div class="hb-container hb-section" id="latest">
-    {route.kind === 'search' && <SearchForm query={route.query} />}
-    {
-      listing.items.length === 0 ? (
-        <p class="hb-empty">{empty}</p>
-      ) : (
-        <>
-          {front && lead && (
-            <section class="hb-lead" aria-labelledby="hb-lead-title">
-              <div class="hb-section-head">
-                <h2 id="hb-lead-title">Latest news</h2>
-              </div>
-              <div class="hb-lead-grid">
-                <PostCard
-                  item={lead}
-                  site={site}
-                  layout="overlay"
-                  level={3}
-                  eager
-                  class="hb-card hb-card-lead"
-                  ratio="4/3"
-                  sizes="(min-width: 64rem) 40rem, 100vw"
-                />
-                {side.length > 0 && (
-                  <div class="hb-lead-side">
-                    {side.map((item) => (
-                      <PostCard item={item} site={site} layout="row" level={3} excerpt={false} class="hb-card hb-card-side" sizes="12rem" ratio="4/3" />
-                    ))}
-                  </div>
-                )}
-              </div>
-            </section>
-          )}
-          {rest.length > 0 && (
+      <>
+        <header class="hb-hero">
+          <div class="hb-container">
+            {kicker && <p class="hb-kicker">{kicker}</p>}
+            <h1>
+              {heading}
+              {later && <span class="hb-page-number">{later}</span>}
+            </h1>
+            {description && <p class="hb-lede">{description}</p>}
+          </div>
+        </header>
+        <div class="hb-container hb-section">
+          {route.kind === 'search' && <SearchForm query={route.query} />}
+          {listing.items.length === 0 ? (
+            <p class="hb-empty">{empty}</p>
+          ) : (
             <div class="hb-cards">
-              {rest.map((item, index) => (
+              {listing.items.map((item, index) => (
                 <PostCard
                   item={item}
                   site={site}
-                  level={front ? 3 : 2}
+                  level={2}
                   class="hb-card"
-                  eager={!front && index === 0 && listing.page === 1}
+                  eager={index === 0 && listing.page === 1}
                   meta={['category', 'date', 'reading']}
                 />
               ))}
             </div>
           )}
-        </>
-      )
-    }
-    <Pagination listing={listing} />
-  </div>
-  {
-    front && page.topics.length > 0 && (
-      <section class="hb-topics-band" aria-labelledby="hb-topics-title">
-        <div class="hb-container">
-          <div class="hb-section-head">
-            <h2 id="hb-topics-title">Explore topics</h2>
-          </div>
-          <ul class="hb-topic-grid">
-            {page.topics.map((topic) => (
-              <li>
-                <a class="hb-topic" href={topic.path}>
-                  <span class="hb-topic-name">{topic.name}</span>
-                  <span class="hb-topic-count">
-                    {topic.count} {topic.count === 1 ? 'article' : 'articles'}
-                  </span>
-                  <span class="hb-topic-arrow" aria-hidden="true">→</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <Pagination listing={listing} />
         </div>
-      </section>
+      </>
     )
   }
 </Layout>

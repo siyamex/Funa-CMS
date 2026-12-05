@@ -1,9 +1,15 @@
 import {
   HEX_COLOR,
+  type HomeSection,
+  homeSectionSchema,
+  MAX_HOME_SECTIONS,
   pagedPath,
   readsBestOn,
+  type SectionType,
   type SocialNetwork,
+  sectionTypes,
   type TextDirection,
+  type ThemeLayout,
   type ThemeStyleChoice,
 } from '@funa-cms/shared'
 import { z } from 'zod'
@@ -220,6 +226,12 @@ export interface ThemePage {
     options: ThemeStyleChoice
     /** The site's own fonts, uploaded under Theme, which `options` may pick for headings or text. */
     fonts: ThemeFontFamily[]
+    /**
+     * How the site arranged the theme's pages in the theme editor: its home sections, or none for
+     * the theme's own, and what the header, footer and post pages show. `homeSections` in the kit
+     * turns it into the sections to draw.
+     */
+    layout: ThemeLayout
   }
   /**
    * A header and footer the site built with the page builder, as HTML to show in place of the theme's
@@ -375,8 +387,20 @@ export interface ThemeDefinition<Template> {
   menus: Record<string, string>
   /** Palettes and fonts the site may choose from, on the Theme page. */
   style?: ThemeStyle
+  /**
+   * The home page's sections the theme draws, and how it arranges them until the site chooses: what
+   * the theme editor offers to reorder, add, hide and fill in. Left out, the theme has no sections.
+   */
+  sections?: ThemeSections
   /** By template name. `index` is required: it renders anything nothing more specific does. */
   templates: Record<string, Template>
+}
+
+/** The home page sections a theme draws, and its own arrangement of them. */
+export interface ThemeSections {
+  supports: readonly SectionType[]
+  /** In order. Made with `sectionOf` from `@funa-cms/shared`. */
+  defaults: readonly HomeSection[]
 }
 
 export type ThemeInput<Template> = Omit<ThemeDefinition<Template>, 'menus'> & {
@@ -449,6 +473,20 @@ const themeShape = z.strictObject({
   category: z.enum(themeCategories).optional(),
   rtl: z.boolean().optional(),
   style: themeStyleShape.optional(),
+  sections: z
+    .strictObject({
+      supports: z.array(z.enum(sectionTypes)).min(1),
+      defaults: z.array(homeSectionSchema).max(MAX_HOME_SECTIONS),
+    })
+    .refine(
+      (sections) => sections.defaults.every((section) => sections.supports.includes(section.type)),
+      'Every default section must be one the theme supports',
+    )
+    .refine(
+      (sections) => sections.supports.includes('latest'),
+      'A theme with sections must draw the latest posts, which carry the paging',
+    )
+    .optional(),
   menus: z.record(
     z.string().max(64).regex(NAME, 'Use lower-case letters, digits and single hyphens'),
     z.string().trim().min(1).max(100),
@@ -851,6 +889,8 @@ export interface ThemeSummary {
     palettes: { id: string; label: string; colors: ThemeColors; dark: ThemeColors | null }[]
     fonts: ThemeFontPair[]
   } | null
+  /** The home page sections it draws and its own arrangement, for the theme editor. Null for none. */
+  sections: { supports: SectionType[]; defaults: HomeSection[] } | null
 }
 
 export const themeSummary = <Template>(theme: ThemeDefinition<Template>): ThemeSummary => ({
@@ -861,6 +901,9 @@ export const themeSummary = <Template>(theme: ThemeDefinition<Template>): ThemeS
   category: theme.category ?? 'other',
   rtl: theme.rtl ?? false,
   menus: { ...theme.menus },
+  sections: theme.sections
+    ? { supports: [...theme.sections.supports], defaults: [...theme.sections.defaults] }
+    : null,
   style: theme.style
     ? {
         palettes: theme.style.palettes.map((palette) => ({

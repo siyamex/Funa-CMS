@@ -1,0 +1,173 @@
+---
+import type { ThemeListItem, ThemeListing, ThemePage } from '@funa-cms/core-sdk'
+import type { HomeSection } from '@funa-cms/shared'
+import { editable, findMenuLink, paragraphsOf, sectionAnchor } from '@funa-cms/theme-kit/helpers.ts'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import PostCard from '@funa-cms/theme-kit/PostCard.astro'
+
+/** One of the home page's sections, as arranged in the theme editor, drawn in Harbor's style. */
+interface Props {
+  section: HomeSection
+  page: ThemePage
+  listing: ThemeListing
+  posts: { lead: ThemeListItem | null; side: ThemeListItem[]; rest: ThemeListItem[] }
+}
+
+const { section, page, listing, posts } = Astro.props
+const { site } = page
+const contact = findMenuLink(
+  [...(page.menus['primary'] ?? []), ...(page.menus['footer'] ?? [])],
+  /contact/i,
+)
+const marks = { id: sectionAnchor(section), ...editable(section.id, section.type) }
+const firstPage = listing.page === 1
+---
+
+{
+  section.type === 'intro' && (
+    <header class="hb-hero hb-hero-home" {...marks}>
+      <div class="hb-container hb-hero-grid">
+        <div>
+          <p class="hb-kicker">{site.title}</p>
+          <h2 class="hb-hero-title">
+            {section.settings.heading || site.tagline || 'Ideas, news and stories from our team.'}
+          </h2>
+          <p class="hb-lede">
+            {section.settings.text || 'Read what we’re working on, what we’ve learned, and what’s next.'}
+          </p>
+          <div class="hb-hero-actions">
+            <a class="hb-button" href={section.settings.buttonUrl || '#latest'}>
+              {section.settings.buttonLabel || 'Read the latest'}
+            </a>
+            {contact && (
+              <a class="hb-button hb-button-ghost" href={contact.href}>
+                {contact.label}
+              </a>
+            )}
+          </div>
+        </div>
+        {listing.totalItems > 0 && (
+          <dl class="hb-stats">
+            <div>
+              <dt>Articles</dt>
+              <dd>{listing.totalItems}</dd>
+            </div>
+            <div>
+              <dt>Topics</dt>
+              <dd>{page.topics.length}</dd>
+            </div>
+          </dl>
+        )}
+      </div>
+    </header>
+  )
+}
+{
+  section.type === 'featured' && posts.lead && (
+    <section class="hb-container hb-section hb-lead" aria-labelledby={`${marks.id}-title`} {...marks}>
+      <div class="hb-section-head">
+        <h2 id={`${marks.id}-title`}>{section.settings.title || 'Latest news'}</h2>
+      </div>
+      <div class="hb-lead-grid">
+        <PostCard
+          item={posts.lead}
+          site={site}
+          layout="overlay"
+          level={3}
+          eager
+          class="hb-card hb-card-lead"
+          ratio="4/3"
+          sizes="(min-width: 64rem) 40rem, 100vw"
+        />
+        {posts.side.length > 0 && (
+          <div class="hb-lead-side">
+            {posts.side.map((item) => (
+              <PostCard item={item} site={site} layout="row" level={3} excerpt={false} class="hb-card hb-card-side" sizes="12rem" ratio="4/3" />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+{
+  section.type === 'latest' && (
+    <section class="hb-container hb-section" id="latest" {...editable(section.id, section.type)}>
+      {firstPage && section.settings.title && (
+        <div class="hb-section-head">
+          <h2>{section.settings.title}</h2>
+        </div>
+      )}
+      {posts.rest.length > 0 ? (
+        <div class="hb-cards">
+          {posts.rest.map((item, index) => (
+            <PostCard
+              item={item}
+              site={site}
+              level={3}
+              class="hb-card"
+              eager={!posts.lead && index === 0 && firstPage}
+              meta={['category', 'date', 'reading']}
+            />
+          ))}
+        </div>
+      ) : (
+        listing.items.length === 0 && <p class="hb-empty">Nothing has been published here yet.</p>
+      )}
+      <Pagination listing={listing} />
+    </section>
+  )
+}
+{
+  section.type === 'topics' && page.topics.length > 0 && (
+    <section class="hb-topics-band" aria-labelledby={`${marks.id}-title`} {...marks}>
+      <div class="hb-container">
+        <div class="hb-section-head">
+          <h2 id={`${marks.id}-title`}>{section.settings.title || 'Explore topics'}</h2>
+        </div>
+        <ul class="hb-topic-grid">
+          {page.topics.map((topic) => (
+            <li>
+              <a class="hb-topic" href={topic.path}>
+                <span class="hb-topic-name">{topic.name}</span>
+                <span class="hb-topic-count">
+                  {topic.count} {topic.count === 1 ? 'article' : 'articles'}
+                </span>
+                <span class="hb-topic-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+{
+  section.type === 'cta' && (
+    <section class="hb-container hb-section" {...marks}>
+      <div class="hb-footer-cta hb-cta">
+        <div>
+          <h2 class="hb-footer-cta-title">{section.settings.heading || 'Let’s work on something together.'}</h2>
+          {section.settings.text && <p class="hb-footer-cta-text">{section.settings.text}</p>}
+        </div>
+        {(section.settings.buttonUrl || contact) && (
+          <a class="hb-button hb-button-light" href={section.settings.buttonUrl || contact?.href}>
+            {section.settings.buttonLabel || contact?.label || 'Get in touch'} <span aria-hidden="true">→</span>
+          </a>
+        )}
+      </div>
+    </section>
+  )
+}
+{
+  section.type === 'text' && (
+    <section class="hb-container hb-narrow hb-section hb-text" {...marks}>
+      {section.settings.heading && <h2>{section.settings.heading}</h2>}
+      <div class="hb-content">
+        {paragraphsOf(section.settings.text).map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </div>
+    </section>
+  )
+}

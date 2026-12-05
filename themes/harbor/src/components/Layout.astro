@@ -6,7 +6,7 @@ import Brand from '@funa-cms/theme-kit/Brand.astro'
 import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
 import FooterLists from '@funa-cms/theme-kit/FooterLists.astro'
 import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
-import { findMenuLink } from '@funa-cms/theme-kit/helpers.ts'
+import { editable, findMenuLink } from '@funa-cms/theme-kit/helpers.ts'
 import Menu from '@funa-cms/theme-kit/Menu.astro'
 import MobileMenu from '@funa-cms/theme-kit/MobileMenu.astro'
 import NavMenu from '@funa-cms/theme-kit/NavMenu.astro'
@@ -35,6 +35,7 @@ const primary = page.menus['primary'] ?? []
 const footer = page.menus['footer'] ?? []
 const contact = findMenuLink([...primary, ...footer], /contact/i)
 const year = new Date().getUTCFullYear()
+const { header, footer: footerShows } = page.theme.layout
 ---
 
 <!doctype html>
@@ -54,17 +55,21 @@ const year = new Date().getUTCFullYear()
       page.parts.header ? (
         <SitePart part="header" html={page.parts.header} />
       ) : (
-        <header class="hb-header" data-fk-header>
+        <header
+          class="hb-header"
+          data-fk-header={header.sticky ? '' : undefined}
+          {...editable('header', 'header')}
+        >
           <div class="hb-container hb-header-row">
             <Brand site={site} />
             {primary.length > 0 && <NavMenu items={primary} label="Main" class="hb-nav" />}
             <div class="hb-header-actions">
-              {contact && (
+              {header.button && contact && (
                 <a class="hb-button hb-header-cta" href={contact.href}>
                   {contact.label}
                 </a>
               )}
-              <MobileMenu items={primary} site={site} />
+              <MobileMenu items={primary} site={site} search={header.search} />
             </div>
           </div>
         </header>
@@ -77,8 +82,8 @@ const year = new Date().getUTCFullYear()
       page.parts.footer ? (
         <SitePart part="footer" html={page.parts.footer} />
       ) : (
-        <footer class="hb-footer">
-          {contact && (
+        <footer class="hb-footer" {...editable('footer', 'footer')}>
+          {footerShows.invite && contact && (
             <div class="hb-container">
               <div class="hb-footer-cta">
                 <div>
@@ -92,14 +97,22 @@ const year = new Date().getUTCFullYear()
             </div>
           )}
           <div class="hb-container hb-footer-grid">
-            <div class="hb-footer-about">
-              <Brand site={site} />
-              {site.tagline && <p class="hb-footer-tagline">{site.tagline}</p>}
-              <SocialLinks site={site} />
-            </div>
-            <FooterLists page={page} />
+            {footerShows.about && (
+              <div class="hb-footer-about">
+                <Brand site={site} />
+                {site.tagline && <p class="hb-footer-tagline">{site.tagline}</p>}
+                <SocialLinks site={site} />
+              </div>
+            )}
+            <FooterLists
+              page={page}
+              show={[
+                ...(footerShows.recent ? (['recent'] as const) : []),
+                ...(footerShows.topics ? (['topics'] as const) : []),
+              ]}
+            />
             {
-              footer.length > 0 && (
+              footerShows.menu && footer.length > 0 && (
                 <nav class="hb-footer-menu fk-footer-col" aria-label="Footer">
                   <h2 class="fk-footer-heading">Company</h2>
                   <Menu items={footer} />

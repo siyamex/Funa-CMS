@@ -1,4 +1,6 @@
 ---
+import { editable } from './helpers'
+
 /**
  * A header or footer the site built with the page builder, in place of the theme's own. The HTML comes
  * from the server, rendered from an allowlist and escaped, as a post's content does.
@@ -9,12 +11,14 @@ interface Props {
 }
 
 const { part, html } = Astro.props
+// Marked for the theme editor, which opens the page builder when it's clicked in the preview.
+const marks = editable(`built-${part}`, 'built')
 ---
 
 {
   part === 'header' ? (
-    <header class="of-site-part of-site-part--header" set:html={html} />
+    <header class="of-site-part of-site-part--header" {...marks} set:html={html} />
   ) : (
-    <footer class="of-site-part of-site-part--footer" set:html={html} />
+    <footer class="of-site-part of-site-part--footer" {...marks} set:html={html} />
   )
 }

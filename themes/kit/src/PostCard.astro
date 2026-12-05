@@ -2,6 +2,7 @@
 import type { ThemeListItem, ThemeSite } from '@funa-cms/core-sdk'
 import Cover from './Cover.astro'
 import PostMeta, { type MetaPart } from './PostMeta.astro'
+import { wordsFor } from './words'
 
 /**
  * A post in a list: its cover, details, title and excerpt, the whole card one link through its title.
@@ -20,6 +21,8 @@ interface Props {
   excerpt?: boolean
   meta?: MetaPart[]
   class?: string
+  /** The language to speak, such as `dv`; English when left out. */
+  lang?: string | undefined
 }
 
 const {
@@ -33,16 +36,17 @@ const {
   excerpt = layout !== 'compact',
   meta = layout === 'compact' ? ['date'] : ['category', 'date', 'reading'],
   class: className,
+  lang,
 } = Astro.props
-const title = item.title || 'Untitled'
+const title = item.title || wordsFor(lang).untitled
 const Heading = `h${level}` as 'h2' | 'h3' | 'h4'
 const shape = ratio ?? (layout === 'compact' ? '1/1' : layout === 'overlay' ? '4/5' : '16/10')
 ---
 
 <article class:list={['fk-card', `fk-card--${layout}`, className]}>
-  <Cover class="fk-card-cover" item={item} sizes={layout === 'compact' ? '5rem' : sizes} ratio={shape} eager={eager} />
+  <Cover class="fk-card-cover" item={item} sizes={layout === 'compact' ? '5rem' : sizes} ratio={shape} eager={eager} lang={lang} />
   <div class="fk-card-body">
-    <PostMeta item={item} site={site} show={meta} class="fk-card-meta" />
+    <PostMeta item={item} site={site} show={meta} class="fk-card-meta" lang={lang} />
     <Heading class="fk-card-title">
       {item.path ? <a href={item.path}>{title}</a> : title}
     </Heading>

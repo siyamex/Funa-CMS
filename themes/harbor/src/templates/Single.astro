@@ -2,6 +2,7 @@
 import { pageLanguage, type RenderableRoute, type TemplateProps } from '@funa-cms/core-sdk'
 import AuthorBox from '@funa-cms/theme-kit/AuthorBox.astro'
 import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
+import { editable } from '@funa-cms/theme-kit/helpers.ts'
 import Picture from '@funa-cms/theme-kit/Picture.astro'
 import PostMeta from '@funa-cms/theme-kit/PostMeta.astro'
 import PostNav from '@funa-cms/theme-kit/PostNav.astro'
@@ -22,6 +23,7 @@ const lang = own.lang !== site.locale ? own.lang : undefined
 const dir = own.dir !== site.direction ? own.dir : undefined
 const title = post.title || 'Untitled'
 const tags = post.terms.filter((term) => term.path !== post.category?.path)
+const shows = page.theme.layout.post
 ---
 
 <Layout page={page} wide={post.designed}>
@@ -45,8 +47,8 @@ const tags = post.terms.filter((term) => term.path !== post.category?.path)
             {!isPage && <PostMeta item={post} site={site} show={['author', 'date', 'reading']} class="hb-meta" />}
           </div>
         </header>
-        <div class="hb-container hb-narrow hb-section" data-fk-article>
-          {!isPage && <ReadingProgress />}
+        <div class="hb-container hb-narrow hb-section" data-fk-article {...editable('post', 'post')}>
+          {!isPage && shows.readingBar && <ReadingProgress />}
           {post.featuredImage && (
             <Picture class="hb-entry-image" image={post.featuredImage} sizes="(min-width: 64rem) 56rem, 100vw" eager />
           )}
@@ -62,9 +64,9 @@ const tags = post.terms.filter((term) => term.path !== post.category?.path)
                   ))}
                 </p>
               )}
-              {post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} />}
-              {post.author && <AuthorBox author={post.author} />}
-              <PostNav previous={route.previous} next={route.next} />
+              {shows.share && post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} />}
+              {shows.authorBox && post.author && <AuthorBox author={post.author} />}
+              {shows.postNav && <PostNav previous={route.previous} next={route.next} />}
             </footer>
           )}
         </div>
@@ -79,7 +81,7 @@ const tags = post.terms.filter((term) => term.path !== post.category?.path)
     )
   }
   {
-    !isPage && !post.designed && (route.related.length > 0 || page.recent.length > 0) && (
+    !isPage && !post.designed && shows.related && (route.related.length > 0 || page.recent.length > 0) && (
       <div class="hb-more">
         <div class="hb-container">
           <RelatedPosts related={route.related} recent={page.recent} site={site} title="More from the blog" />

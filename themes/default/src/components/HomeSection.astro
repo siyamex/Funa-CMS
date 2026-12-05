@@ -1,0 +1,148 @@
+---
+import type { ThemeListItem, ThemeListing, ThemePage } from '@funa-cms/core-sdk'
+import type { HomeSection } from '@funa-cms/shared'
+import { editable, findMenuLink, paragraphsOf, sectionAnchor } from '@funa-cms/theme-kit/helpers.ts'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import PostCard from '@funa-cms/theme-kit/PostCard.astro'
+
+/** One of the home page's sections, as arranged in the theme editor, drawn in Default's style. */
+interface Props {
+  section: HomeSection
+  page: ThemePage
+  listing: ThemeListing
+  posts: { lead: ThemeListItem | null; side: ThemeListItem[]; rest: ThemeListItem[] }
+  /** Whether a topics section of its own is on the page, so the banner leaves its row out. */
+  topicsShown: boolean
+}
+
+const { section, page, listing, posts, topicsShown } = Astro.props
+const { site } = page
+const contact = findMenuLink(
+  [...(page.menus['primary'] ?? []), ...(page.menus['footer'] ?? [])],
+  /contact/i,
+)
+const marks = { id: sectionAnchor(section), ...editable(section.id, section.type) }
+const firstPage = listing.page === 1
+---
+
+{
+  section.type === 'intro' && (
+    <header class="hero" {...marks}>
+      <p class="hero-kicker">Welcome to {site.title}</p>
+      <p class="hero-title">
+        {section.settings.heading || site.tagline || 'Stories, ideas and notes, written with care.'}
+      </p>
+      {section.settings.text && <p class="hero-text">{section.settings.text}</p>}
+      {section.settings.buttonLabel && section.settings.buttonUrl && (
+        <p class="hero-actions">
+          <a class="button" href={section.settings.buttonUrl}>
+            {section.settings.buttonLabel}
+          </a>
+        </p>
+      )}
+      {!topicsShown && page.topics.length > 0 && (
+        <nav class="topic-row" aria-label="Browse by topic">
+          {page.topics.slice(0, 6).map((topic) => (
+            <a class="topic-pill" href={topic.path}>
+              {topic.name}
+            </a>
+          ))}
+        </nav>
+      )}
+    </header>
+  )
+}
+{
+  section.type === 'featured' && posts.lead && (
+    <section class="featured" aria-label={section.settings.title || 'Featured'} {...marks}>
+      {section.settings.title && <h2 class="section-title">{section.settings.title}</h2>}
+      <PostCard
+        item={posts.lead}
+        site={site}
+        layout="row"
+        level={2}
+        eager
+        class="featured-card"
+        sizes="(min-width: 64rem) 34rem, (min-width: 40rem) 40vw, 100vw"
+        meta={['category', 'author', 'date', 'reading']}
+      />
+      {posts.side.length > 0 && (
+        <div class="featured-side">
+          {posts.side.map((item) => (
+            <PostCard item={item} site={site} layout="compact" level={3} meta={['category', 'date']} />
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+{
+  section.type === 'latest' && (
+    <section class="latest" aria-label={section.settings.title || 'Latest posts'} {...marks}>
+      {firstPage && section.settings.title && <h2 class="section-title">{section.settings.title}</h2>}
+      {posts.rest.length > 0 ? (
+        <div class="summaries">
+          {posts.rest.map((item, index) => (
+            <PostCard
+              item={item}
+              site={site}
+              level={2}
+              class="summary"
+              eager={!posts.lead && index === 0 && firstPage}
+              meta={['category', 'author', 'date', 'reading']}
+            />
+          ))}
+        </div>
+      ) : (
+        listing.items.length === 0 && <p class="empty">Nothing has been published here yet.</p>
+      )}
+      <Pagination listing={listing} />
+    </section>
+  )
+}
+{
+  section.type === 'topics' && page.topics.length > 0 && (
+    <section class="topics-section" aria-labelledby={`${marks.id}-title`} {...marks}>
+      <h2 class="section-title" id={`${marks.id}-title`}>
+        {section.settings.title || 'Browse topics'}
+      </h2>
+      <ul class="topic-cards">
+        {page.topics.map((topic) => (
+          <li>
+            <a class="topic-card" href={topic.path}>
+              <span class="topic-card-name">{topic.name}</span>
+              <span class="topic-card-count">
+                {topic.count} {topic.count === 1 ? 'post' : 'posts'}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+{
+  section.type === 'cta' && (
+    <section class="cta-band" {...marks}>
+      <div>
+        <h2 class="cta-title">{section.settings.heading || 'Let’s keep in touch'}</h2>
+        {section.settings.text && <p class="cta-text">{section.settings.text}</p>}
+      </div>
+      {(section.settings.buttonUrl || contact) && (
+        <a class="button cta-button" href={section.settings.buttonUrl || contact?.href}>
+          {section.settings.buttonLabel || contact?.label || 'Get in touch'}
+        </a>
+      )}
+    </section>
+  )
+}
+{
+  section.type === 'text' && (
+    <section class="text-section" {...marks}>
+      {section.settings.heading && <h2 class="section-title">{section.settings.heading}</h2>}
+      {paragraphsOf(section.settings.text).map((paragraph) => (
+        <p>{paragraph}</p>
+      ))}
+    </section>
+  )
+}

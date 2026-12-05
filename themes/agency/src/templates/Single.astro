@@ -8,7 +8,7 @@ import {
 import AuthorBox from '@funa-cms/theme-kit/AuthorBox.astro'
 import Cover from '@funa-cms/theme-kit/Cover.astro'
 import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
-import { readingLabel } from '@funa-cms/theme-kit/helpers.ts'
+import { editable, readingLabel } from '@funa-cms/theme-kit/helpers.ts'
 import Picture from '@funa-cms/theme-kit/Picture.astro'
 import PostNav from '@funa-cms/theme-kit/PostNav.astro'
 import ReadingProgress from '@funa-cms/theme-kit/ReadingProgress.astro'
@@ -32,6 +32,7 @@ const dir = own.dir !== site.direction ? own.dir : undefined
 const title = post.title || 'Untitled'
 const tags = post.terms.filter((term) => term.path !== post.category?.path)
 const more = (route.related.length > 0 ? route.related : page.recent).slice(0, 2)
+const shows = page.theme.layout.post
 ---
 
 <Layout page={page} wide={post.designed}>
@@ -104,14 +105,14 @@ const more = (route.related.length > 0 ? route.related : page.recent).slice(0, 2
             </div>
           )
         )}
-        <div class="ag-container ag-narrow ag-section" data-fk-article>
-          {!isPage && <ReadingProgress />}
+        <div class="ag-container ag-narrow ag-section" data-fk-article {...editable('post', 'post')}>
+          {!isPage && shows.readingBar && <ReadingProgress />}
           <div class="ag-content" set:html={post.contentHtml} />
           {!isPage && (
             <footer class="ag-entry-footer">
-              {post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} />}
-              {post.author && <AuthorBox author={post.author} />}
-              <PostNav previous={route.previous} next={route.next} />
+              {shows.share && post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} />}
+              {shows.authorBox && post.author && <AuthorBox author={post.author} />}
+              {shows.postNav && <PostNav previous={route.previous} next={route.next} />}
             </footer>
           )}
         </div>
@@ -126,7 +127,7 @@ const more = (route.related.length > 0 ? route.related : page.recent).slice(0, 2
     )
   }
   {
-    !isPage && !post.designed && more.length > 0 && (
+    !isPage && !post.designed && shows.related && more.length > 0 && (
       <section class="ag-container ag-section ag-more" aria-labelledby="ag-more-title">
         <div class="ag-section-head">
           <h2 class="ag-section-title" id="ag-more-title">

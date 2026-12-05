@@ -6,6 +6,7 @@ import Brand from '@funa-cms/theme-kit/Brand.astro'
 import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
 import FooterLists from '@funa-cms/theme-kit/FooterLists.astro'
 import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
+import { editable } from '@funa-cms/theme-kit/helpers.ts'
 import Menu from '@funa-cms/theme-kit/Menu.astro'
 import MobileMenu from '@funa-cms/theme-kit/MobileMenu.astro'
 import NavMenu from '@funa-cms/theme-kit/NavMenu.astro'
@@ -36,6 +37,7 @@ const { site } = page
 const primary = page.menus['primary'] ?? []
 const footer = page.menus['footer'] ?? []
 const year = new Date().getUTCFullYear()
+const { header, footer: footerShows } = page.theme.layout
 ---
 
 <!doctype html>
@@ -55,11 +57,16 @@ const year = new Date().getUTCFullYear()
       page.parts.header ? (
         <SitePart part="header" html={page.parts.header} />
       ) : (
-        <header class="site-header" data-fk-header>
+        <header
+          class="site-header"
+          data-fk-header={header.sticky ? '' : undefined}
+          {...editable('header', 'header')}
+        >
           <div class="wrap wrap-wide header-row">
-            <Brand site={site} tagline />
+            <Brand site={site} tagline={header.tagline} />
             {primary.length > 0 && <NavMenu items={primary} label="Main" class="menu-primary" />}
             <div class="header-actions">
+              {header.search && (
               <a class="icon-button" href="/search" title="Search">
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
                   <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
@@ -67,7 +74,8 @@ const year = new Date().getUTCFullYear()
                 </svg>
                 <span class="visually-hidden">Search</span>
               </a>
-              <MobileMenu items={primary} site={site} />
+              )}
+              <MobileMenu items={primary} site={site} search={header.search} />
             </div>
           </div>
         </header>
@@ -80,16 +88,24 @@ const year = new Date().getUTCFullYear()
       page.parts.footer ? (
         <SitePart part="footer" html={page.parts.footer} />
       ) : (
-        <footer class="site-footer">
+        <footer class="site-footer" {...editable('footer', 'footer')}>
           <div class="wrap wrap-wide footer-grid">
-            <div class="footer-about">
-              <Brand site={site} />
-              {site.tagline && <p class="footer-tagline">{site.tagline}</p>}
-              <SocialLinks site={site} class="footer-social" />
-            </div>
-            <FooterLists page={page} />
+            {footerShows.about && (
+              <div class="footer-about">
+                <Brand site={site} />
+                {site.tagline && <p class="footer-tagline">{site.tagline}</p>}
+                <SocialLinks site={site} class="footer-social" />
+              </div>
+            )}
+            <FooterLists
+              page={page}
+              show={[
+                ...(footerShows.recent ? (['recent'] as const) : []),
+                ...(footerShows.topics ? (['topics'] as const) : []),
+              ]}
+            />
             {
-              footer.length > 0 && (
+              footerShows.menu && footer.length > 0 && (
                 <nav class="menu menu-footer fk-footer-col" aria-label="Footer">
                   <h2 class="fk-footer-heading">Explore</h2>
                   <Menu items={footer} />

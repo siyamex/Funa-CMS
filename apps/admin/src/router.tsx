@@ -313,7 +313,7 @@ const themeRoute = createRoute({
     if (search.tab === 'parts' || search.tab === 'css') {
       throw redirect({ to: '/theme/edit', search: { panel: search.tab } })
     }
-    if (search.tab === 'design') throw redirect({ to: '/theme/edit', search: {} })
+    if (search.tab === 'design') throw redirect({ to: '/theme/edit', search: { panel: 'styles' } })
   },
   component: ThemeGalleryPage,
 })

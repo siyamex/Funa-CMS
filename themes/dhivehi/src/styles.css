@@ -1,0 +1,1003 @@
+/*
+ * Dhivehi News: a news site in Thaana, right to left. A dated top bar, a big nameplate, a sticky bar
+ * of sections in the accent colour, the freshest headlines, the lead story with numbered headlines
+ * beside it, and the news by section. Thaana sits on tall marks above and below its letters, so lines
+ * are spaced generously, text is a size larger than Latin themes use, and nothing is set in capitals
+ * or spaced out, which Thaana has no use for. Colours and fonts come from the site's chosen palette
+ * and pairing. Logical properties throughout; the page is always right to left.
+ */
+:where(:root:has(> body.dhivehi)) {
+  color-scheme: light dark;
+  --dh-text: var(--theme-text, #0f1d24);
+  --dh-muted: var(--theme-muted, #4f626b);
+  --dh-border: var(--theme-border, #d3e3e8);
+  --dh-background: var(--of-color-background, #ffffff);
+  --dh-surface: var(--of-color-surface, #eef6f8);
+  --dh-accent: var(--of-color-accent, #006d8f);
+  --dh-on-accent: var(--of-color-on-accent, #ffffff);
+  --dh-contrast: var(--of-color-contrast, #062a36);
+  --dh-on-contrast: var(--of-color-on-contrast, #ffffff);
+  --dh-heading: var(--theme-font-heading, "Noto Sans Thaana Variable", "MV Boli", sans-serif);
+  --dh-body: var(--theme-font-body, "Noto Sans Thaana Variable", "MV Boli", sans-serif);
+  --dh-width: calc(78rem * var(--of-width-scale, 1));
+  --dh-measure: 44rem;
+  --dh-gutter: calc(clamp(1rem, 4vw, 2rem) * var(--of-space-scale, 1));
+  --of-radius: 0.5rem;
+  --of-radius-small: 0.35rem;
+  --of-radius-large: 0.9rem;
+  --of-button-radius: 0.5rem;
+  --of-content-width: calc(72rem * var(--of-width-scale, 1));
+  --of-wide-width: calc(86rem * var(--of-width-scale, 1));
+  --of-gutter: var(--dh-gutter);
+}
+
+/* The kit's settings for this theme, above the kit's own defaults. */
+:root:has(> body.dhivehi) {
+  --fk-radius: var(--of-radius);
+  --fk-radius-large: var(--of-radius-large);
+  --fk-header-height: 3.5rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-block-start: calc(var(--fk-header-height) + 1rem);
+}
+
+body:where(.dhivehi) {
+  margin: 0;
+  background: var(--dh-background);
+  color: var(--dh-text);
+  font-family: var(--dh-body);
+  font-size: 1.125rem;
+  line-height: 1.95;
+  overflow-wrap: break-word;
+}
+
+:where(.dhivehi) :is(h1, h2, h3, h4) {
+  margin-block: 0 0.5rem;
+  font-family: var(--dh-heading);
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+:where(.dhivehi) a {
+  color: var(--dh-accent);
+  text-underline-offset: 0.35em;
+}
+
+:where(.dhivehi) :focus-visible {
+  outline: 2px solid var(--dh-accent);
+  outline-offset: 2px;
+}
+
+:where(.dhivehi) :is(img, video, iframe) {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+:where(.dhivehi) picture {
+  display: block;
+}
+
+:where(.dhivehi) main:focus {
+  outline: none;
+}
+
+.dh-wrap {
+  inline-size: 100%;
+  max-inline-size: calc(var(--dh-width) + 2 * var(--dh-gutter));
+  margin-inline: auto;
+  padding-inline: var(--dh-gutter);
+}
+
+.dh-main {
+  padding-block: 2rem 4rem;
+}
+
+.dh-canvas {
+  padding-block: 0;
+}
+
+.dh-arrow {
+  display: inline-block;
+}
+
+/* The kit's pieces, in Thaana: no capitals, no letter spacing, room for the marks. */
+.dhivehi
+  :is(
+    .fk-meta,
+    .fk-chip,
+    .fk-share-label,
+    .fk-author-kicker,
+    .fk-postnav-kicker,
+    .fk-footer-heading
+  ) {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.dhivehi .fk-meta {
+  font-family: var(--dh-body);
+  font-size: 0.875rem;
+  line-height: 1.8;
+}
+
+.dhivehi .fk-card-title {
+  font-family: var(--dh-heading);
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.dhivehi .fk-card-excerpt {
+  line-height: 1.85;
+}
+
+.dhivehi .fk-chip,
+.dhivehi .fk-meta a.fk-chip {
+  padding: 0.05rem 0.6rem;
+  border-radius: var(--of-radius-small);
+  font-size: 0.8rem;
+}
+
+.dhivehi .fk-art-glyph {
+  font-family: var(--dh-heading);
+}
+
+/*
+ * Words the site's people wrote may be in another language, such as English. Each headline and
+ * paragraph takes its direction from its own words, so an English sentence's full stop stays at its
+ * end, while everything still lines up on the right like the rest of the page.
+ */
+.dhivehi
+  :is(
+    .fk-card-title,
+    .fk-card-excerpt,
+    .fk-recent-title,
+    .fk-postnav-title,
+    .dh-fresh-list a,
+    .dh-article-header h1,
+    .dh-article-summary,
+    .dh-body :is(p, li, h2, h3, h4, figcaption),
+    .dh-page-head h1,
+    .dh-page-description,
+    .dh-tagline,
+    .dh-note-title,
+    .dh-note-text
+  ) {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+
+/* ---- Top bar and nameplate -------------------------------------------------------------------- */
+
+.dh-topbar {
+  background: var(--dh-contrast);
+  color: var(--dh-on-contrast);
+  font-size: 0.875rem;
+}
+
+.dh-topbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  min-block-size: 2.5rem;
+}
+
+.dh-dateline {
+  margin: 0;
+}
+
+.dh-topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.dh-topbar-social {
+  --fk-social-size: 1.9rem;
+  color: inherit;
+}
+
+.dh-topbar .fk-social-link {
+  color: inherit;
+}
+
+.dh-topbar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.dh-topbar-link:hover {
+  text-decoration: underline;
+}
+
+.dh-topbar-button {
+  padding: 0.1rem 0.85rem;
+  border-radius: var(--of-button-radius);
+  background: var(--dh-accent);
+  color: var(--dh-on-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dh-nameplate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding-block: 1.75rem 1.5rem;
+  text-align: center;
+}
+
+.dh-title {
+  color: var(--dh-text);
+  font-family: var(--dh-heading);
+  font-size: clamp(2.4rem, 7vw, 4.25rem);
+  font-weight: 800;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.dh-title:hover {
+  color: var(--dh-accent);
+}
+
+.dh-brand {
+  --fk-brand-height: clamp(2.75rem, 7vw, 4rem);
+  --fk-mark-size: 3.25rem;
+}
+
+.dh-tagline {
+  margin: 0;
+  color: var(--dh-muted);
+}
+
+/* ---- The bar of sections ---------------------------------------------------------------------- */
+
+.dh-bar {
+  background: var(--dh-accent);
+  color: var(--dh-on-accent);
+}
+
+.dh-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-block-size: var(--fk-header-height);
+}
+
+.dh-bar-home {
+  display: none;
+  color: inherit;
+  font-family: var(--dh-heading);
+  font-size: 1.2rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.dh-bar[data-scrolled] .dh-bar-home {
+  display: block;
+}
+
+.dh-nav {
+  flex: 1;
+  font-weight: 600;
+}
+
+.dh-bar .fk-nav-link {
+  border-radius: var(--of-radius-small);
+  color: inherit;
+}
+
+.dh-bar .fk-nav-link::after {
+  background: currentColor;
+}
+
+.dh-bar .fk-nav-link:hover,
+.dh-bar .fk-nav-link[aria-current="page"],
+.dh-bar .fk-current > .fk-nav-link {
+  background: rgb(255 255 255 / 0.14);
+  color: inherit;
+}
+
+.dh-bar .fk-sub {
+  color: var(--dh-text);
+}
+
+.dh-bar .fk-mobile {
+  margin-inline-start: auto;
+}
+
+.dh-bar .fk-mobile-toggle {
+  border-color: color-mix(in oklab, var(--dh-on-accent) 35%, transparent);
+  color: inherit;
+}
+
+.dh-bar .fk-mobile-panel {
+  color: var(--dh-text);
+}
+
+@media (max-width: 56rem) {
+  .dh-bar-home {
+    display: block;
+  }
+}
+
+/* ---- The freshest headlines ------------------------------------------------------------------- */
+
+.dh-fresh {
+  border-block-end: 1px solid var(--dh-border);
+  background: var(--dh-surface);
+  font-size: 0.95rem;
+}
+
+.dh-fresh-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-block-size: 2.75rem;
+  overflow: hidden;
+}
+
+.dh-fresh-label {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--dh-accent);
+  font-weight: 700;
+}
+
+.dh-pulse {
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: dh-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes dh-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.dh-fresh-list {
+  display: flex;
+  gap: 1.75rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.dh-fresh-list li {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+:where(.dh-fresh-list > li + li)::before {
+  margin-inline-end: 1.75rem;
+  color: var(--dh-border);
+  content: "|";
+}
+
+.dh-fresh-list a {
+  color: var(--dh-text);
+  text-decoration: none;
+}
+
+.dh-fresh-list a:hover {
+  color: var(--dh-accent);
+}
+
+/* ---- Headings of pages and blocks ------------------------------------------------------------- */
+
+.dh-page-head {
+  margin-block-end: 1.75rem;
+  padding-block-end: 1rem;
+  border-block-end: 3px solid var(--dh-accent);
+}
+
+.dh-page-head h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+}
+
+.dh-page-number {
+  margin-inline-start: 0.75rem;
+  color: var(--dh-muted);
+  font-size: 0.55em;
+  font-weight: 500;
+}
+
+.dh-page-description {
+  max-inline-size: var(--dh-measure);
+  margin: 0.5rem 0 0;
+  color: var(--dh-muted);
+}
+
+.dh-kicker {
+  margin: 0 0 0.25rem;
+  color: var(--dh-accent);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.dh-kicker a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.dh-block-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 0 1.25rem;
+  font-size: 1.35rem;
+}
+
+.dh-block-title::before {
+  flex-shrink: 0;
+  inline-size: 0.35rem;
+  block-size: 1.5rem;
+  border-radius: 2px;
+  background: var(--dh-accent);
+  content: "";
+}
+
+.dh-block-title::after {
+  flex: 1;
+  block-size: 1px;
+  background: var(--dh-border);
+  content: "";
+}
+
+.dh-empty,
+.dh-back {
+  color: var(--dh-muted);
+}
+
+/* ---- The lead story and its headlines --------------------------------------------------------- */
+
+.dh-top {
+  display: grid;
+  gap: 2rem;
+  margin-block-end: 3rem;
+}
+
+@media (min-width: 56rem) {
+  .dh-top {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.dh-lead {
+  --fk-cover-radius: var(--of-radius-large);
+}
+
+.dh-lead .fk-card-title {
+  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  line-height: 1.55;
+}
+
+.dh-lead .fk-card-excerpt {
+  font-size: 1.05rem;
+}
+
+/* On a phone the headline and summary need a taller picture to sit on. */
+@media (max-width: 40rem) {
+  .dh-lead .fk-cover {
+    aspect-ratio: 4 / 5;
+  }
+}
+
+.dh-ranked {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: dh-rank;
+}
+
+.dh-ranked > li {
+  display: flex;
+  gap: 0.9rem;
+  padding-block: 0.85rem;
+  border-block-end: 1px solid var(--dh-border);
+  counter-increment: dh-rank;
+}
+
+.dh-ranked > li:first-child {
+  padding-block-start: 0;
+}
+
+.dh-ranked > li::before {
+  flex-shrink: 0;
+  min-inline-size: 1.5rem;
+  color: var(--dh-accent);
+  font-family: var(--dh-heading);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.4;
+  content: counter(dh-rank);
+}
+
+.dh-ranked .fk-card {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.dh-ranked .fk-card-title {
+  font-size: 1rem;
+}
+
+/* ---- The news, by section --------------------------------------------------------------------- */
+
+.dh-latest {
+  margin-block-end: 3rem;
+}
+
+.dh-grid,
+.dh-desks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 2rem 1.75rem;
+}
+
+.dh-desk {
+  padding-block-start: 0.75rem;
+  border-block-start: 3px solid var(--dh-text);
+}
+
+.dh-desk-title {
+  margin-block: 0 0.85rem;
+  font-size: 1.15rem;
+}
+
+.dh-desk-title a {
+  color: var(--dh-text);
+  text-decoration: none;
+}
+
+.dh-desk-title a:hover {
+  color: var(--dh-accent);
+}
+
+.dh-desk-more {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dh-desk-more li {
+  padding-block: 0.7rem;
+  border-block-start: 1px solid var(--dh-border);
+}
+
+.dh-desk-more .fk-card-title {
+  font-size: 0.95rem;
+}
+
+.dh-story .fk-card-title {
+  font-size: 1.1rem;
+}
+
+/* ---- Sections to browse ----------------------------------------------------------------------- */
+
+.dh-topics {
+  margin-block-end: 3rem;
+}
+
+.dh-topics ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dh-topics a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid var(--dh-border);
+  border-radius: 999px;
+  color: var(--dh-text);
+  text-decoration: none;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.dh-topics a:hover {
+  border-color: var(--dh-accent);
+  background: var(--dh-accent);
+  color: var(--dh-on-accent);
+}
+
+.dh-count {
+  min-inline-size: 1.5rem;
+  padding-inline: 0.4rem;
+  border-radius: 999px;
+  background: var(--dh-surface);
+  color: var(--dh-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.dh-topics a:hover .dh-count {
+  background: rgb(255 255 255 / 0.2);
+  color: inherit;
+}
+
+/* ---- Editor's note, invitation and words of the site's own ------------------------------------- */
+
+.dh-note {
+  margin-block-end: 3rem;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border-inline-start: 5px solid var(--dh-accent);
+  border-radius: var(--of-radius-large);
+  background: var(--dh-surface);
+}
+
+.dh-note-title {
+  font-size: clamp(1.5rem, 3.5vw, 2.2rem);
+}
+
+.dh-note-text {
+  max-inline-size: var(--dh-measure);
+  margin: 0 0 1.25rem;
+  color: var(--dh-muted);
+}
+
+.dh-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 1.25rem;
+  border-radius: var(--of-button-radius);
+  background: var(--dh-accent);
+  color: var(--dh-on-accent);
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.2s;
+}
+
+.dh-button:hover {
+  transform: translateY(-1px);
+}
+
+.dh-button-light {
+  background: var(--dh-on-contrast);
+  color: var(--dh-contrast);
+}
+
+.dh-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+  margin-block-end: 3rem;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border-radius: var(--of-radius-large);
+  background: var(--dh-contrast);
+  color: var(--dh-on-contrast);
+}
+
+.dh-cta-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+}
+
+.dh-cta-text {
+  margin: 0.25rem 0 0;
+  opacity: 0.85;
+}
+
+.dh-text {
+  max-inline-size: var(--dh-measure);
+  margin-block-end: 3rem;
+}
+
+/* ---- Lists beside the sidebar ----------------------------------------------------------------- */
+
+.dh-columns {
+  display: grid;
+  gap: 2.5rem;
+}
+
+@media (min-width: 60rem) {
+  .dh-columns {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+}
+
+.dh-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.dh-list > .fk-card {
+  padding-block: 1.25rem;
+  border-block-end: 1px solid var(--dh-border);
+}
+
+.dh-list > .fk-card:first-child {
+  padding-block-start: 0;
+}
+
+.dh-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+@media (min-width: 60rem) {
+  .dh-sidebar {
+    position: sticky;
+    inset-block-start: calc(var(--fk-header-height) + 1.5rem);
+    align-self: start;
+  }
+}
+
+.dh-side-block.dh-topics {
+  margin: 0;
+}
+
+/* ---- A story ---------------------------------------------------------------------------------- */
+
+.dh-article-header {
+  max-inline-size: 52rem;
+  margin-block-end: 1.75rem;
+}
+
+.dh-article-header h1 {
+  margin-block: 0 0.75rem;
+  font-size: clamp(1.9rem, 4.5vw, 3rem);
+  line-height: 1.55;
+}
+
+.dh-article-summary {
+  margin: 0 0 1.25rem;
+  color: var(--dh-muted);
+  font-size: 1.2rem;
+  line-height: 1.85;
+}
+
+.dh-article-byline {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  border-block: 1px solid var(--dh-border);
+}
+
+.dh-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border-radius: 50%;
+  background: var(--dh-accent);
+  color: var(--dh-on-accent);
+  font-family: var(--dh-heading);
+  font-weight: 700;
+}
+
+.dh-byline {
+  font-size: 0.95rem;
+}
+
+.dh-article-figure {
+  margin: 0 0 2rem;
+}
+
+.dh-article-figure img {
+  inline-size: 100%;
+  border-radius: var(--of-radius-large);
+}
+
+.dh-article-figure figcaption {
+  margin-block-start: 0.5rem;
+  color: var(--dh-muted);
+  font-size: 0.9rem;
+}
+
+.dh-article-layout {
+  display: grid;
+  gap: 3rem;
+}
+
+@media (min-width: 60rem) {
+  .dh-article-layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+
+  .dh-article-layout-page {
+    grid-template-columns: minmax(0, var(--dh-measure));
+  }
+}
+
+.dh-body {
+  max-inline-size: var(--dh-measure);
+  font-size: 1.2rem;
+  line-height: 2.1;
+}
+
+.dh-body > * + * {
+  margin-block-start: 1.25em;
+}
+
+.dh-body :is(h2, h3) {
+  margin-block-start: 1.75em;
+}
+
+.dh-body blockquote {
+  margin-inline: 0;
+  padding-inline-start: 1.25rem;
+  border-inline-start: 4px solid var(--dh-accent);
+  color: var(--dh-muted);
+  font-size: 1.15em;
+}
+
+.dh-body img {
+  border-radius: var(--of-radius);
+}
+
+.dh-article-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  max-inline-size: var(--dh-measure);
+  margin-block-start: 2.5rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--dh-border);
+}
+
+.dh-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.dh-tags span {
+  margin-inline-end: 0.25rem;
+  color: var(--dh-muted);
+}
+
+.dh-tags a {
+  padding: 0.1rem 0.75rem;
+  border-radius: 999px;
+  background: var(--dh-surface);
+  color: var(--dh-text);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.dh-tags a:hover {
+  background: var(--dh-accent);
+  color: var(--dh-on-accent);
+}
+
+.dh-comments,
+.dh-more {
+  max-inline-size: var(--dh-width);
+  margin-block-start: 3rem;
+}
+
+.dhivehi .comments :is(h2, h3) {
+  line-height: 1.6;
+}
+
+/* ---- Footer ----------------------------------------------------------------------------------- */
+
+.dh-footer {
+  margin-block-start: 2rem;
+  background: var(--dh-contrast);
+  color: var(--dh-on-contrast);
+}
+
+.dh-footer a:where(:not(.dh-invite-button)) {
+  color: inherit;
+}
+
+.dh-invite {
+  background: var(--dh-accent);
+  color: var(--dh-on-accent);
+}
+
+.dh-invite-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding-block: 1.75rem;
+}
+
+.dh-invite-title {
+  margin: 0;
+  font-family: var(--dh-heading);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.dh-invite-text {
+  margin: 0;
+  opacity: 0.9;
+}
+
+.dh-invite-button {
+  padding: 0.45rem 1.5rem;
+  border-radius: var(--of-button-radius);
+  background: var(--dh-on-accent);
+  color: var(--dh-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dh-footer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 2.5rem;
+  padding-block: 3rem 2rem;
+}
+
+.dh-footer-title {
+  font-family: var(--dh-heading);
+  font-size: 1.75rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.dh-footer-tagline {
+  margin: 0.25rem 0 1rem;
+  opacity: 0.8;
+}
+
+.dh-footer .fk-footer-heading {
+  color: inherit;
+  font-size: 1.05rem;
+}
+
+.dh-footer :is(.fk-recent-date, .fk-topic-count) {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.dh-copyright {
+  margin: 0;
+  padding-block: 1.25rem;
+  border-block-start: 1px solid color-mix(in oklab, var(--dh-on-contrast) 18%, transparent);
+  font-size: 0.875rem;
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-pulse {
+    animation: none;
+  }
+}

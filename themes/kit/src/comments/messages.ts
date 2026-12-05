@@ -1,26 +1,23 @@
+import { wordsFor } from '../words'
+
 /**
- * What readers are told after posting a comment, by the code the server sends back. Shared by the
- * page, which shows them after a plain form post, and the form's script, which shows them in place.
+ * What readers are told after posting a comment, by the code the server sends back, in the language
+ * the theme speaks. Shared by the page, which shows them after a plain form post, and the form's
+ * script, which shows them in place and finds the language on the form.
  */
-const ERRORS: Record<string, string> = {
-  invalid_comment:
-    'Please check the form: a comment, your name and a valid email address are needed.',
-  author_required: 'Please give your name and email address.',
-  rate_limited: 'You’re commenting very quickly. Please wait a minute and try again.',
-  duplicate_comment: 'You’ve already posted that comment.',
-  comments_closed: 'Comments are closed on this post.',
-  unauthenticated: 'Please sign in to comment.',
-  parent_not_found: 'The comment you replied to is no longer there.',
-  thread_too_deep: 'That conversation can’t go any deeper. Please reply further up.',
+export const errorMessage = (code: string, lang?: string | null): string => {
+  const words = wordsFor(lang).comments
+  return words.errors[code] ?? words.genericError
 }
 
-export const GENERIC_ERROR = 'Your comment couldn’t be posted. Please try again.'
+export const genericError = (lang?: string | null): string => wordsFor(lang).comments.genericError
 
-export const errorMessage = (code: string): string => ERRORS[code] ?? GENERIC_ERROR
+/** The English message for a failure with no code. */
+export const GENERIC_ERROR = genericError()
 
-export const NOTICES = {
-  pending: 'Thank you. Your comment will appear once it has been approved.',
-  approved: 'Thank you. Your comment has been posted.',
-} as const
+export const NOTICES = wordsFor().comments.notices
 
 export type NoticeKind = keyof typeof NOTICES
+
+export const noticeText = (kind: NoticeKind, lang?: string | null): string =>
+  wordsFor(lang).comments.notices[kind]

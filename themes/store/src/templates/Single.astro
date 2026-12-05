@@ -7,7 +7,7 @@ import {
 } from '@funa-cms/core-sdk'
 import Cover from '@funa-cms/theme-kit/Cover.astro'
 import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
-import { readingLabel } from '@funa-cms/theme-kit/helpers.ts'
+import { editable, readingLabel } from '@funa-cms/theme-kit/helpers.ts'
 import Picture from '@funa-cms/theme-kit/Picture.astro'
 import ShareLinks from '@funa-cms/theme-kit/ShareLinks.astro'
 import Layout from '../components/Layout.astro'
@@ -29,6 +29,7 @@ const dir = own.dir !== site.direction ? own.dir : undefined
 const title = post.title || 'Untitled'
 const tags = post.terms.filter((term) => term.path !== post.category?.path)
 const alike = (route.related.length > 0 ? route.related : page.recent).slice(0, 4)
+const shows = page.theme.layout.post
 ---
 
 <Layout page={page} wide={post.designed}>
@@ -74,7 +75,7 @@ const alike = (route.related.length > 0 ? route.related : page.recent).slice(0, 
                 <Cover class="st-product-cover" item={post} ratio="1/1" sizes="(min-width: 60rem) 36rem, 100vw" label />
               )}
             </div>
-            <div class="st-product-info">
+            <div class="st-product-info" {...editable('post', 'post')}>
               {post.category && (
                 <p class="st-kicker">
                   <a href={post.category.path}>{post.category.name}</a>
@@ -111,7 +112,7 @@ const alike = (route.related.length > 0 ? route.related : page.recent).slice(0, 
                   ))}
                 </p>
               )}
-              {post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} class="st-share" />}
+              {shows.share && post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} class="st-share" />}
             </div>
           </div>
         </div>
@@ -126,7 +127,7 @@ const alike = (route.related.length > 0 ? route.related : page.recent).slice(0, 
     )
   }
   {
-    !isPage && !post.designed && alike.length > 0 && (
+    !isPage && !post.designed && shows.related && alike.length > 0 && (
       <section class="st-container st-section st-alike" aria-labelledby="st-alike-title">
         <div class="st-shelf-head">
           <h2 id="st-alike-title">You may also like</h2>

@@ -1,0 +1,19 @@
+{
+  "name": "@funa-cms/theme-dhivehi",
+  "version": "1.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-thaana": "^5.3.0",
+    "@funa-cms/core-sdk": "workspace:*",
+    "@funa-cms/shared": "workspace:*",
+    "@funa-cms/theme-kit": "workspace:*"
+  },
+  "peerDependencies": {
+    "astro": "^7.4.7"
+  }
+}

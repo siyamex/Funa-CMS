@@ -20,6 +20,7 @@
     "@funa-cms/theme-agency": "workspace:*",
     "@funa-cms/shared": "workspace:*",
     "@funa-cms/theme-default": "workspace:*",
+    "@funa-cms/theme-dhivehi": "workspace:*",
     "@funa-cms/theme-folio": "workspace:*",
     "@funa-cms/theme-gazette": "workspace:*",
     "@funa-cms/theme-harbor": "workspace:*",

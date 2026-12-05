@@ -1,0 +1,49 @@
+---
+import type { ThemeListItem, ThemePage } from '@funa-cms/core-sdk'
+import PostCard from '@funa-cms/theme-kit/PostCard.astro'
+import { LANG, words } from '../words'
+
+/** The column beside a list or a story: the latest news, numbered, and the sections to browse. */
+interface Props {
+  page: ThemePage
+  /** Leaves out a story already on the page. */
+  except?: string
+}
+
+const { page, except } = Astro.props
+const latest: ThemeListItem[] = page.recent.filter((item) => item.id !== except).slice(0, 5)
+---
+
+<aside class="dh-sidebar" aria-label={words.moreToRead}>
+  {
+    latest.length > 0 && (
+      <section class="dh-side-block">
+        <h2 class="dh-block-title">{words.latest}</h2>
+        <ol class="dh-ranked">
+          {latest.map((item) => (
+            <li>
+              <PostCard item={item} site={page.site} lang={LANG} layout="compact" level={3} meta={['date']} />
+            </li>
+          ))}
+        </ol>
+      </section>
+    )
+  }
+  {
+    page.topics.length > 0 && (
+      <section class="dh-side-block dh-topics">
+        <h2 class="dh-block-title">{words.sections}</h2>
+        <ul>
+          {page.topics.map((topic) => (
+            <li>
+              <a href={topic.path}>
+                <span>{topic.name}</span>
+                <span class="dh-count">{topic.count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</aside>

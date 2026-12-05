@@ -2,7 +2,7 @@
 import { pageLanguage, type RenderableRoute, type TemplateProps } from '@funa-cms/core-sdk'
 import AuthorBox from '@funa-cms/theme-kit/AuthorBox.astro'
 import Comments from '@funa-cms/theme-kit/comments/Comments.astro'
-import { initialsOf } from '@funa-cms/theme-kit/helpers.ts'
+import { editable, initialsOf } from '@funa-cms/theme-kit/helpers.ts'
 import Picture from '@funa-cms/theme-kit/Picture.astro'
 import PostMeta from '@funa-cms/theme-kit/PostMeta.astro'
 import PostNav from '@funa-cms/theme-kit/PostNav.astro'
@@ -28,6 +28,7 @@ const dir = own.dir !== site.direction ? own.dir : undefined
 const title = post.title || 'Untitled'
 const section = isPage ? null : post.category
 const topics = post.terms.filter((term) => term.path !== section?.path)
+const shows = page.theme.layout.post
 ---
 
 <Layout page={page} wide={post.designed}>
@@ -65,8 +66,8 @@ const topics = post.terms.filter((term) => term.path !== section?.path)
           </figure>
         )}
         <div class={isPage ? 'gz-article-layout gz-article-layout-page' : 'gz-article-layout'}>
-          <div class="gz-article-main" data-fk-article>
-            {!isPage && <ReadingProgress />}
+          <div class="gz-article-main" data-fk-article {...editable('post', 'post')}>
+            {!isPage && shows.readingBar && <ReadingProgress />}
             <div class={isPage ? 'gz-body' : 'gz-body gz-body-story'} set:html={post.contentHtml} />
             {!isPage && (
               <footer class="gz-article-footer">
@@ -80,9 +81,9 @@ const topics = post.terms.filter((term) => term.path !== section?.path)
                     ))}
                   </p>
                 )}
-                {post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} />}
-                {post.author && <AuthorBox author={post.author} />}
-                <PostNav previous={route.previous} next={route.next} />
+                {shows.share && post.path && <ShareLinks siteUrl={site.url} path={post.path} title={title} />}
+                {shows.authorBox && post.author && <AuthorBox author={post.author} />}
+                {shows.postNav && <PostNav previous={route.previous} next={route.next} />}
               </footer>
             )}
           </div>
@@ -99,7 +100,7 @@ const topics = post.terms.filter((term) => term.path !== section?.path)
     )
   }
   {
-    !isPage && !post.designed && (route.related.length > 0 || page.recent.length > 0) && (
+    !isPage && !post.designed && shows.related && (route.related.length > 0 || page.recent.length > 0) && (
       <div class="gz-more">
         <RelatedPosts related={route.related} recent={page.recent} site={site} title="More stories" />
       </div>

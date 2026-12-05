@@ -4,6 +4,7 @@ import {
   type Actor,
   canEditPost,
   canReadPost,
+  defaultThemeLayout,
   identifierSchema,
   MAX_PREVIEW_LINKS_PER_POST,
   PREVIEW_PARAM,
@@ -12,7 +13,9 @@ import {
   previewLinkCreateSchema,
   STYLE_PREVIEW_MINUTES,
   STYLE_PREVIEW_PARAM,
+  type ThemeLayout,
   type ThemeStyleChoice,
+  themeLayoutOf,
   themeStyleChoiceOf,
 } from '@funa-cms/shared'
 import { and, asc, count, eq, gt, lte } from 'drizzle-orm'
@@ -178,7 +181,12 @@ export async function postForPreview(queries: CommonQueries, token: string): Pro
 export interface StylePreview {
   slug: string
   options: ThemeStyleChoice
+  /** How the theme's pages are arranged, as the theme editor has them, saved or not. */
+  layout: ThemeLayout
 }
+
+/** Room for a page's worth of sections in the address, with its signature. */
+const MAX_STYLE_TOKEN = 8192
 
 /** Kept apart from anything else signed with the same secret. */
 const STYLE_PURPOSE = 'funa-cms:style-preview:v1'
@@ -194,13 +202,18 @@ const hmacKey = (secret: string) =>
 /** A token for `?style-preview=`, good for a short while, carrying the look to show. */
 export async function signStylePreview(
   runtime: Runtime,
-  look: StylePreview,
+  look: Omit<StylePreview, 'layout'> & { layout?: ThemeLayout },
   now = Date.now(),
 ): Promise<{ token: string; param: string; expiresAt: Date }> {
   const expiresAt = new Date(now + STYLE_PREVIEW_MINUTES * 60_000)
   const payload = base64url(
     encoder.encode(
-      JSON.stringify({ t: look.slug, o: themeStyleChoiceOf(look.options), e: expiresAt.getTime() }),
+      JSON.stringify({
+        t: look.slug,
+        o: themeStyleChoiceOf(look.options),
+        l: look.layout ?? defaultThemeLayout,
+        e: expiresAt.getTime(),
+      }),
     ),
   )
   const key = await hmacKey(runtime.config.authSecret)
@@ -216,7 +229,7 @@ export async function verifyStylePreview(
   token: string,
   now = Date.now(),
 ): Promise<StylePreview | null> {
-  if (token.length > 2048) return null
+  if (token.length > MAX_STYLE_TOKEN) return null
   const [payload, signatureText, extra] = token.split('.')
   if (!payload || !signatureText || extra !== undefined) return null
   const signature = fromBase64url(signatureText)
@@ -238,8 +251,8 @@ export async function verifyStylePreview(
   } catch {
     return null
   }
-  const { t, o, e } = (data ?? {}) as { t?: unknown; o?: unknown; e?: unknown }
+  const { t, o, l, e } = (data ?? {}) as { t?: unknown; o?: unknown; l?: unknown; e?: unknown }
   if (typeof e !== 'number' || e <= now) return null
   if (typeof t !== 'string' || !identifierSchema.safeParse(t).success) return null
-  return { slug: t, options: themeStyleChoiceOf(o) }
+  return { slug: t, options: themeStyleChoiceOf(o), layout: themeLayoutOf({ layout: l }) }
 }

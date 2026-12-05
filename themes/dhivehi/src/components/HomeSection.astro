@@ -1,0 +1,179 @@
+---
+import type { ThemeListItem, ThemeListing, ThemePage } from '@funa-cms/core-sdk'
+import type { HomeSection } from '@funa-cms/shared'
+import {
+  byCategory,
+  editable,
+  findMenuLink,
+  paragraphsOf,
+  sectionAnchor,
+} from '@funa-cms/theme-kit/helpers.ts'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import PostCard from '@funa-cms/theme-kit/PostCard.astro'
+import { LANG, words } from '../words'
+
+/**
+ * One of the front page's sections, as arranged in the theme editor: the lead story with the next
+ * ones numbered beside it, the news by section, the sections to browse, an editor's note, an
+ * invitation, or words of the site's own.
+ */
+interface Props {
+  section: HomeSection
+  page: ThemePage
+  listing: ThemeListing
+  posts: { lead: ThemeListItem | null; side: ThemeListItem[]; rest: ThemeListItem[] }
+}
+
+const { section, page, listing, posts } = Astro.props
+const { site } = page
+const contact = findMenuLink(
+  [...(page.menus['primary'] ?? []), ...(page.menus['footer'] ?? [])],
+  /contact|ގުޅު/i,
+)
+const marks = { id: sectionAnchor(section), ...editable(section.id, section.type) }
+const desks = section.type === 'latest' ? byCategory(posts.rest) : []
+const loose = section.type === 'latest' ? posts.rest.filter((item) => item.category === null) : []
+const columns = [
+  ...desks,
+  ...(loose.length > 0 ? [{ name: words.otherNews, path: '', items: loose }] : []),
+]
+// With few stories, one desk of them all reads better than several almost empty ones.
+const oneDesk = section.type === 'latest' && posts.rest.length <= 4
+---
+
+{
+  section.type === 'intro' && (
+    <section class="dh-note" {...marks}>
+      <p class="dh-kicker">{words.fromTheEditor}</p>
+      <h2 class="dh-note-title">{section.settings.heading || site.tagline || words.welcome(site.title)}</h2>
+      {section.settings.text && <p class="dh-note-text">{section.settings.text}</p>}
+      {section.settings.buttonLabel && section.settings.buttonUrl && (
+        <a class="dh-button" href={section.settings.buttonUrl}>
+          {section.settings.buttonLabel} <span class="dh-arrow" aria-hidden="true">←</span>
+        </a>
+      )}
+    </section>
+  )
+}
+{
+  section.type === 'featured' && posts.lead && (
+    <section class="dh-top" aria-label={words.topStories} {...marks}>
+      <PostCard
+        item={posts.lead}
+        site={site}
+        lang={LANG}
+        layout="overlay"
+        level={2}
+        eager
+        class="dh-lead"
+        ratio="16/10"
+        sizes="(min-width: 64rem) 46rem, 100vw"
+        meta={['category', 'date', 'reading']}
+      />
+      {posts.side.length > 0 && (
+        <div class="dh-headlines">
+          <h2 class="dh-block-title">{section.settings.title || words.important}</h2>
+          <ol class="dh-ranked">
+            {posts.side.map((item) => (
+              <li>
+                <PostCard item={item} site={site} lang={LANG} layout="compact" level={3} meta={['category', 'date']} />
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </section>
+  )
+}
+{
+  section.type === 'latest' && (
+    <section class="dh-latest" aria-label={section.settings.title || words.latest} {...marks}>
+      <h2 class="dh-block-title">{section.settings.title || words.latest}</h2>
+      {oneDesk ? (
+        posts.rest.length > 0 && (
+          <div class="dh-grid">
+            {posts.rest.map((item) => (
+              <PostCard item={item} site={site} lang={LANG} level={3} class="dh-story" meta={['category', 'date']} />
+            ))}
+          </div>
+        )
+      ) : (
+        <div class="dh-desks">
+          {columns.map((column) => {
+            const id = `${marks.id}-${(column.path || 'more').replace(/[^a-z0-9]+/gi, '-')}`
+            const [top, ...others] = column.items
+            return (
+              <section class="dh-desk" aria-labelledby={id}>
+                <h3 class="dh-desk-title" id={id}>
+                  {column.path ? (
+                    <a href={column.path}>
+                      {column.name} <span class="dh-arrow" aria-hidden="true">←</span>
+                    </a>
+                  ) : (
+                    column.name
+                  )}
+                </h3>
+                {top && <PostCard item={top} site={site} lang={LANG} level={4} class="dh-story" meta={['date', 'reading']} />}
+                {others.length > 0 && (
+                  <ul class="dh-desk-more">
+                    {others.map((item) => (
+                      <li>
+                        <PostCard item={item} site={site} lang={LANG} layout="compact" level={4} meta={['date']} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )
+          })}
+        </div>
+      )}
+      {listing.items.length === 0 && <p class="dh-empty">{words.nothingYet}</p>}
+      <Pagination listing={listing} lang={LANG} />
+    </section>
+  )
+}
+{
+  section.type === 'topics' && page.topics.length > 0 && (
+    <nav class="dh-topics" aria-label={section.settings.title || words.sections} {...marks}>
+      <h2 class="dh-block-title">{section.settings.title || words.sections}</h2>
+      <ul>
+        {page.topics.map((topic) => (
+          <li>
+            <a href={topic.path}>
+              <span>{topic.name}</span>
+              <span class="dh-count">{topic.count}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}
+{
+  section.type === 'cta' && (
+    <section class="dh-cta" {...marks}>
+      <div>
+        <h2 class="dh-cta-title">{section.settings.heading || words.haveAStory}</h2>
+        <p class="dh-cta-text">{section.settings.text || words.shareYourStory}</p>
+      </div>
+      {(section.settings.buttonUrl || contact) && (
+        <a class="dh-button dh-button-light" href={section.settings.buttonUrl || contact?.href}>
+          {section.settings.buttonLabel || words.contact}
+        </a>
+      )}
+    </section>
+  )
+}
+{
+  section.type === 'text' && (
+    <section class="dh-text" {...marks}>
+      {section.settings.heading && <h2 class="dh-block-title">{section.settings.heading}</h2>}
+      <div class="dh-body">
+        {paragraphsOf(section.settings.text).map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+      </div>
+    </section>
+  )
+}

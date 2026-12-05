@@ -5,7 +5,7 @@ import BlockScripts from '@funa-cms/theme-kit/BlockScripts.astro'
 import Brand from '@funa-cms/theme-kit/Brand.astro'
 import CustomCss from '@funa-cms/theme-kit/CustomCss.astro'
 import HeadTags from '@funa-cms/theme-kit/HeadTags.astro'
-import { findMenuLink } from '@funa-cms/theme-kit/helpers.ts'
+import { editable, findMenuLink } from '@funa-cms/theme-kit/helpers.ts'
 import Menu from '@funa-cms/theme-kit/Menu.astro'
 import MobileMenu from '@funa-cms/theme-kit/MobileMenu.astro'
 import NavMenu from '@funa-cms/theme-kit/NavMenu.astro'
@@ -34,6 +34,7 @@ const primary = page.menus['primary'] ?? []
 const footer = page.menus['footer'] ?? []
 const contact = findMenuLink([...primary, ...footer], /contact/i)
 const year = new Date().getUTCFullYear()
+const { header, footer: footerShows } = page.theme.layout
 ---
 
 <!doctype html>
@@ -53,11 +54,15 @@ const year = new Date().getUTCFullYear()
       page.parts.header ? (
         <SitePart part="header" html={page.parts.header} />
       ) : (
-        <header class="fo-header" data-fk-header>
+        <header
+          class="fo-header"
+          data-fk-header={header.sticky ? '' : undefined}
+          {...editable('header', 'header')}
+        >
           <div class="fo-wrap fo-header-row">
             <Brand site={site} />
             {primary.length > 0 && <NavMenu items={primary} label="Main" class="fo-nav" />}
-            <MobileMenu items={primary} site={site} />
+            <MobileMenu items={primary} site={site} search={header.search} />
           </div>
         </header>
       )
@@ -69,8 +74,9 @@ const year = new Date().getUTCFullYear()
       page.parts.footer ? (
         <SitePart part="footer" html={page.parts.footer} />
       ) : (
-        <footer class="fo-footer">
+        <footer class="fo-footer" {...editable('footer', 'footer')}>
           <div class="fo-wrap">
+            {footerShows.invite && (
             <div class="fo-footer-hello">
               <p class="fo-footer-kicker">Have a project in mind?</p>
               {contact ? (
@@ -81,9 +87,10 @@ const year = new Date().getUTCFullYear()
                 <p class="fo-footer-big">{site.title}</p>
               )}
             </div>
+            )}
             <div class="fo-footer-row">
-              <SocialLinks site={site} labels />
-              {footer.length > 0 && (
+              {footerShows.about && <SocialLinks site={site} labels />}
+              {footerShows.menu && footer.length > 0 && (
                 <nav class="fo-footer-menu" aria-label="Footer">
                   <Menu items={footer} />
                 </nav>

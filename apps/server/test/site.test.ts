@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { engineNames, removeDir } from '@funa-cms/db/testing'
-import { newId } from '@funa-cms/shared'
+import { defaultThemeLayout, newId } from '@funa-cms/shared'
 import { createMemoryStore } from '../src/cache/store'
 import { createSharpProcessor } from '../src/media/sharp'
 import { createLocalStorage } from '../src/media/storage-local'
@@ -188,6 +188,7 @@ describe.each(engineNames)('%s', (name) => {
         slug: 'harbor',
         options: { palette: 'sunrise', accent: '#AA3300' },
         fonts: [],
+        layout: defaultThemeLayout,
       })
     } finally {
       await send('PUT', '/api/settings/theme.active', { value: { slug: 'default', options: {} } })

@@ -1,15 +1,17 @@
 ---
 import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
-import { byCategory } from '@funa-cms/theme-kit/helpers.ts'
+import { frontPosts, homeSections } from '@funa-cms/theme-kit/helpers.ts'
 import Pagination from '@funa-cms/theme-kit/Pagination.astro'
 import PostCard from '@funa-cms/theme-kit/PostCard.astro'
 import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
+import HomeSection from '../components/HomeSection.astro'
 import Layout from '../components/Layout.astro'
 import Sidebar from '../components/Sidebar.astro'
+import { sections } from '../sections'
 
 /**
- * The front page leads with its newest story beside a numbered column of the next headlines, then the
- * rest by section. Sections, authors and later pages are ruled lists beside a sidebar.
+ * The front page is drawn from its sections, as arranged in the theme editor. Sections, authors and
+ * later pages are ruled lists beside a sidebar.
  */
 type Props = TemplateProps<Exclude<RenderableRoute, { kind: 'post' } | { kind: 'notFound' }>>
 
@@ -17,11 +19,9 @@ const { page, route } = Astro.props
 const { site } = page
 const { listing } = route
 const front = route.kind === 'home' && listing.page === 1
-const lead = front ? listing.items[0] : undefined
-const headlines = front ? listing.items.slice(1, 5) : []
-const rest = front ? listing.items.slice(5) : listing.items
-const sections = front ? byCategory(rest) : []
-const loose = front ? rest.filter((item) => item.category === null) : []
+const drawn = front ? homeSections(page.theme.layout, sections) : []
+const posts = frontPosts(listing.items, drawn, front)
+const rest = listing.items
 
 const heading =
   route.kind === 'search'
@@ -57,70 +57,10 @@ const empty =
     {description && <p class="gz-section-description">{description}</p>}
   </header>
   {route.kind === 'search' && <SearchForm query={route.query} />}
-  {listing.items.length === 0 && <p class="gz-empty">{empty}</p>}
+  {!front && listing.items.length === 0 && <p class="gz-empty">{empty}</p>}
   {
     front ? (
-      <>
-        {lead && (
-          <section class="gz-top" aria-label="Top stories">
-            <PostCard
-              item={lead}
-              site={site}
-              level={2}
-              eager
-              class="gz-story gz-lead"
-              ratio="16/9"
-              sizes="(min-width: 64rem) 46rem, 100vw"
-              meta={['category', 'author', 'date', 'reading']}
-            />
-            {headlines.length > 0 && (
-              <div class="gz-headlines">
-                <h2 class="gz-side-title">Latest headlines</h2>
-                <ol class="gz-ranked">
-                  {headlines.map((item) => (
-                    <li>
-                      <PostCard item={item} site={site} layout="compact" level={3} meta={['category', 'date']} class="gz-story" />
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )}
-          </section>
-        )}
-        {(sections.length > 0 || loose.length > 0) && (
-          <div class="gz-desks">
-            {[...sections, ...(loose.length > 0 ? [{ name: 'More stories', path: '', items: loose }] : [])].map(
-              (section) => {
-                const id = `gz-desk-${(section.path || 'more').replace(/[^a-z0-9]+/gi, '-')}`
-                const [top, ...others] = section.items
-                return (
-                  <section class="gz-desk" aria-labelledby={id}>
-                    <h2 class="gz-desk-title" id={id}>
-                      {section.path ? (
-                        <a href={section.path}>
-                          {section.name} <span aria-hidden="true">→</span>
-                        </a>
-                      ) : (
-                        section.name
-                      )}
-                    </h2>
-                    {top && <PostCard item={top} site={site} level={3} class="gz-story" meta={['author', 'date']} />}
-                    {others.length > 0 && (
-                      <ul class="gz-desk-more">
-                        {others.map((item) => (
-                          <li>
-                            <PostCard item={item} site={site} layout="compact" level={3} meta={['date']} class="gz-story" />
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-                )
-              },
-            )}
-          </div>
-        )}
-      </>
+      drawn.map((section) => <HomeSection section={section} page={page} listing={listing} posts={posts} />)
     ) : (
       rest.length > 0 && (
         <div class="gz-columns">
@@ -144,5 +84,5 @@ const empty =
       )
     )
   }
-  <Pagination listing={listing} />
+  {!front && <Pagination listing={listing} />}
 </Layout>

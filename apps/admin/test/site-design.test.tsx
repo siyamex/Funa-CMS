@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
-import { type Role, STYLE_PREVIEW_PARAM, THEMES_PATH } from '@funa-cms/shared'
+import { defaultThemeLayout, type Role, STYLE_PREVIEW_PARAM, THEMES_PATH } from '@funa-cms/shared'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { verifyStylePreview } from '../../server/src/services/previews'
@@ -251,6 +251,7 @@ describe('the live preview under Theme', () => {
     expect(await verifyStylePreview(server.runtime, tokenOf(frame))).toEqual({
       slug: 'default',
       options: {},
+      layout: defaultThemeLayout,
     })
 
     await userEvent.click(screen.getByRole('radio', { name: /Quiet/ }))
@@ -263,7 +264,7 @@ describe('the live preview under Theme', () => {
             server.runtime,
             tokenOf(screen.getByTitle('Preview of the website') as HTMLIFrameElement),
           ),
-        ).toEqual({ slug: 'quiet', options: { palette: 'dusk' } }),
+        ).toEqual({ slug: 'quiet', options: { palette: 'dusk' }, layout: defaultThemeLayout }),
       { timeout: 5000 },
     )
     // And the site shows it to whoever holds the signed address, while visitors see what's saved.

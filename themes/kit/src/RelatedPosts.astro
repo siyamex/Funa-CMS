@@ -1,6 +1,7 @@
 ---
 import type { ThemeListItem, ThemeSite } from '@funa-cms/core-sdk'
 import PostCard from './PostCard.astro'
+import { wordsFor } from './words'
 
 /**
  * "Keep reading": the posts sharing a category or tag with this one, or, for a post with none, the
@@ -13,9 +14,18 @@ interface Props {
   site: ThemeSite
   title?: string
   class?: string
+  /** The language to speak, such as `dv`; English when left out. */
+  lang?: string | undefined
 }
 
-const { related, recent, site, title = 'Keep reading', class: className } = Astro.props
+const {
+  related,
+  recent,
+  site,
+  lang,
+  title = wordsFor(lang).keepReading,
+  class: className,
+} = Astro.props
 const items = (related.length > 0 ? related : recent).slice(0, 3)
 ---
 
@@ -27,7 +37,7 @@ const items = (related.length > 0 ? related : recent).slice(0, 3)
       </h2>
       <div class="fk-related-grid">
         {items.map((item) => (
-          <PostCard item={item} site={site} level={3} excerpt={false} sizes="(min-width: 64rem) 20rem, (min-width: 40rem) 30vw, 100vw" />
+          <PostCard item={item} site={site} level={3} excerpt={false} lang={lang} sizes="(min-width: 64rem) 20rem, (min-width: 40rem) 30vw, 100vw" />
         ))}
       </div>
     </section>

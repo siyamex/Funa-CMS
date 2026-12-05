@@ -1,0 +1,85 @@
+---
+import type { RenderableRoute, TemplateProps } from '@funa-cms/core-sdk'
+import { frontPosts, homeSections } from '@funa-cms/theme-kit/helpers.ts'
+import Pagination from '@funa-cms/theme-kit/Pagination.astro'
+import PostCard from '@funa-cms/theme-kit/PostCard.astro'
+import SearchForm from '@funa-cms/theme-kit/SearchForm.astro'
+import HomeSection from '../components/HomeSection.astro'
+import Layout from '../components/Layout.astro'
+import Sidebar from '../components/Sidebar.astro'
+import { sections } from '../sections'
+import { LANG, words } from '../words'
+
+/**
+ * The front page is drawn from its sections, as arranged in the theme editor. A section's news, a
+ * reporter's, search results and later pages are a list beside the sidebar.
+ */
+type Props = TemplateProps<Exclude<RenderableRoute, { kind: 'post' } | { kind: 'notFound' }>>
+
+const { page, route } = Astro.props
+const { site } = page
+const { listing } = route
+const front = route.kind === 'home' && listing.page === 1
+const drawn = front ? homeSections(page.theme.layout, sections) : []
+const posts = frontPosts(listing.items, drawn, front)
+
+const heading =
+  route.kind === 'search'
+    ? route.query
+      ? words.resultsFor(route.query)
+      : words.search
+    : route.kind === 'term'
+      ? route.term.name
+      : route.kind === 'author'
+        ? route.author.name
+        : route.kind === 'archive'
+          ? route.postType.plural
+          : words.latest
+const kicker =
+  route.kind === 'term' ? route.taxonomy.name : route.kind === 'author' ? words.reporter : null
+const description = route.kind === 'term' ? route.term.description : null
+const later = listing.page > 1 ? words.page(listing.page) : null
+const empty =
+  route.kind === 'search' ? (route.query ? words.noResults : words.lookingFor) : words.nothingYet
+---
+
+<Layout page={page}>
+  <header class={front ? 'dh-page-head visually-hidden' : 'dh-page-head'}>
+    {kicker && <p class="dh-kicker">{kicker}</p>}
+    <h1>
+      {front ? site.title : heading}
+      {later && <span class="dh-page-number">{later}</span>}
+    </h1>
+    {description && <p class="dh-page-description">{description}</p>}
+  </header>
+  {route.kind === 'search' && <SearchForm query={route.query} lang={LANG} />}
+  {!front && listing.items.length === 0 && <p class="dh-empty">{empty}</p>}
+  {
+    front ? (
+      drawn.map((section) => <HomeSection section={section} page={page} listing={listing} posts={posts} />)
+    ) : (
+      listing.items.length > 0 && (
+        <div class="dh-columns">
+          <div class="dh-list">
+            {listing.items.map((item, index) => (
+              <PostCard
+                item={item}
+                site={site}
+                lang={LANG}
+                layout="row"
+                level={2}
+                class="dh-story"
+                eager={index === 0}
+                ratio="16/10"
+                sizes="(min-width: 40rem) 18rem, 100vw"
+                meta={['category', 'author', 'date', 'reading']}
+              />
+            ))}
+          </div>
+          <Sidebar page={page} />
+        </div>
+      )
+    )
+  }
+  {!front && <Pagination listing={listing} lang={LANG} />}
+</Layout>

@@ -1,5 +1,6 @@
 import { defineTheme } from '@funa-cms/core-sdk'
 import type { AstroComponentFactory } from 'astro/runtime/server/index.js'
+import { sections } from './sections'
 import { style } from './style'
 import Archive from './templates/Archive.astro'
 import Index from './templates/Index.astro'
@@ -20,6 +21,7 @@ export default defineTheme<AstroComponentFactory>({
     'For a shop or catalogue: a banner on the home page, products as picture-first cards, and each product on a page of its own. Featured images matter here.',
   menus: { primary: 'Main menu', footer: 'Footer' },
   style,
+  sections,
   templates: {
     index: Index,
     singular: Single,
