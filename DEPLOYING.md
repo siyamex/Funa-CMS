@@ -35,6 +35,12 @@ each does, is in [`.env.example`](.env.example).
 After the first start, open `BASE_URL/admin/`, enter the setup token, and create your account. The
 token stops working once an admin exists.
 
+## The quickest way: the released Docker images
+
+Save [deploy/docker-compose.yml](deploy/docker-compose.yml) (also attached to each release), put
+`BASE_URL` and `AUTH_SECRET` in a `.env` file beside it, and run `docker compose up -d`. Nothing to
+clone or build.
+
 ## Your own server, with Bun
 
 You need [Bun](https://bun.sh) 1.3 or newer, and about 1 GB of memory. On a fresh Linux machine:

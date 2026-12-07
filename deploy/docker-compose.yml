@@ -1,0 +1,88 @@
+# Funa CMS with Docker, from the ready-built images. Nothing to clone: save this file, put a .env file
+# beside it with at least these two lines,
+#
+#   BASE_URL=http://localhost:3000
+#   AUTH_SECRET=<at least 32 random characters>
+#
+# then run `docker compose up -d`, and `docker compose logs server` for the one-time setup token.
+# Open BASE_URL/admin/. The database and uploads are kept in the `data` volume.
+#
+# If an image can't be downloaded, Docker builds it from the same version of the source instead.
+#
+# For PostgreSQL instead of the built-in SQLite, start with `--profile postgres` and set
+#   DATABASE_URL=postgres://funa_cms:<password>@postgres:5432/funa_cms
+#   POSTGRES_PASSWORD=<password>
+
+name: funa-cms
+
+services:
+  server:
+    image: ghcr.io/siyamex/funa-cms-server:${FUNA_CMS_VERSION:-0.1.0}
+    build:
+      context: https://github.com/siyamex/Funa-CMS.git#v${FUNA_CMS_VERSION:-0.1.0}
+      target: server
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      BASE_URL: ${BASE_URL:?Set BASE_URL to the site's public address}
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET to at least 32 random characters}
+      SETUP_TOKEN: ${SETUP_TOKEN:-}
+      DATABASE_URL: ${DATABASE_URL:-file:/data/site.db}
+      DATABASE_AUTH_TOKEN: ${DATABASE_AUTH_TOKEN:-}
+      SITE_URL: http://site:4321
+      TRUSTED_ORIGINS: ${TRUSTED_ORIGINS:-}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
+      # Behind a reverse proxy, the header it puts the reader's address in, such as x-forwarded-for.
+      TRUST_PROXY_HEADER: ${TRUST_PROXY_HEADER:-}
+      MEDIA_MAX_UPLOAD_MB: ${MEDIA_MAX_UPLOAD_MB:-20}
+      MEDIA_STORAGE: ${MEDIA_STORAGE:-}
+      MEDIA_PUBLIC_URL: ${MEDIA_PUBLIC_URL:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      MAIL_PROVIDER: ${MAIL_PROVIDER:-none}
+      MAIL_API_KEY: ${MAIL_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      CACHE_STORE: ${CACHE_STORE:-}
+      REDIS_URL: ${REDIS_URL:-}
+    volumes:
+      - data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+
+  site:
+    image: ghcr.io/siyamex/funa-cms-site:${FUNA_CMS_VERSION:-0.1.0}
+    build:
+      context: https://github.com/siyamex/Funa-CMS.git#v${FUNA_CMS_VERSION:-0.1.0}
+      target: site
+    restart: unless-stopped
+    environment:
+      API_URL: http://server:3000
+    depends_on:
+      - server
+
+  postgres:
+    image: postgres:17
+    profiles: [postgres]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: funa_cms
+      POSTGRES_DB: funa_cms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U funa_cms -d funa_cms"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  data:
+  postgres:

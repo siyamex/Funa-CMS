@@ -201,18 +201,22 @@
       <section id="install">
         <div class="wrap narrow">
           <h2>Install in a few minutes</h2>
-          <p class="intro">You need <a href="https://bun.sh">Bun</a> 1.3 or newer.</p>
-          <pre><code>git clone https://github.com/siyamex/Funa-CMS.git
-cd Funa-CMS
-bun install
-cp .env.example .env      # then set AUTH_SECRET
-bun run --filter @funa-cms/admin build
-bun run --filter @funa-cms/site build
-bun run --filter @funa-cms/site start      # the website
-bun run --filter @funa-cms/server start    # in a second terminal</code></pre>
+          <p class="intro">
+            With Docker. Download
+            <a href="https://github.com/siyamex/Funa-CMS/releases/latest/download/docker-compose.yml"
+              >docker-compose.yml</a
+            >
+            into an empty folder.
+          </p>
+          <pre><code># a .env file beside it
+BASE_URL=http://localhost:3000
+AUTH_SECRET=replace-with-at-least-32-random-characters
+
+docker compose up -d
+docker compose logs server    # the one-time setup token</code></pre>
           <p>
-            Then open <code>http://localhost:3000/admin/</code> and enter the setup token the server
-            prints. Docker and Cloudflare Workers are covered in the
+            Then open <code>http://localhost:3000/admin/</code> and enter the token. Running from
+            source, or on Cloudflare Workers? See the
             <a href="https://github.com/siyamex/Funa-CMS/blob/main/DEPLOYING.md">deployment guide</a>.
           </p>
           <p class="note">
