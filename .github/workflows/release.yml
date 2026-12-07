@@ -28,7 +28,7 @@ jobs:
           echo "FUNA_CMS_VERSION=$version" >> "$GITHUB_ENV"
           for target in server site; do
             image="ghcr.io/siyamex/funa-cms-$target"
-            docker build --target "$target" \
+            docker build --provenance=false --target "$target" \
               --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
               --label "org.opencontainers.image.version=$version" \
               --label "org.opencontainers.image.licenses=GPL-3.0-or-later" \
@@ -52,8 +52,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          # One tag at a time, with more than one try, and the registry's words kept where they show.
+          push() {
+            for attempt in 1 2 3; do
+              if output=$(docker push "$1" 2>&1); then echo "$output"; return 0; fi
+              echo "$output"
+              echo "::warning::Pushing $1, try $attempt: $(echo "$output" | tail -n 3 | tr '\n' ' ')"
+              sleep 10
+            done
+            return 1
+          }
           for target in server site; do
-            docker push --all-tags "ghcr.io/siyamex/funa-cms-$target"
+            push "ghcr.io/siyamex/funa-cms-$target:$FUNA_CMS_VERSION"
+            push "ghcr.io/siyamex/funa-cms-$target:latest"
           done
 
       - name: Publish
