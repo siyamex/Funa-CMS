@@ -29,7 +29,7 @@ import { idOf, nodeAt, pathOf, setAttrs } from './model'
  * mixed until it's set.
  */
 
-const PROPERTY_LABELS: Record<DesignProperty, string> = {
+export const PROPERTY_LABELS: Record<DesignProperty, string> = {
   marginTop: 'Space above',
   marginBottom: 'Space below',
   paddingTop: 'Padding top',
@@ -51,6 +51,14 @@ const PROPERTY_LABELS: Record<DesignProperty, string> = {
   shadow: 'Shadow',
   maxWidth: 'Widest it goes',
   place: 'Position',
+  width: 'Width',
+  minHeight: 'Least height',
+  opacity: 'Opacity',
+  gradient: 'Gradient',
+  cornerTopStart: 'Corner at the top start',
+  cornerTopEnd: 'Corner at the top end',
+  cornerBottomStart: 'Corner at the bottom start',
+  cornerBottomEnd: 'Corner at the bottom end',
 }
 
 const SPACE = {
@@ -71,7 +79,7 @@ const COLORS: Record<string, string> = {
 }
 
 /** What each choice is called here. A colour of one's own is shown as its code. */
-const CHOICE_LABELS: Record<DesignProperty, Record<string, string>> = {
+export const CHOICE_LABELS: Record<DesignProperty, Record<string, string>> = {
   marginTop: SPACE,
   marginBottom: SPACE,
   paddingTop: SPACE,
@@ -119,6 +127,15 @@ const CHOICE_LABELS: Record<DesignProperty, Record<string, string>> = {
   shadow: { none: 'None', small: 'Small', medium: 'Medium', large: 'Large' },
   maxWidth: { narrow: 'Narrow', medium: 'Medium', wide: 'Wide', none: 'Full width' },
   place: { start: 'At the start', center: 'In the middle', end: 'At the end' },
+  // Set by typing a length, a number or two colours, which the new editor offers; not by choosing.
+  width: {},
+  minHeight: {},
+  opacity: {},
+  gradient: {},
+  cornerTopStart: {},
+  cornerTopEnd: {},
+  cornerBottomStart: {},
+  cornerBottomEnd: {},
 }
 
 const GROUPS: { title: string; properties: DesignProperty[] }[] = [

@@ -54,6 +54,10 @@ export const typeParity = [
   same<Same<Ins<typeof sqlite.formFiles>, Ins<typeof postgres.formFiles>>>(true),
   same<Same<Sel<typeof sqlite.postSearch>, Sel<typeof postgres.postSearch>>>(true),
   same<Same<Ins<typeof sqlite.postSearch>, Ins<typeof postgres.postSearch>>>(true),
+  same<Same<Sel<typeof sqlite.postDrafts>, Sel<typeof postgres.postDrafts>>>(true),
+  same<Same<Ins<typeof sqlite.postDrafts>, Ins<typeof postgres.postDrafts>>>(true),
+  same<Same<Sel<typeof sqlite.editLocks>, Sel<typeof postgres.editLocks>>>(true),
+  same<Same<Ins<typeof sqlite.editLocks>, Ins<typeof postgres.editLocks>>>(true),
 ]
 
 // -------------------------------------------------------------------------------------------------
@@ -111,10 +115,10 @@ describe('dialect parity', () => {
   const sqliteTables = tablesOf(sqlite)
   const postgresTables = tablesOf(postgres)
 
-  test('both dialects define the same 20 tables', () => {
+  test('both dialects define the same 22 tables', () => {
     const names = (tables: Table[]) => tables.map(getTableName).sort()
     expect(names(sqliteTables)).toEqual(names(postgresTables))
-    expect(sqliteTables.length).toBe(20)
+    expect(sqliteTables.length).toBe(22)
   })
 
   test.each(sqliteTables.map((t) => [getTableName(t), t] as const))('%s matches', (name, table) => {

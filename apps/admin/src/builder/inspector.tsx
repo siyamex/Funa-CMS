@@ -6,6 +6,7 @@ import {
   type AstNode,
   animations,
   choiceKinds,
+  countdownOf,
   counterOf,
   DEFAULT_HTML_HEIGHT,
   DEFAULT_MENU,
@@ -48,6 +49,8 @@ import {
   MIN_HTML_HEIGHT,
   MIN_MAP_ZOOM,
   mapPlaceOf,
+  momentFromField,
+  momentToField,
   noticeOf,
   noticeTones,
   parseMapPlace,
@@ -929,6 +932,8 @@ function ContentSettings({ node }: { node: AstNode }) {
       return <SocialSettings node={node} />
     case 'counter':
       return <CounterSettings node={node} />
+    case 'countdown':
+      return <CountdownSettings node={node} />
     case 'progressBar':
       return <ProgressSettings node={node} />
     case 'notice':
@@ -1566,6 +1571,48 @@ function CounterSettings({ node }: { node: AstNode }) {
         placeholder="Happy customers"
         check={tooLong(MAX_WIDGET_LABEL)}
         onChange={(label) => set({ label: label || undefined })}
+      />
+      <Choices
+        label="Alignment"
+        value={str(node.attrs, 'align') ?? 'start'}
+        options={ALIGN}
+        onChange={(align) => set({ align: align === 'start' ? undefined : align })}
+      />
+    </>
+  )
+}
+
+function CountdownSettings({ node }: { node: AstNode }) {
+  const set = useSet(node)
+  const countdown = countdownOf(node.attrs)
+  return (
+    <>
+      <label className="flex flex-col gap-1 text-xs font-medium">
+        Counts down to
+        <input
+          type="datetime-local"
+          className="input input-sm w-full"
+          value={momentToField(countdown.until)}
+          onChange={(event) => {
+            const until = momentFromField(event.target.value)
+            if (until) set({ until })
+          }}
+        />
+        <span className="font-normal opacity-70">In your own time zone.</span>
+      </label>
+      <TextSetting
+        label="Words above it"
+        value={countdown.label}
+        placeholder="Starts in"
+        check={tooLong(MAX_WIDGET_LABEL)}
+        onChange={(label) => set({ label: label || undefined })}
+      />
+      <TextSetting
+        label="When the time has come"
+        value={countdown.done}
+        placeholder="It has begun"
+        check={tooLong(MAX_WIDGET_LABEL)}
+        onChange={(done) => set({ done: done || undefined })}
       />
       <Choices
         label="Alignment"

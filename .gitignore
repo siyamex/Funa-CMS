@@ -19,3 +19,6 @@ data/
 *.log
 .DS_Store
 Thumbs.db
+
+# Browser test output
+e2e/.results/

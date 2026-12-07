@@ -195,6 +195,12 @@ export const Counter = atom(
   (attrs) => (text(attrs['label']) ? `Counter: ${text(attrs['label'])}` : 'Counter'),
 )
 
+export const Countdown = atom(
+  'countdown',
+  ['until', 'label', 'done', 'align', 'design'],
+  (attrs) => (text(attrs['label']) ? `Countdown: ${text(attrs['label'])}` : 'Countdown'),
+)
+
 export const ProgressBar = atom('progressBar', ['label', 'percent', 'design'], (attrs) =>
   text(attrs['label']) ? `Progress bar: ${text(attrs['label'])}` : 'Progress bar',
 )
@@ -370,6 +376,7 @@ export const layoutExtensions = [
   SocialLinks,
   Counter,
   ProgressBar,
+  Countdown,
   Notice,
   Rating,
   IconBox,

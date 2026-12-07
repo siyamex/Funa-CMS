@@ -67,7 +67,11 @@ const viewOf = (siteUrl: string, link: PreviewLink): PreviewLinkView => ({
 })
 
 /** Sharing a draft is for those who can change it: it shows what isn't public yet. */
-async function editablePost(queries: CommonQueries, actor: Actor, postId: string): Promise<Post> {
+export async function editablePost(
+  queries: CommonQueries,
+  actor: Actor,
+  postId: string,
+): Promise<Post> {
   const [post] = await queries.db
     .select()
     .from(queries.schema.posts)

@@ -518,6 +518,85 @@ function enhanceMeters(root: ParentNode): void {
   if (bars.length > 0) document.documentElement.classList.add('of-meters-ready')
 }
 
+/** Days, hours, minutes and seconds left, none of them below nothing. */
+export function remainingOf(milliseconds: number): [number, number, number, number] {
+  const seconds = Math.max(0, Math.floor(milliseconds / 1000))
+  return [
+    Math.floor(seconds / 86_400),
+    Math.floor(seconds / 3600) % 24,
+    Math.floor(seconds / 60) % 60,
+    seconds % 60,
+  ]
+}
+
+const UNITS = ['day', 'hour', 'minute', 'second'] as const
+
+/** A number and its unit's name, as the page's language says them. */
+function unitParts(value: number, unit: string, lang: string | undefined): [string, string] {
+  let format: Intl.NumberFormat
+  const options: Intl.NumberFormatOptions = { style: 'unit', unit, unitDisplay: 'long' }
+  try {
+    format = new Intl.NumberFormat(lang, options)
+  } catch {
+    format = new Intl.NumberFormat(undefined, options)
+  }
+  const parts = format.formatToParts(value)
+  const name = parts.find((part) => part.type === 'unit')?.value ?? `${unit}s`
+  const number = parts
+    .filter((part) => part.type !== 'unit' && part.type !== 'literal')
+    .map((part) => part.value)
+    .join('')
+  return [number, name]
+}
+
+/**
+ * Turns a countdown's date into a running count, a second at a time. At the moment itself it shows
+ * what the page says then, or stays at nothing.
+ */
+export function enhanceCountdown(root: HTMLElement): void {
+  const until = Date.parse(root.dataset['ofCountdown'] ?? '')
+  if (!Number.isFinite(until) || !claim(root)) return
+  const date = root.querySelector<HTMLElement>('.of-countdown__date')
+  const done = root.querySelector<HTMLElement>('.of-countdown__done')
+  const lang = document.documentElement.lang || undefined
+  const units = document.createElement('div')
+  units.className = 'of-countdown__units'
+  units.setAttribute('role', 'timer')
+  const boxes = UNITS.map(() => {
+    const box = document.createElement('span')
+    box.className = 'of-countdown__unit'
+    const value = document.createElement('span')
+    value.className = 'of-countdown__value'
+    const name = document.createElement('span')
+    name.className = 'of-countdown__name'
+    box.append(value, name)
+    units.append(box)
+    return { value, name }
+  })
+  if (date) date.replaceWith(units)
+  else root.append(units)
+
+  let timer: ReturnType<typeof setInterval> | null = null
+  const tick = () => {
+    const left = until - Date.now()
+    remainingOf(left).forEach((amount, index) => {
+      const [number, name] = unitParts(amount, UNITS[index] as string, lang)
+      const box = boxes[index]
+      if (!box) return
+      box.value.textContent = number
+      box.name.textContent = name
+    })
+    if (left > 0) return
+    if (timer !== null) clearInterval(timer)
+    if (done) {
+      units.hidden = true
+      done.hidden = false
+    }
+  }
+  tick()
+  if (until > Date.now()) timer = setInterval(tick, 1000)
+}
+
 export function enhanceBlocks(root: ParentNode = document): void {
   for (const element of root.querySelectorAll<HTMLElement>('[data-of-tabs]')) enhanceTabs(element)
   for (const element of root.querySelectorAll<HTMLElement>('.of-accordion[data-of-single]'))
@@ -528,6 +607,8 @@ export function enhanceBlocks(root: ParentNode = document): void {
     enhanceLightbox(element)
   for (const element of root.querySelectorAll<HTMLFormElement>('form[data-of-form]'))
     enhanceForm(element)
+  for (const element of root.querySelectorAll<HTMLElement>('[data-of-countdown]'))
+    enhanceCountdown(element)
   enhanceAnimations(root)
   enhanceMeters(root)
 }

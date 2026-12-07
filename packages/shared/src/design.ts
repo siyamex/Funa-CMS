@@ -63,6 +63,28 @@ export type HoverEffect = (typeof hoverEffects)[number]
 
 /** A colour: one of the theme's, which follows the theme when it changes, or `#rrggbb`. */
 export const COLOR = 'color'
+/** A length of one's own: a whole or one-decimal number with a unit, such as `24px` or `62.5%`. */
+export const LENGTH = 'length'
+/** How opaque, from 0 to 100 percent, as a whole number. */
+export const OPACITY = 'opacity'
+/** Two colours and an angle, written `135,#aabbcc,#112233`. */
+export const GRADIENT = 'gradient'
+
+/** A length: digits, at most one decimal, then px, rem, em, %, vw or vh. Or a plain zero. */
+export const LENGTH_PATTERN = /^(?:0|\d{1,4}(?:\.\d)?(?:px|rem|em|%|vw|vh))$/
+const OPACITY_PATTERN = /^(?:100|[1-9]?\d)$/
+const GRADIENT_PATTERN = /^(?:360|3[0-5]\d|[12]?\d?\d),(#[0-9a-fA-F]{6}),(#[0-9a-fA-F]{6})$/
+
+/** A gradient's angle in degrees and its two colours, or null when it isn't one. */
+export function parseGradient(value: string): { angle: number; from: string; to: string } | null {
+  const match = GRADIENT_PATTERN.exec(value)
+  if (!match) return null
+  return {
+    angle: Number(value.split(',')[0]),
+    from: (match[1] as string).toLowerCase(),
+    to: (match[2] as string).toLowerCase(),
+  }
+}
 
 /** Every style an element may have, with what it may be. */
 export const designProperties = {
@@ -88,7 +110,48 @@ export const designProperties = {
   maxWidth: maxWidths,
   /** Where an element narrower than its space sits in it. */
   place: alignments,
-} as const satisfies Record<string, readonly string[] | typeof COLOR>
+  width: LENGTH,
+  minHeight: LENGTH,
+  opacity: OPACITY,
+  gradient: GRADIENT,
+  cornerTopStart: radii,
+  cornerTopEnd: radii,
+  cornerBottomStart: radii,
+  cornerBottomEnd: radii,
+} as const satisfies Record<
+  string,
+  readonly string[] | typeof COLOR | typeof LENGTH | typeof OPACITY | typeof GRADIENT
+>
+
+/**
+ * The styles that take one of the theme's named steps or a length of one's own, such as `24px`. The
+ * step follows the theme when it changes; the length stays as it is.
+ */
+export const acceptsLength: ReadonlySet<DesignProperty> = new Set<DesignProperty>([
+  'marginTop',
+  'marginBottom',
+  'paddingTop',
+  'paddingBottom',
+  'paddingStart',
+  'paddingEnd',
+  'fontSize',
+  'radius',
+  'maxWidth',
+  'cornerTopStart',
+  'cornerTopEnd',
+  'cornerBottomStart',
+  'cornerBottomEnd',
+])
+
+/** What may change while the pointer is over an element. */
+export const hoverProperties: readonly DesignProperty[] = [
+  'textColor',
+  'background',
+  'gradient',
+  'opacity',
+  'shadow',
+  'borderColor',
+]
 
 export type DesignProperty = keyof typeof designProperties
 export const designPropertyNames = Object.keys(designProperties) as DesignProperty[]
@@ -110,6 +173,8 @@ export interface Design {
   animation?: Animation
   /** What it does under the pointer, on every device. */
   hover?: HoverEffect
+  /** Styles of its own that apply while the pointer is over it: colours, opacity and shadow. */
+  whenHovered?: DesignValues
 }
 
 /** Whether a value is one a property may take. */
@@ -119,8 +184,18 @@ export function isDesignValue(property: DesignProperty, value: unknown): value i
   if (allowed === COLOR) {
     return (colorTokens as readonly string[]).includes(value) || HEX_COLOR.test(value)
   }
-  return (allowed as readonly string[]).includes(value)
+  if (allowed === LENGTH) return LENGTH_PATTERN.test(value)
+  if (allowed === OPACITY) return OPACITY_PATTERN.test(value)
+  if (allowed === GRADIENT) return parseGradient(value) !== null
+  if ((allowed as readonly string[]).includes(value)) return true
+  return acceptsLength.has(property) && LENGTH_PATTERN.test(value)
 }
+
+/** A value as it's stored: colours and gradients in lower case, so the same choice is the same text. */
+const normalized = (property: DesignProperty, value: string): string =>
+  designProperties[property] === COLOR || designProperties[property] === GRADIENT
+    ? value.toLowerCase()
+    : value
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -130,9 +205,7 @@ function cleanValues(raw: unknown): DesignValues | undefined {
   const values: DesignValues = {}
   for (const property of designPropertyNames) {
     const value = raw[property]
-    if (isDesignValue(property, value)) {
-      values[property] = designProperties[property] === COLOR ? value.toLowerCase() : value
-    }
+    if (isDesignValue(property, value)) values[property] = normalized(property, value)
   }
   return Object.keys(values).length > 0 ? values : undefined
 }
@@ -159,6 +232,15 @@ export function cleanDesign(raw: unknown): Design | null {
   const hover = raw['hover']
   if (typeof hover === 'string' && (hoverEffects as readonly string[]).includes(hover)) {
     design.hover = hover as HoverEffect
+  }
+  const whenHovered = cleanValues(raw['whenHovered'])
+  if (whenHovered) {
+    const allowed: DesignValues = {}
+    for (const property of hoverProperties) {
+      const value = whenHovered[property]
+      if (value !== undefined) allowed[property] = value
+    }
+    if (Object.keys(allowed).length > 0) design.whenHovered = allowed
   }
   return Object.keys(design).length > 0 ? design : null
 }
@@ -207,9 +289,7 @@ export function withDesignValues(
   for (const [property, value] of Object.entries(changes) as [DesignProperty, unknown][]) {
     if (!(property in designProperties)) continue
     if (value === undefined || value === null) delete values[property]
-    else if (isDesignValue(property, value)) {
-      values[property] = designProperties[property] === COLOR ? value.toLowerCase() : value
-    }
+    else if (isDesignValue(property, value)) values[property] = normalized(property, value)
   }
   if (Object.keys(values).length > 0) next[level] = values
   else delete next[level]
@@ -253,5 +333,25 @@ export function withHover(design: unknown, hover: HoverEffect | undefined): Desi
   if (hover !== undefined && (hoverEffects as readonly string[]).includes(hover)) {
     next.hover = hover
   } else delete next.hover
+  return orUndefined(next)
+}
+
+/**
+ * A design with some of its hover styles changed: what shows while the pointer is over the element.
+ * `undefined` takes a style away. Only colours, opacity and shadow may change on hover.
+ */
+export function withHoverValues(
+  design: unknown,
+  changes: Partial<Record<DesignProperty, string | undefined>>,
+): Design | undefined {
+  const next: Design = { ...(cleanDesign(design) ?? {}) }
+  const values: DesignValues = { ...next.whenHovered }
+  for (const [property, value] of Object.entries(changes) as [DesignProperty, unknown][]) {
+    if (!hoverProperties.includes(property)) continue
+    if (value === undefined || value === null) delete values[property]
+    else if (isDesignValue(property, value)) values[property] = normalized(property, value)
+  }
+  if (Object.keys(values).length > 0) next.whenHovered = values
+  else delete next.whenHovered
   return orUndefined(next)
 }

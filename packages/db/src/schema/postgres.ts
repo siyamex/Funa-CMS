@@ -446,6 +446,38 @@ export const previewLinks = pgTable(
   ],
 )
 
+/** Unpublished changes to a live page. See the SQLite schema. */
+export const postDrafts = pgTable(
+  'post_drafts',
+  {
+    postId: text('post_id')
+      .primaryKey()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    title: text('title'),
+    contentAst: jsonb('content_ast').$type<AstDoc>().notNull(),
+    baseVersion: integer('base_version').notNull(),
+    updatedBy: text('updated_by').references(() => users.id, { onDelete: 'set null' }),
+    updatedAt: instant('updated_at').notNull().defaultNow(),
+  },
+  (t) => [index('post_drafts_updated_by_idx').on(t.updatedBy)],
+)
+
+/** Who is editing a page right now. See the SQLite schema. */
+export const editLocks = pgTable(
+  'edit_locks',
+  {
+    postId: text('post_id')
+      .primaryKey()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    acquiredAt: instant('acquired_at').notNull().defaultNow(),
+    expiresAt: instant('expires_at').notNull(),
+  },
+  (t) => [index('edit_locks_user_idx').on(t.userId)],
+)
+
 /** What's been sent with the site's forms. See the SQLite schema. */
 export const formSubmissions = pgTable(
   'form_submissions',

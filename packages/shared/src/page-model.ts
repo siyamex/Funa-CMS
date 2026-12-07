@@ -120,8 +120,8 @@ export function toPageModel(doc: AstDoc, makeId: IdMaker = defaultIdMaker): Page
   return { rootId, nodes }
 }
 
-/** One node of the stored tree, with everything under it. */
-function toAstNode(model: PageModel, id: string): AstNode {
+/** One node of the stored tree, with everything under it. `named`, if given, learns each node's id. */
+function toAstNode(model: PageModel, id: string, named?: Map<AstNode, string>): AstNode {
   const node = model.nodes[id]
   if (!node) throw new Error(`The page has no node ${id}`)
   const out: AstNode = { type: node.type }
@@ -129,17 +129,26 @@ function toAstNode(model: PageModel, id: string): AstNode {
   if (node.styles !== undefined) attrs['design'] = node.styles
   if (!isEmpty(attrs) || node.keep?.attrs) out.attrs = attrs
   if (node.marks !== undefined) out.marks = node.marks
-  const content = node.rich ?? node.children.map((child) => toAstNode(model, child))
+  const content = node.rich ?? node.children.map((child) => toAstNode(model, child, named))
   if (content.length > 0 || node.keep?.content) out.content = content
   if (node.text !== undefined) out.text = node.text
+  named?.set(out, id)
   return out
 }
 
-/** The stored tree of a page, exactly as `toPageModel` found it, with the editor's changes. */
-export function toAstDoc(model: PageModel): AstDoc {
-  const root = toAstNode(model, model.rootId)
+/** One node of the page, with everything under it, as the stored element it came from. */
+export const astNodeOf = (model: PageModel, id: string): AstNode => toAstNode(model, id)
+
+/**
+ * The stored tree of a page, exactly as `toPageModel` found it, with the editor's changes. With
+ * `named`, it also learns which editor id each node of the tree came from, so what's drawn from the
+ * tree can be traced back to the editor's nodes.
+ */
+export function toAstDoc(model: PageModel, named?: Map<AstNode, string>): AstDoc {
+  const root = toAstNode(model, model.rootId, named)
   if (root.type !== 'doc') throw new Error('A page starts with its document')
   const doc: AstDoc = { type: 'doc', content: root.content ?? [] }
+  named?.set(doc as unknown as AstNode, model.rootId)
   if (root.attrs) doc.attrs = root.attrs
   return doc
 }

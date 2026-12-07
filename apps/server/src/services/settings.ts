@@ -320,7 +320,13 @@ export async function updateSetting(
  */
 export async function readPublicSettings(runtime: Runtime) {
   const { db, schema } = commonQueries(runtime.handle)
-  const keys = ['site.general', 'nav.menus', 'comments.policy', 'theme.active'] as const
+  const keys = [
+    'site.general',
+    'nav.menus',
+    'comments.policy',
+    'theme.active',
+    'editor.visual',
+  ] as const
   const rows = await db
     .select({ key: schema.settings.key, value: schema.settings.value })
     .from(schema.settings)
@@ -336,6 +342,8 @@ export async function readPublicSettings(runtime: Runtime) {
     site: read('site.general'),
     nav: read('nav.menus'),
     comments: { requireSignIn: read('comments.policy').requireSignIn },
+    // Who gets the new visual editor: people's ids only, which are no secret to the signed-in admin.
+    visualEditor: read('editor.visual'),
     // Theme options can hold things like API keys, so only the name is public, and the palette, fonts
     // and accent chosen, which every page's styles show anyway.
     theme: {

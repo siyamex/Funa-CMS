@@ -41,6 +41,7 @@ import {
   Smile,
   Star,
   Tags,
+  Timer,
   Type,
 } from 'lucide-react'
 import { DEVICE_NAMES, excerptOf, labelOf, useBuilder } from './context'
@@ -88,6 +89,7 @@ export const PALETTE_GROUPS: readonly { name: string; items: readonly PaletteEnt
     items: [
       { kind: 'icon-box', label: 'Icon box', hint: 'An icon, a title and a few words' },
       { kind: 'counter', label: 'Counter', hint: 'A number that counts up' },
+      { kind: 'countdown', label: 'Countdown', hint: 'Time left until a date' },
       { kind: 'progress', label: 'Progress bar', hint: 'How far along, as a bar' },
       { kind: 'rating', label: 'Star rating', hint: 'Stars out of five' },
       { kind: 'notice', label: 'Notice', hint: 'A message that stands out' },
@@ -109,7 +111,7 @@ export const PALETTE_GROUPS: readonly { name: string; items: readonly PaletteEnt
 export const PALETTE: readonly PaletteEntry[] = PALETTE_GROUPS.flatMap((group) => group.items)
 
 /** Each element's picture in the palette. */
-const ICONS: Partial<Record<ElementKind, LucideIcon>> = {
+export const ICONS: Partial<Record<ElementKind, LucideIcon>> = {
   section: RectangleHorizontal,
   'columns-2': Columns2,
   'columns-3': Columns3,
@@ -130,6 +132,7 @@ const ICONS: Partial<Record<ElementKind, LucideIcon>> = {
   'icon-box': BadgeCheck,
   counter: Hash,
   progress: ChartBar,
+  countdown: Timer,
   rating: Star,
   notice: Info,
   tabs: PanelTop,

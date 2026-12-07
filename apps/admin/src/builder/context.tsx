@@ -131,6 +131,8 @@ export function labelOf(node: AstNode | AstDoc): string {
       return 'Social links'
     case 'counter':
       return 'Counter'
+    case 'countdown':
+      return 'Countdown'
     case 'progressBar':
       return 'Progress bar'
     case 'notice':
@@ -225,7 +227,7 @@ export function excerptOf(node: AstNode): string {
   if (node.type === 'iconBox' || node.type === 'notice') {
     return typeof node.attrs?.['title'] === 'string' ? node.attrs['title'] : ''
   }
-  if (node.type === 'counter' || node.type === 'progressBar' || node.type === 'rating') {
+  if (['counter', 'countdown', 'progressBar', 'rating'].includes(node.type)) {
     return typeof node.attrs?.['label'] === 'string' ? node.attrs['label'] : ''
   }
   let text = ''

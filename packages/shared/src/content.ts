@@ -214,3 +214,32 @@ export type ImportKind = (typeof importKinds)[number]
 /** What an old address can lead to. Redirects name the thing, so they follow it if its address changes. */
 export const redirectTargets = ['post', 'term', 'author', 'media'] as const
 export type RedirectTarget = (typeof redirectTargets)[number]
+
+// ---------------------------------------------------------------------------------------------------
+// Unpublished changes to a live page, and who is editing it
+// ---------------------------------------------------------------------------------------------------
+
+/** How long an edit lock lasts without being renewed, so one left by a closed laptop frees itself. */
+export const EDIT_LOCK_SECONDS = 60
+
+/** What's sent to keep unpublished changes to a page: the page, and the version it was made from. */
+export const postDraftSchema = z.strictObject({
+  contentAst: astDocSchema,
+  title: textSchema.trim().max(500).optional(),
+  baseVersion: z.number().int().min(0),
+})
+export type PostDraftInput = z.infer<typeof postDraftSchema>
+
+/** Asking for a page's edit lock: `take` takes it from whoever has it. */
+export const editLockSchema = z.strictObject({ take: z.boolean().optional() })
+export type EditLockInput = z.infer<typeof editLockSchema>
+
+/** What the visual editor tells the server when something in it fails, for the server's log. */
+export const editorErrorSchema = z.strictObject({
+  /** Whether the editor stopped, or something in it failed and it carried on. */
+  kind: z.enum(['stopped', 'failed']),
+  message: z.string().max(500),
+  stack: z.string().max(4000).optional(),
+  postId: z.string().max(40).optional(),
+})
+export type EditorError = z.infer<typeof editorErrorSchema>

@@ -279,6 +279,14 @@ export const settingsSchemas = {
   }),
   /** The site's profiles elsewhere, which themes link to, usually in the footer. */
   'site.social': siteSocialSchema,
+  /**
+   * Who gets the new visual editor beside the page builder: everyone (`site`), or only the people
+   * named. The old page builder stays available either way, until it's taken away.
+   */
+  'editor.visual': z.strictObject({
+    site: z.boolean(),
+    users: z.array(idSchema).max(100),
+  }),
 } as const
 
 export type SettingsKey = keyof typeof settingsSchemas
@@ -306,6 +314,7 @@ export const settingsDefaults: { [K in SettingsKey]: SettingsValue<K> } = {
   'media.images': { widths: [320, 640, 1280, 1920], formats: ['webp', 'avif'], quality: 75 },
   'forms.notify': { email: null },
   'site.css': { css: '' },
+  'editor.visual': { site: false, users: [] },
   'site.icon': { mediaId: null },
   'site.logo': { mediaId: null, showTitle: false },
   'site.social': { links: [] },

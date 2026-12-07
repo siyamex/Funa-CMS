@@ -191,7 +191,7 @@ function checkSavedSection(
  * `code.manage` may add or change them. Anyone who can edit the page may still move or remove what's
  * there. Checked on what the person sent, not on what plugins' filters make of it, which is theirs.
  */
-function checkCode(
+export function checkCode(
   actor: Actor | null,
   previous: Pick<Post, 'meta' | 'contentAst'> | null,
   next: Pick<Post, 'meta' | 'contentAst'>,

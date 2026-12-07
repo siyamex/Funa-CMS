@@ -6,9 +6,11 @@ import {
   inheritedDesign,
   isDesignValue,
   isHiddenOn,
+  parseGradient,
   resolveDesign,
   withDesignValues,
   withHidden,
+  withHoverValues,
   withoutDevice,
 } from '../src'
 
@@ -17,14 +19,16 @@ describe('an element’s design', () => {
     expect(
       cleanDesign({
         base: { fontSize: 'large', textColor: '#AABBCC', paddingTop: '12px', radius: 'round' },
+        whenHovered: { background: '#FFEEDD', fontSize: 'large' },
         tablet: { background: 'accent', borderColor: 'url(x)' },
         phone: 'small',
         hidden: ['phone', 'watch', 'phone'],
         other: true,
       }),
     ).toEqual({
-      base: { fontSize: 'large', textColor: '#aabbcc' },
+      base: { fontSize: 'large', textColor: '#aabbcc', paddingTop: '12px' },
       tablet: { background: 'accent' },
+      whenHovered: { background: '#ffeedd' },
       hidden: ['phone'],
     })
     for (const raw of [undefined, null, 'x', 3, [], {}, { base: {} }, { hidden: [] }]) {
@@ -177,5 +181,118 @@ describe('the site’s own fonts', () => {
       direction: 'rtl',
     })
     expect(themeStyleChoiceOf({ direction: 'sideways', bodyFont: 'Not An Id' })).toEqual({})
+  })
+})
+
+describe('styles of one’s own, past the theme’s named steps', () => {
+  test('lengths: digits and a unit, for the styles that take them, and nothing else', () => {
+    for (const ok of ['0', '24px', '1.5rem', '62.5%', '100vh', '9999px']) {
+      expect(isDesignValue('paddingTop', ok)).toBe(true)
+      expect(isDesignValue('width', ok)).toBe(true)
+    }
+    for (const bad of [
+      '24',
+      '-8px',
+      '1.55rem',
+      '12345px',
+      '10 px',
+      '1e3px',
+      'calc(1px+2px)',
+      'var(--x)',
+      'url(x)',
+      '1px;color:red',
+      '10pt',
+      '',
+    ]) {
+      expect(isDesignValue('paddingTop', bad)).toBe(false)
+      expect(isDesignValue('width', bad)).toBe(false)
+    }
+    // A named step still works where lengths do, but a length isn't a font or a colour.
+    expect(isDesignValue('fontSize', 'large')).toBe(true)
+    expect(isDesignValue('fontSize', '18px')).toBe(true)
+    expect(isDesignValue('fontWeight', '700px')).toBe(false)
+    expect(isDesignValue('textColor', '12px')).toBe(false)
+    // Width has no named steps.
+    expect(isDesignValue('width', 'large')).toBe(false)
+  })
+
+  test('opacity is a whole number from 0 to 100', () => {
+    for (const ok of ['0', '5', '50', '100']) expect(isDesignValue('opacity', ok)).toBe(true)
+    for (const bad of ['101', '-1', '0.5', '50%', 'half', '050']) {
+      expect(isDesignValue('opacity', bad)).toBe(false)
+    }
+  })
+
+  test('a gradient is an angle and two #rrggbb colours, kept in lower case', () => {
+    expect(isDesignValue('gradient', '135,#AABBCC,#112233')).toBe(true)
+    expect(parseGradient('360,#000000,#ffffff')).toEqual({
+      angle: 360,
+      from: '#000000',
+      to: '#ffffff',
+    })
+    expect(parseGradient('0,#000000,#ffffff')?.angle).toBe(0)
+    for (const bad of [
+      '361,#000000,#ffffff',
+      '90,#000,#fff',
+      '90,red,blue',
+      '90,#000000',
+      '90,#000000,#ffffff,#123456',
+      'linear-gradient(red,blue)',
+      '90deg,#000000,#ffffff',
+      '90,#000000,url(x)',
+    ]) {
+      expect(isDesignValue('gradient', bad)).toBe(false)
+    }
+    expect(cleanDesign({ base: { gradient: '90,#AABBCC,#112233' } })).toEqual({
+      base: { gradient: '90,#aabbcc,#112233' },
+    })
+  })
+
+  test('each corner takes a step or a length', () => {
+    const corners = [
+      'cornerTopStart',
+      'cornerTopEnd',
+      'cornerBottomStart',
+      'cornerBottomEnd',
+    ] as const
+    for (const corner of corners) {
+      expect(isDesignValue(corner, 'full')).toBe(true)
+      expect(isDesignValue(corner, '12px')).toBe(true)
+      expect(isDesignValue(corner, 'huge')).toBe(false)
+    }
+  })
+
+  test('hover styles are colours, opacity and shadow only, and are set apart from the rest', () => {
+    const design = withHoverValues(undefined, {
+      background: '#FF0000',
+      opacity: '80',
+      paddingTop: '40px',
+      width: '10px',
+      shadow: 'large',
+    })
+    expect(design).toEqual({
+      whenHovered: { background: '#ff0000', opacity: '80', shadow: 'large' },
+    })
+    expect(
+      withHoverValues(design, { background: undefined, opacity: undefined, shadow: undefined }),
+    ).toBe(undefined)
+    // Written straight into stored content, the same limits hold.
+    expect(
+      cleanDesign({ whenHovered: { textColor: 'accent', paddingTop: '9px', fontSize: 'large' } }),
+    ).toEqual({ whenHovered: { textColor: 'accent' } })
+    expect(withHoverValues({ base: { shadow: 'small' } }, { opacity: '50' })).toEqual({
+      base: { shadow: 'small' },
+      whenHovered: { opacity: '50' },
+    })
+  })
+
+  test('a device’s own lengths override the desktop’s, as the named steps do', () => {
+    const design = withDesignValues(
+      withDesignValues(undefined, 'desktop', { paddingTop: '64px', width: '50%' }),
+      'phone',
+      { paddingTop: '16px' },
+    )
+    expect(resolveDesign(design, 'desktop')).toEqual({ paddingTop: '64px', width: '50%' })
+    expect(resolveDesign(design, 'phone')).toEqual({ paddingTop: '16px', width: '50%' })
   })
 })

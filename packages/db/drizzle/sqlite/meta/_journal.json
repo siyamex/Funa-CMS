@@ -64,6 +64,13 @@
       "when": 1795977118395,
       "tag": "0008_confirm_existing_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796587114089,
+      "tag": "0009_drafts_and_locks",
+      "breakpoints": true
     }
   ]
 }

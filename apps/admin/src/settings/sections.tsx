@@ -14,6 +14,7 @@ import { Loading, Section } from '../components/page'
 import { useAdmin } from '../context'
 import { thumbnailOf } from '../media/media'
 import { MediaPicker } from '../media/media-picker'
+import { meQuery } from '../queries'
 import { ReadingSettings } from './site-design'
 import { useSetting } from './use-setting'
 
@@ -554,5 +555,70 @@ function SiteCssForm({
         label="Save the CSS"
       />
     </form>
+  )
+}
+
+/**
+ * Who gets the new visual editor, as a way in beside the page builder. The page builder stays either
+ * way. A person's switch is their own; the site's applies to everyone who edits pages.
+ */
+export function EditorSettings() {
+  const { api } = useAdmin()
+  const { data: me } = useQuery(meQuery(api))
+  const setting = useSetting('editor.visual')
+  return (
+    <Section
+      title="The new visual editor"
+      description="A faster, more visual way to build pages, opened from a page's Design view. The page builder stays available."
+    >
+      <Loaded value={setting.data}>
+        {(value) => (
+          <div className="flex flex-col gap-3">
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-base-content/10 p-3">
+              <input
+                type="checkbox"
+                className="toggle toggle-sm toggle-primary mt-0.5"
+                disabled={!me || setting.saving}
+                checked={!!me && value.users.includes(me.id)}
+                onChange={(event) => {
+                  if (!me) return
+                  const users = event.target.checked
+                    ? [...new Set([...value.users, me.id])]
+                    : value.users.filter((id) => id !== me.id)
+                  void setting.save({ ...value, users })
+                }}
+              />
+              <span className="min-w-0 whitespace-normal text-sm">
+                Turn it on for me
+                <span className="block text-xs opacity-70">
+                  Only you see the button to open it.
+                </span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-base-content/10 p-3">
+              <input
+                type="checkbox"
+                className="toggle toggle-sm toggle-primary mt-0.5"
+                disabled={setting.saving}
+                checked={value.site}
+                onChange={(event) => void setting.save({ ...value, site: event.target.checked })}
+              />
+              <span className="min-w-0 whitespace-normal text-sm">
+                Turn it on for everyone who edits pages
+                <span className="block text-xs opacity-70">
+                  Pages open exactly as they were, and the page builder is still there.
+                </span>
+              </span>
+            </label>
+            {setting.error ? <ErrorAlert>{setting.error}</ErrorAlert> : null}
+            {setting.saved ? (
+              <p role="status" className="text-sm text-success">
+                Saved. It shows the next time a page is opened.
+              </p>
+            ) : null}
+          </div>
+        )}
+      </Loaded>
+    </Section>
   )
 }

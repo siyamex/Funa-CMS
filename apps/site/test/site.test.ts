@@ -976,6 +976,11 @@ describe('the default theme', () => {
     expect(html).not.toContain('class="pagination"')
   })
 
+  test('a request for an icon nobody set is empty, not an error', async () => {
+    const response = await get('/favicon.ico')
+    expect(response.status).toBe(204)
+  })
+
   test('old addresses redirect permanently, keeping the query', async () => {
     const response = await get('/old-address?utm_source=mail')
     expect(response.status).toBe(301)

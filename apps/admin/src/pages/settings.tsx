@@ -7,6 +7,7 @@ import {
   type LucideIcon,
   MessageSquare,
   PanelTop,
+  PencilRuler,
   Puzzle,
   SlidersHorizontal,
 } from 'lucide-react'
@@ -18,6 +19,7 @@ import { MenuSettings } from '../settings/menus'
 import {
   CacheSettings,
   CommentSettings,
+  EditorSettings,
   GeneralSettings,
   MediaSettings,
 } from '../settings/sections'
@@ -28,6 +30,7 @@ const coreTabs: { id: string; label: string; icon: LucideIcon; render: () => Rea
   { id: 'general', label: 'General', icon: SlidersHorizontal, render: () => <GeneralSettings /> },
   { id: 'menus', label: 'Menus', icon: PanelTop, render: () => <MenuSettings /> },
   { id: 'comments', label: 'Comments', icon: MessageSquare, render: () => <CommentSettings /> },
+  { id: 'editor', label: 'Editor', icon: PencilRuler, render: () => <EditorSettings /> },
   { id: 'media', label: 'Media', icon: Image, render: () => <MediaSettings /> },
   { id: 'cache', label: 'Cache', icon: Gauge, render: () => <CacheSettings /> },
 ]

@@ -519,3 +519,27 @@ describe('entrance animations', () => {
     expect(FakeObserver.all.length).toBe(before)
   })
 })
+
+describe('a countdown on the page', () => {
+  const draw = (until: string) => {
+    document.body.innerHTML = renderAst({
+      type: 'doc',
+      content: [{ type: 'countdown', attrs: { until, done: 'Over now' } }],
+    })
+    enhanceBlocks(document)
+    return document.body
+  }
+
+  test('its date becomes days, hours, minutes and seconds', () => {
+    const body = draw(new Date(Date.now() + 2 * 86_400_000 + 60_000).toISOString())
+    expect(body.querySelectorAll('.of-countdown__unit')).toHaveLength(4)
+    expect(body.querySelector('.of-countdown__value')?.textContent).toBe('2')
+    expect(body.querySelector('.of-countdown__date')).toBeNull()
+  })
+
+  test('once the moment has passed it says so', () => {
+    const body = draw('2001-01-01T00:00:00Z')
+    expect(body.querySelector<HTMLElement>('.of-countdown__units')?.hidden).toBe(true)
+    expect(body.querySelector<HTMLElement>('.of-countdown__done')?.hidden).toBe(false)
+  })
+})

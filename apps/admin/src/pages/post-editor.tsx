@@ -23,6 +23,7 @@ import { PageHeader } from '../components/page'
 import { Dialog } from '../components/ui'
 import { useAdmin } from '../context'
 import { ContentEditor } from '../editor/content-editor'
+import { isLiveStatus } from '../editor/draft'
 import { PreviewLinksPanel } from '../editor/preview-links'
 import { PublishPanel } from '../editor/publish-panel'
 import {
@@ -40,6 +41,8 @@ import {
 } from '../editor/side-panels'
 import { TermsPanels } from '../editor/terms-panel'
 import { usePostEditor } from '../editor/use-post-editor'
+import { VisualEditor } from '../editor-v2/editor'
+import { EditorGuard, reporter, useFaultReports } from '../editor-v2/guard'
 import { canBrowseMedia } from '../media/media'
 import {
   hasCapability,
@@ -199,6 +202,22 @@ function EditorScreen({
       editor.update({ contentAst: toDesigned(editor.draft.contentAst) })
     }
     setMode('design')
+  }
+  // The new visual editor, for those it's switched on for, opens full screen over this page.
+  const visualFlag = settings?.visualEditor
+  const hasVisualEditor =
+    !!visualFlag && (visualFlag.site || visualFlag.users.includes(me.id)) && !isSaved
+  const [visual, setVisual] = useState(false)
+  const report = useMemo(
+    () => reporter((error) => api.client.api.me['editor-error'].$post({ json: error })),
+    [api],
+  )
+  useFaultReports(report, visual, editor.saved?.id ?? null)
+  // Back from it, the page builder starts afresh from what the visual editor left.
+  const [visualRound, setVisualRound] = useState(0)
+  const openVisual = () => {
+    design()
+    setVisual(true)
   }
   const onContentChange = useCallback(
     (contentAst: AstDoc) => editor.update({ contentAst }),
@@ -364,9 +383,51 @@ function EditorScreen({
               Design
             </button>
           </fieldset>
+          {hasVisualEditor && (canEdit || isDesigned(editor.draft.contentAst)) ? (
+            <button
+              type="button"
+              className="btn btn-sm btn-outline self-start"
+              onClick={openVisual}
+              title="The new visual editor"
+            >
+              Open the new editor (beta)
+            </button>
+          ) : null}
+          {visual ? (
+            <EditorGuard
+              report={report}
+              postId={editor.saved?.id ?? null}
+              onClose={() => {
+                setVisual(false)
+                setVisualRound((round) => round + 1)
+              }}
+            >
+              <VisualEditor
+                initialContent={editor.draft.contentAst}
+                onChange={onContentChange}
+                onSave={() => editor.save()}
+                onClose={() => {
+                  setVisual(false)
+                  setVisualRound((round) => round + 1)
+                }}
+                saveState={editor.saveState}
+                dirty={editor.dirty}
+                title={editor.draft.title}
+                editable={canEdit}
+                direction={direction}
+                language={editor.draft.locale ?? settings?.site.locale ?? 'en'}
+                site={site}
+                canWriteCode={hasCapability(me, 'code.manage')}
+                postId={editor.saved?.id ?? null}
+                live={!!editor.saved && isLiveStatus(editor.saved.status)}
+                version={editor.saved?.version ?? 0}
+                onRestored={editor.replaceFromServer}
+              />
+            </EditorGuard>
+          ) : null}
           {mode === 'design' ? (
             <PageBuilder
-              key={`${editor.contentKey}:design`}
+              key={`${editor.contentKey}:design:${visualRound}`}
               initialContent={editor.draft.contentAst}
               onChange={onContentChange}
               canInsertImages={canEdit && canBrowseMedia(me)}

@@ -489,6 +489,9 @@ shows how.
 
 ### The page builder
 
+> 🆕 A new full-screen visual editor is available in beta, beside the page builder.
+> [The editor guide](docs/EDITOR.md) says how to turn it on.
+
 Any post or page can be laid out visually: press **Design** above its content. Drag elements from the
 left onto the page (sections, columns, headings, text, lists, quotes, images, galleries, buttons,
 videos, space and dividers), or click one to add it after what's selected. Drag anything by its

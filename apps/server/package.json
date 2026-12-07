@@ -13,6 +13,7 @@
     "dev:worker": "wrangler dev",
     "deploy:worker": "bun run --cwd ../admin build && wrangler deploy",
     "import:wxr": "bun --env-file=../../.env src/cli/import-wxr.ts",
+    "check:pages": "bun --env-file=../../.env src/cli/check-pages.ts",
     "d1:migrate:local": "wrangler d1 migrations apply DB --local",
     "d1:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "typecheck": "tsc --noEmit",

@@ -26,10 +26,12 @@
     "db:generate": "turbo run db:generate",
     "db:check": "turbo run db:check",
     "db:migrate": "turbo run db:migrate",
-    "db:seed": "turbo run db:seed"
+    "db:seed": "turbo run db:seed",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.5",
+    "@playwright/test": "^1.65.2",
     "turbo": "^2.11.10",
     "typescript": "^7.0.2"
   }

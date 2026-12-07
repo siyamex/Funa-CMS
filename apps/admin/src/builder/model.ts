@@ -71,6 +71,7 @@ export const CONTENT_TYPES = new Set([
   'socialLinks',
   'counter',
   'progressBar',
+  'countdown',
   'notice',
   'rating',
   'iconBox',
@@ -416,6 +417,7 @@ export type ElementKind =
   | 'social'
   | 'counter'
   | 'progress'
+  | 'countdown'
   | 'notice'
   | 'rating'
   | 'icon-box'
@@ -502,6 +504,16 @@ export function createElement(kind: ElementKind): AstNode {
       return { type: 'socialLinks', attrs: { links: [], size: 'medium', shape: 'plain' } }
     case 'counter':
       return { type: 'counter', attrs: { value: 250, suffix: '+', label: 'Happy customers' } }
+    case 'countdown':
+      // A week from now, so it shows something counting until the real date is picked.
+      return {
+        type: 'countdown',
+        attrs: {
+          until: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          label: 'Starts in',
+          done: 'It has begun',
+        },
+      }
     case 'progress':
       return { type: 'progressBar', attrs: { label: 'A skill', percent: 80 } }
     case 'notice':

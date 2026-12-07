@@ -482,6 +482,48 @@ export const previewLinks = sqliteTable(
 )
 
 /**
+ * The unpublished changes to a live page, kept apart from it so that visitors keep seeing the page as
+ * published until someone publishes. One per page: saving again replaces it. `base_version` is the
+ * page's version it was made from, so a draft that's gone stale can be told from a current one.
+ */
+export const postDrafts = sqliteTable(
+  'post_drafts',
+  {
+    postId: text('post_id')
+      .primaryKey()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    title: text('title'),
+    contentAst: json('content_ast').$type<AstDoc>().notNull(),
+    baseVersion: integer('base_version').notNull(),
+    updatedBy: text('updated_by').references(() => users.id, { onDelete: 'set null' }),
+    updatedAt: instant('updated_at').notNull().default(nowMs),
+  },
+  (t) => [
+    check('post_drafts_content_json_ck', jsonValid('content_ast')),
+    index('post_drafts_updated_by_idx').on(t.updatedBy),
+  ],
+)
+
+/**
+ * Who is editing a page right now. A lock lasts a minute and is renewed while the editor is open, so
+ * one left behind by a closed laptop frees itself.
+ */
+export const editLocks = sqliteTable(
+  'edit_locks',
+  {
+    postId: text('post_id')
+      .primaryKey()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    acquiredAt: instant('acquired_at').notNull().default(nowMs),
+    expiresAt: instant('expires_at').notNull(),
+  },
+  (t) => [index('edit_locks_user_idx').on(t.userId)],
+)
+
+/**
  * What's been sent with the site's forms. `form_id` names the form in the page it's on, and
  * `form_name` and each answer's label are kept as they were then, so a submission reads the same after
  * the form changes or goes. `data` holds the answers, as `FormAnswer`s.

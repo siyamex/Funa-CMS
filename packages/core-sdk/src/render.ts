@@ -8,6 +8,7 @@ import {
   buttonStyles,
   colorTokens,
   columnGaps,
+  countdownOf,
   counterOf,
   type DesignProperty,
   type DesignValues,
@@ -30,6 +31,7 @@ import {
   isIconName,
   isPluginBlockType,
   isSafeUrl,
+  LENGTH_PATTERN,
   MAX_ACCORDION_ITEMS,
   MAX_COLUMN_WIDTH,
   MAX_COLUMNS,
@@ -56,6 +58,7 @@ import {
   mapPlaceOf,
   menuLayouts,
   noticeOf,
+  parseGradient,
   postListLayouts,
   postListSources,
   progressOf,
@@ -181,6 +184,12 @@ export interface RenderOptions {
    * its own, with the block's design, so styles, animations and hiding work as on any element.
    */
   blocks?: (type: string, attrs: Record<string, unknown>) => string | null
+  /**
+   * For the visual editor's canvas: names each element drawn, by the id this returns for its node,
+   * written as `data-eid` on the element's own tag so the editor can tell which is which under the
+   * pointer. Only letters, digits, `-` and `_` are written. A website never sets it.
+   */
+  mark?: (node: AstNode) => string | undefined
 }
 
 /**
@@ -403,10 +412,26 @@ function backgroundOf(attrs: Attrs): { className?: string; hex?: string } {
 // An element's own styles
 // ---------------------------------------------------------------------------------------------------
 
+/**
+ * A named step as the theme's token, or a length of one's own as it is. A length is only ever one that
+ * passed the same strict pattern when it was stored and again when it was read, so it holds nothing
+ * but digits, a point and a unit.
+ */
 const token =
   (prefix: string, keep: Record<string, string> = {}) =>
   (value: string) =>
-    keep[value] ?? `var(--of-${prefix}-${value})`
+    keep[value] ?? (LENGTH_PATTERN.test(value) ? value : `var(--of-${prefix}-${value})`)
+
+/** A length, as it is. */
+const lengthValue = (value: string) => value
+
+/** A gradient as CSS, from an angle and two `#rrggbb` colours that were checked when it was stored. */
+function gradientValue(value: string): string {
+  const gradient = parseGradient(value)
+  return gradient
+    ? `linear-gradient(${gradient.angle}deg, ${gradient.from}, ${gradient.to})`
+    : 'none'
+}
 
 /** A colour from the theme's palette, by its variable, or `#rrggbb`, already checked. */
 const colorValue = (value: string) => (value.startsWith('#') ? value : `var(--of-color-${value})`)
@@ -460,6 +485,14 @@ export const DESIGN_CSS: Record<
     code: 'pl',
     value: (choice) => ({ start: '0 auto', center: 'auto', end: 'auto 0' })[choice] ?? '0 auto',
   },
+  width: { code: 'wd', value: lengthValue },
+  minHeight: { code: 'mh', value: lengthValue },
+  opacity: { code: 'op', value: (choice) => String(Number(choice) / 100) },
+  gradient: { code: 'gr', value: gradientValue },
+  cornerTopStart: { code: 'c1', value: token('radius', { none: '0', full: '9999px' }) },
+  cornerTopEnd: { code: 'c2', value: token('radius', { none: '0', full: '9999px' }) },
+  cornerBottomEnd: { code: 'c3', value: token('radius', { none: '0', full: '9999px' }) },
+  cornerBottomStart: { code: 'c4', value: token('radius', { none: '0', full: '9999px' }) },
 }
 
 /** Text that reads on a background chosen without a text colour: the palette's pair, or by contrast. */
@@ -511,6 +544,10 @@ export function designPresentation(attrs: Attrs, device?: Device): DesignPresent
   for (const level of designLevels) {
     const values = design[level]
     if (values) addValues(values, LEVEL_SUFFIX[level], classNames, style)
+  }
+  if (design.whenHovered) {
+    addValues(design.whenHovered, '-h', classNames, style)
+    classNames.push('of-hv')
   }
   for (const hidden of design.hidden ?? []) classNames.push(`of-hide-${hidden}`)
   // Only on the site: the builder shows everything where it ends up.
@@ -689,7 +726,7 @@ function columnsHtml(node: AstNode, options: Context): string {
     .slice(0, MAX_COLUMNS)
     .map((child) =>
       child.type === 'column'
-        ? columnHtml(child, options)
+        ? marked(child, columnHtml(child, options), options)
         : `<div class="of-column">${renderNode(child, options)}</div>`,
     )
   if (columns.length === 0) return ''
@@ -724,7 +761,7 @@ function buttonHtml(node: AstNode, options: Context): string {
 function buttonsHtml(node: AstNode, options: Context): string {
   const buttons = (node.content ?? [])
     .filter((child) => child.type === 'button')
-    .map((button) => buttonHtml(button, options))
+    .map((button) => marked(button, buttonHtml(button, options), options))
     .filter(Boolean)
   if (buttons.length === 0) return ''
   const look = buttonsPresentation(node.attrs, options.device)
@@ -769,11 +806,14 @@ function accordionHtml(node: AstNode, options: Context): string {
   if (items.length === 0) return ''
   const look = withDesign(node.attrs, options, { className: 'of-accordion' })
   const body = items
-    .map(
-      (item) =>
+    .map((item) =>
+      marked(
+        item,
         `<details class="of-accordion__item"${item.attrs?.['open'] === true ? ' open' : ''}><summary class="of-accordion__summary">${escapeHtml(
           itemLabel(item.attrs, 'Details'),
         )}</summary><div class="of-accordion__body">${children(item, options)}</div></details>`,
+        options,
+      ),
     )
     .join('')
   return `<div${attributes({
@@ -793,11 +833,14 @@ function tabsHtml(node: AstNode, options: Context): string {
   const level = intAttr(node.attrs, 'headingLevel', 2, 4) ?? 3
   const look = withDesign(node.attrs, options, { className: 'of-tabs' })
   const panels = tabs
-    .map(
-      (tab, index) =>
+    .map((tab, index) =>
+      marked(
+        tab,
         `<div class="of-tabs__panel"><h${level} class="of-tabs__label">${escapeHtml(
           itemLabel(tab.attrs, `Tab ${index + 1}`),
         )}</h${level}>${children(tab, options)}</div>`,
+        options,
+      ),
     )
     .join('')
   return `<div${attributes({ class: look.class, style: look.style, 'data-of-tabs': '' })}>${panels}</div>`
@@ -871,6 +914,44 @@ function counterHtml(node: AstNode, options: Context): string {
   return `<div${attributes({ class: look.class, style: look.style })}><p class="of-counter__number">${number}</p>${
     label ? `<p class="of-counter__label">${escapeHtml(label)}</p>` : ''
   }</div>`
+}
+
+const COUNTDOWN_UNITS = ['day', 'hour', 'minute', 'second'] as const
+
+/**
+ * A countdown. A page may be kept and served again for a while, so what's written is the moment itself,
+ * which the page's script turns into a running count; without the script it simply says when. The
+ * builder shows the four boxes empty, to be placed and styled.
+ */
+function countdownHtml(node: AstNode, options: Context): string {
+  const { until, label, done } = countdownOf(node.attrs)
+  const look = withDesign(node.attrs, options, {
+    className: classes('of-countdown', alignClass(node.attrs)),
+  })
+  const heading = label ? `<p class="of-countdown__label">${escapeHtml(label)}</p>` : ''
+  let body: string
+  if (options.device) {
+    body = `<div class="of-countdown__units">${COUNTDOWN_UNITS.map(
+      (unit) =>
+        `<span class="of-countdown__unit"><span class="of-countdown__value">–</span><span class="of-countdown__name">${unit}s</span></span>`,
+    ).join('')}</div>`
+  } else if (until) {
+    const when = new Intl.DateTimeFormat('en-GB', {
+      dateStyle: 'long',
+      timeStyle: 'short',
+      timeZone: 'UTC',
+    }).format(new Date(until))
+    body = `<p class="of-countdown__date"><time${attributes({ datetime: until })}>${escapeHtml(when)} UTC</time></p>${
+      done ? `<p class="of-countdown__done" hidden>${escapeHtml(done)}</p>` : ''
+    }`
+  } else {
+    return ''
+  }
+  return `<div${attributes({
+    class: look.class,
+    style: look.style,
+    'data-of-countdown': options.device ? undefined : (until ?? undefined),
+  })}>${heading}${body}</div>`
 }
 
 /** A labelled bar, its share also given as a number for screen readers. */
@@ -1612,7 +1693,22 @@ function formHtml(node: AstNode, options: Context): string {
     )}<p class="of-form__summary" role="alert" hidden></p><div class="of-form__actions"><button class="of-button of-button--primary of-button--medium" type="submit">${escapeHtml(form.submitLabel)}</button></div><p class="of-form__sent" id="${id}-sent" tabindex="-1" role="status">${escapeHtml(form.successMessage)}</p><p class="of-form__failed" id="${id}-failed" tabindex="-1" role="alert">Something in the form needs another look. Check each answer, then send it again.</p></form>`
 }
 
+const SAFE_MARK = /^[A-Za-z0-9_-]{1,64}$/
+const FIRST_TAG = /^<([a-zA-Z][a-zA-Z0-9-]*)/
+
+/** Names an element's own tag for the visual editor, when it asked for that. Otherwise as it was. */
+function marked(node: AstNode, html: string, options: Context): string {
+  if (!options.mark) return html
+  const id = options.mark(node)
+  const tag = id !== undefined && SAFE_MARK.test(id) ? FIRST_TAG.exec(html) : null
+  return tag ? `<${tag[1]} data-eid="${id}"${html.slice(tag[0].length)}` : html
+}
+
 function renderNode(node: AstNode, options: Context): string {
+  return marked(node, renderNodeBody(node, options), options)
+}
+
+function renderNodeBody(node: AstNode, options: Context): string {
   const { attrs } = node
 
   const simple = SIMPLE_BLOCKS[node.type]
@@ -1741,6 +1837,8 @@ function renderNode(node: AstNode, options: Context): string {
       return socialHtml(node, options)
     case 'counter':
       return counterHtml(node, options)
+    case 'countdown':
+      return countdownHtml(node, options)
     case 'progressBar':
       return progressHtml(node, options)
     case 'notice':

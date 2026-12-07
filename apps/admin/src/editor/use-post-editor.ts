@@ -15,7 +15,7 @@ import {
 } from './draft'
 
 /** Long enough not to save on every pause for thought, short enough that little is ever lost. */
-export const AUTOSAVE_DELAY_MS = 3000
+export const AUTOSAVE_DELAY_MS = 2000
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error'
 

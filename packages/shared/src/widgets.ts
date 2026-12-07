@@ -53,6 +53,44 @@ export function counterOf(attrs: unknown): CounterSettings {
   }
 }
 
+export interface CountdownSettings {
+  /** The moment counted down to, as an ISO date with its time zone, or null when none is set. */
+  until: string | null
+  label: string
+  /** What it says once the moment has passed. */
+  done: string
+}
+
+const MOMENT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/
+
+/** A countdown to a moment, such as a sale's end or an event's start. */
+export function countdownOf(attrs: unknown): CountdownSettings {
+  const raw = isRecord(attrs) ? attrs : {}
+  const until = raw['until']
+  return {
+    until:
+      typeof until === 'string' && MOMENT.test(until) && Number.isFinite(Date.parse(until))
+        ? until
+        : null,
+    label: textOf(raw['label'], MAX_WIDGET_LABEL),
+    done: textOf(raw['done'], MAX_WIDGET_LABEL),
+  }
+}
+
+/** A stored moment as a date and time field takes it, in the time zone of whoever is looking. */
+export function momentToField(until: string | null): string {
+  if (!until) return ''
+  const date = new Date(until)
+  const two = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}T${two(date.getHours())}:${two(date.getMinutes())}`
+}
+
+/** What was picked in a date and time field, as it's stored, or undefined for nothing usable. */
+export function momentFromField(value: string): string | undefined {
+  const date = new Date(value)
+  return value && Number.isFinite(date.getTime()) ? date.toISOString() : undefined
+}
+
 export interface ProgressSettings {
   label: string
   percent: number

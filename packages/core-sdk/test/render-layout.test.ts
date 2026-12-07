@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { AstDoc, AstNode } from '@funa-cms/shared'
 import {
   COLOR,
@@ -495,7 +496,8 @@ describe('blocks.css', () => {
   test('defines every token a style’s choices refer to', () => {
     for (const property of designPropertyNames) {
       const allowed = designProperties[property]
-      const choices = allowed === COLOR ? colorTokens : allowed
+      // Colours are the theme's tokens; lengths, opacity and gradients are checked values, not tokens.
+      const choices = allowed === COLOR ? colorTokens : Array.isArray(allowed) ? allowed : []
       for (const choice of choices) {
         const value = DESIGN_CSS[property].value(choice)
         for (const [, name] of value.matchAll(/var\((--of-[a-z-]+)\)/g)) {
@@ -1225,5 +1227,94 @@ describe('motion', () => {
     )
     expect(bad).not.toContain('of-anim')
     expect(bad).not.toContain('of-hover')
+  })
+})
+
+describe('styles of an element’s own, past the theme’s steps', () => {
+  const styled = (design: unknown) =>
+    renderAst({
+      type: 'doc',
+      content: [{ type: 'paragraph', attrs: { design }, content: [{ type: 'text', text: 'Hi' }] }],
+    })
+
+  test('lengths, opacity, a gradient and corners are classes and custom properties, never CSS text', () => {
+    const html = styled({
+      base: {
+        paddingTop: '24px',
+        width: '50%',
+        minHeight: '40vh',
+        opacity: '80',
+        gradient: '135,#AA0000,#0000bb',
+        cornerTopStart: 'full',
+        cornerBottomEnd: '1.5rem',
+        radius: 'large',
+      },
+      phone: { paddingTop: '8px' },
+    })
+    for (const part of [
+      'of-d-pt',
+      'of-d-wd',
+      'of-d-mh',
+      'of-d-op',
+      'of-d-gr',
+      'of-d-c1',
+      'of-d-c3',
+      'of-d-br',
+      'of-d-pt-p',
+    ]) {
+      expect(html).toContain(part)
+    }
+    for (const declaration of [
+      '--of-d-pt:24px',
+      '--of-d-wd:50%',
+      '--of-d-mh:40vh',
+      '--of-d-op:0.8',
+      '--of-d-gr:linear-gradient(135deg, #aa0000, #0000bb)',
+      '--of-d-c1:9999px',
+      '--of-d-c3:1.5rem',
+      '--of-d-br:var(--of-radius-large)',
+      '--of-d-pt-p:8px',
+    ]) {
+      expect(html).toContain(declaration)
+    }
+  })
+
+  test('anything that isn’t a checked length, colour or number reaches the page as nothing', () => {
+    const html = styled({
+      base: {
+        paddingTop: '1px;background:url(//evil.example)',
+        width: 'calc(100% - 1px)',
+        opacity: '9e9',
+        gradient: 'url(//evil.example/x.png)',
+        cornerTopEnd: 'expression(alert(1))',
+      },
+      whenHovered: { background: 'url(x)', paddingTop: '30px' },
+    })
+    expect(html).toBe('<p>Hi</p>')
+    expect(html).not.toContain('evil')
+  })
+
+  test('hover styles are classes for the website, and the builder’s one device doesn’t show them', () => {
+    const design = { whenHovered: { background: '#FF0000', opacity: '70', shadow: 'large' } }
+    const html = styled(design)
+    expect(html).toContain('class="of-d-bg-h of-d-sh-h of-d-op-h of-hv"')
+    expect(html).toContain('--of-d-bg-h:#ff0000')
+    expect(html).toContain('--of-d-on-h:')
+    expect(html).toContain('--of-d-op-h:0.7')
+    const canvas = designPresentation({ design }, 'desktop')
+    expect(canvas.classNames).toEqual([])
+    expect(canvas.style).toEqual({})
+  })
+
+  test('the stylesheet applies each, on each device, and hover only where there is a pointer', () => {
+    const css = readFileSync(join(import.meta.dir, '../styles/blocks.css'), 'utf8')
+    for (const code of ['wd', 'mh', 'op', 'gr', 'c1', 'c2', 'c3', 'c4']) {
+      for (const suffix of ['', '-t', '-p']) {
+        expect(css).toContain(`.of-d-${code}${suffix} {`)
+      }
+    }
+    expect(css).toContain('@media (hover: hover) {\n  .of-d-tc-h:hover')
+    // A phone's rules come after a tablet's, so the phone's win where both apply.
+    expect(css.indexOf('.of-d-wd-t {')).toBeLessThan(css.indexOf('.of-d-wd-p {'))
   })
 })

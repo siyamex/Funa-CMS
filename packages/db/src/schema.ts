@@ -12,6 +12,8 @@
  *   import_records                             What an import brought in, so re-runs skip it
  *   redirects                                  Old addresses, and what each leads to now
  *   preview_links                              Private links to drafts, until they expire
+ *   post_drafts                                Unpublished changes to live pages
+ *   edit_locks                                 Who is editing a page now, for a minute at a time
  *   form_submissions, form_files               What's sent with the site's forms
  *
  * Drizzle's table builders are specific to a dialect, so the definitions live in `schema/sqlite.ts`
@@ -62,6 +64,10 @@ export type Redirect = InferSelectModel<typeof sqlite.redirects>
 export type NewRedirect = InferInsertModel<typeof sqlite.redirects>
 export type PreviewLink = InferSelectModel<typeof sqlite.previewLinks>
 export type NewPreviewLink = InferInsertModel<typeof sqlite.previewLinks>
+export type PostDraft = InferSelectModel<typeof sqlite.postDrafts>
+export type NewPostDraft = InferInsertModel<typeof sqlite.postDrafts>
+export type EditLock = InferSelectModel<typeof sqlite.editLocks>
+export type NewEditLock = InferInsertModel<typeof sqlite.editLocks>
 export type FormSubmission = InferSelectModel<typeof sqlite.formSubmissions>
 export type NewFormSubmission = InferInsertModel<typeof sqlite.formSubmissions>
 export type FormFile = InferSelectModel<typeof sqlite.formFiles>

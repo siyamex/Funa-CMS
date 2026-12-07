@@ -2,9 +2,11 @@ import { commonQueries } from '@funa-cms/db/common'
 import {
   can,
   canEditPost,
+  editLockSchema,
   idSchema,
   PREVIEW_TOKEN,
   postCreateSchema,
+  postDraftSchema,
   postStatusSchema,
   postTermsSchema,
   postTypeSchema,
@@ -21,6 +23,14 @@ import { cacheTags } from '../cache/tags'
 import { ApiError } from '../errors'
 import { type AppEnv, currentActor, requireActor } from '../middleware'
 import { listPublicComments } from '../services/comments'
+import {
+  acquireLock,
+  discardDraft,
+  readDraft,
+  readLock,
+  releaseLock,
+  saveDraft,
+} from '../services/editing'
 import { withPath, withPaths } from '../services/paths'
 import {
   createPost,
@@ -250,6 +260,52 @@ export const postRoutes = new Hono<AppEnv>()
       return c.json(await withPath(c.get('runtime'), restored))
     },
   )
+  // Unpublished changes to a live page, kept apart so visitors keep seeing it as published.
+  .get('/:id/draft', requireActor, validate('param', idParam), async (c) =>
+    c.json({ draft: await readDraft(c.get('runtime'), currentActor(c), c.req.valid('param').id) }),
+  )
+  .put(
+    '/:id/draft',
+    requireActor,
+    validate('param', idParam),
+    validate('json', postDraftSchema),
+    async (c) =>
+      c.json(
+        await saveDraft(
+          c.get('runtime'),
+          currentActor(c),
+          c.req.valid('param').id,
+          c.req.valid('json'),
+        ),
+      ),
+  )
+  .delete('/:id/draft', requireActor, validate('param', idParam), async (c) => {
+    await discardDraft(c.get('runtime'), currentActor(c), c.req.valid('param').id)
+    return c.body(null, 204)
+  })
+  // Who is editing the page now: taken while the editor is open, renewed, and let go on leaving.
+  .get('/:id/lock', requireActor, validate('param', idParam), async (c) =>
+    c.json({ lock: await readLock(c.get('runtime'), currentActor(c), c.req.valid('param').id) }),
+  )
+  .post(
+    '/:id/lock',
+    requireActor,
+    validate('param', idParam),
+    validate('json', editLockSchema),
+    async (c) =>
+      c.json(
+        await acquireLock(
+          c.get('runtime'),
+          currentActor(c),
+          c.req.valid('param').id,
+          c.req.valid('json'),
+        ),
+      ),
+  )
+  .delete('/:id/lock', requireActor, validate('param', idParam), async (c) => {
+    await releaseLock(c.get('runtime'), currentActor(c), c.req.valid('param').id)
+    return c.body(null, 204)
+  })
   // Private links to a post as it stands, for showing a draft to someone who can't sign in.
   .get('/:id/preview-links', requireActor, validate('param', idParam), async (c) =>
     c.json({
