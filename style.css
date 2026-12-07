@@ -240,44 +240,6 @@ figcaption {
   text-align: center;
 }
 
-article {
-  padding: 1.5rem;
-  border: 1px solid var(--line);
-  border-radius: 0.9rem;
-  background: var(--paper);
-}
-
-article h3 {
-  margin: 0 0 0.5rem;
-}
-
-article p {
-  margin: 0;
-  color: var(--soft);
-}
-
-.preset {
-  border-top-width: 5px;
-}
-
-.council {
-  border-top-color: #1668f0;
-}
-
-.school {
-  border-top-color: #16a34a;
-}
-
-.news {
-  border-top-color: #e11d48;
-}
-
-.preset ul {
-  margin: 0;
-  padding-inline-start: 1.2rem;
-  color: var(--soft);
-}
-
 .dhivehi {
   margin-block: 2rem 0;
   font-family: "Noto Sans Thaana", "MV Boli", Faruma, sans-serif;
@@ -311,4 +273,323 @@ footer {
 
 footer a {
   margin-inline: 0.6rem;
+}
+
+/* Icons, cards and diagrams. */
+.icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  vertical-align: -0.2em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+nav a[aria-current="page"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.center {
+  text-align: center;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 2.5rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--soft);
+}
+
+.facts b {
+  color: var(--ink);
+  font-size: 1.75rem;
+}
+
+.card {
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--paper);
+}
+
+.card :is(h2, h3) {
+  margin: 0.9rem 0 0.4rem;
+  font-size: 1.2rem;
+  text-align: start;
+}
+
+.card p,
+.card ul {
+  margin: 0;
+  color: var(--soft);
+}
+
+.card ul {
+  padding-inline-start: 1.2rem;
+}
+
+a.card.link {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.card.link:hover {
+  border-color: var(--blue);
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, #1668f0, #7c2ae8);
+  color: #fff;
+  font-size: 1.25rem;
+}
+
+.card.preset {
+  border-top-width: 5px;
+}
+
+.card.council {
+  border-top-color: #1668f0;
+}
+
+.card.school {
+  border-top-color: #16a34a;
+}
+
+.card.news {
+  border-top-color: #e11d48;
+}
+
+.council .badge {
+  background: #1668f0;
+}
+
+.school .badge {
+  background: #15803d;
+}
+
+.news .badge {
+  background: #e11d48;
+}
+
+.diagram {
+  overflow-x: auto;
+  margin-top: 2.5rem;
+}
+
+.diagram svg {
+  display: block;
+  width: 100%;
+  min-width: 40rem;
+  height: auto;
+  font-family: inherit;
+}
+
+.d-box rect {
+  fill: var(--paper);
+  stroke: var(--line);
+  stroke-width: 2;
+}
+
+.d-main {
+  fill: var(--band);
+  stroke: #7c2ae8;
+  stroke-width: 2.5;
+}
+
+.d-plug {
+  fill: var(--paper);
+  stroke: #ea1e8c;
+  stroke-width: 2;
+  stroke-dasharray: 7 5;
+}
+
+svg text {
+  fill: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+svg .d-title {
+  font-size: 20px;
+  font-weight: 800;
+}
+
+svg .d-small text {
+  fill: var(--soft);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.d-line path {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 2;
+}
+
+.d-head {
+  fill: var(--soft);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.tabs a[aria-current="page"] {
+  border-color: transparent;
+  background: #4f35d8;
+  color: #fff;
+}
+
+section[id],
+.prose :is(h2, h3) {
+  scroll-margin-top: 5rem;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+thead th {
+  background: var(--band);
+}
+
+/* The guides. */
+.guide {
+  padding-block: 2rem 4rem;
+}
+
+.guide h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  text-align: center;
+}
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 3rem;
+  margin-top: 2rem;
+}
+
+.guide aside {
+  position: sticky;
+  top: 5rem;
+  align-self: start;
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+  font-size: 0.92rem;
+}
+
+.guide aside p {
+  margin-top: 0;
+  font-weight: 700;
+}
+
+.guide aside ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide aside li {
+  margin-block: 0.35rem;
+}
+
+.guide aside a {
+  color: var(--soft);
+  text-decoration: none;
+}
+
+@media (max-width: 52rem) {
+  .guide-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .guide aside {
+    position: static;
+    max-height: none;
+  }
+}
+
+.prose h2 {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.6rem;
+  text-align: start;
+}
+
+.prose > h2:first-of-type {
+  border-top: 0;
+}
+
+.prose h3 {
+  margin-top: 2rem;
+}
+
+.prose code {
+  padding: 0.1em 0.35em;
+  border-radius: 0.3rem;
+  background: var(--band);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+.prose pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+  overflow-wrap: normal;
+}
+
+.button .icon {
+  margin-inline: 0.15rem;
+}
+
+.prose td code {
+  overflow-wrap: normal;
 }

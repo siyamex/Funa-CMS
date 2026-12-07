@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Build a plugin · Funa CMS</title>
+    <meta name="description" content="Content types, hooks, admin panels, blocks, and packaging for upload." />
+    <link rel="canonical" href="https://siyamex.github.io/Funa-CMS/guide/plugins.html" />
+    <link rel="icon" type="image/png" href="../assets/mark.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Build a plugin · Funa CMS" />
+    <meta property="og:description" content="Content types, hooks, admin panels, blocks, and packaging for upload." />
+    <meta property="og:url" content="https://siyamex.github.io/Funa-CMS/guide/plugins.html" />
+    <meta property="og:image" content="https://siyamex.github.io/Funa-CMS/assets/dashboard-light.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <div class="wrap top-row">
+        <a class="brand" href="../index.html">
+          <img src="../assets/mark.png" alt="" width="36" height="36" />
+          <span>Funa <b>CMS</b></span>
+        </a>
+        <nav aria-label="Main">
+          <a href="../index.html">Home</a>
+          <a href="../features.html">Features</a>
+          <a href="../guide/index.html" aria-current="page">Guides</a>
+          <a class="button small" href="https://github.com/siyamex/Funa-CMS">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+<div class="wrap guide">
+  <nav class="tabs" aria-label="Guides"><a href="install.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg> Install</a><a href="themes.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"></path><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle></svg> Themes</a><a href="plugins.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"></path></svg> Plugins</a></nav>
+  <h1>Build a plugin</h1>
+  <div class="diagram"><svg viewBox="0 0 920 130" role="img" aria-labelledby="plugin-title">
+  <title id="plugin-title">Write the server and admin halves, add the plugin to the site, then turn it on.</title>
+  <defs><marker id="plugin-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="d-head" /></marker></defs>
+  <g class="d-box"><rect x="10" y="25" width="260" height="80" rx="14" /></g><text x="140" y="61">Write it</text><g class="d-small"><text x="140" y="86">server half and admin half</text></g><g class="d-line" marker-end="url(#plugin-arrow)"><path d="M270 65H326" /></g><g class="d-box"><rect x="330" y="25" width="260" height="80" rx="14" /></g><text x="460" y="61">Add it</text><g class="d-small"><text x="460" y="86">list it in the site</text></g><g class="d-line" marker-end="url(#plugin-arrow)"><path d="M590 65H646" /></g><g class="d-box"><rect x="650" y="25" width="260" height="80" rx="14" /></g><text x="780" y="61">Turn it on</text><g class="d-small"><text x="780" y="86">under Plugins</text></g>
+</svg></div>
+  <div class="guide-grid">
+    <aside aria-label="On this page"><p>On this page</p><ol><li><a href="#how-a-plugin-fits-in">How a plugin fits in</a></li><li><a href="#1-make-the-package">1. Make the package</a></li><li><a href="#2-the-server-half">2. The server half</a></li><li><a href="#3-the-admin-half">3. The admin half</a></li><li><a href="#4-add-it-to-the-site">4. Add it to the site</a></li><li><a href="#what-a-plugin-can-use">What a plugin can use</a></li><li><a href="#a-page-builder-block">A page builder block</a></li><li><a href="#good-habits">Good habits</a></li><li><a href="#packaging-a-plugin-for-upload">Packaging a plugin for upload</a></li></ol></aside>
+    <article class="prose"><p>A plugin adds to Funa CMS without changing it: new kinds of content, fields, blocks, changes to what's
+saved or shown, and panels in the admin. This guide builds one called <strong>Events</strong>, then shows how to
+package a plugin so it can be uploaded.</p>
+<p>You'll need the repository running locally and some TypeScript.</p>
+<h2 id="how-a-plugin-fits-in">How a plugin fits in</h2>
+<p>A plugin has two halves, and either can be left out:</p>
+<div class="scroll"><table>
+<thead>
+<tr><th>Half</th><th>Made with</th><th>Runs in</th><th>Can add</th></tr>
+</thead>
+<tbody>
+<tr><td>Server</td><td><code>definePlugin</code></td><td>The API server</td><td>Content types, taxonomies, fields, blocks, hooks, starter content</td></tr>
+<tr><td>Admin</td><td><code>defineAdminPlugin</code></td><td>The browser</td><td>Editor panels, toolbar buttons, dashboard widgets, settings tabs, block settings</td></tr>
+</tbody>
+</table></div>
+<p>The plugins in <code>plugins/</code> (SEO, social sign-in and the three site presets) are complete examples.</p>
+<h2 id="1-make-the-package">1. Make the package</h2>
+<pre><code>plugins/events/
+├── package.json
+├── tsconfig.json
+└── src/
+    ├── server.ts
+    └── admin.tsx
+</code></pre>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;@funa-cms/plugin-events&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;private&quot;: true,
+  &quot;type&quot;: &quot;module&quot;,
+  &quot;exports&quot;: { &quot;./server&quot;: &quot;./src/server.ts&quot;, &quot;./admin&quot;: &quot;./src/admin.tsx&quot; },
+  &quot;scripts&quot;: { &quot;typecheck&quot;: &quot;tsc --noEmit&quot; },
+  &quot;dependencies&quot;: { &quot;@funa-cms/core-sdk&quot;: &quot;workspace:*&quot; },
+  &quot;peerDependencies&quot;: { &quot;react&quot;: &quot;^19.0.0&quot; },
+  &quot;devDependencies&quot;: { &quot;@types/bun&quot;: &quot;^1.4.4&quot;, &quot;@types/react&quot;: &quot;^19.3.0&quot;, &quot;react&quot;: &quot;^19.3.1&quot; }
+}
+</code></pre>
+<p>Copy <code>tsconfig.json</code> from <code>plugins/seo</code>.</p>
+<h2 id="2-the-server-half">2. The server half</h2>
+<pre><code class="language-ts">// src/server.ts
+import { definePlugin, html, SDK_API_VERSION, z } from '@funa-cms/core-sdk'
+
+export const eventsPlugin = definePlugin({
+  slug: 'events',
+  name: 'Events',
+  version: '1.0.0',
+  apiVersion: SDK_API_VERSION,
+  setup({ content, hooks }) {
+    // A new kind of content, with its own list at /event/ and pages at /event/&lt;slug&gt;.
+    content.registerPostType({
+      slug: 'event',
+      labels: { singular: 'Event', plural: 'Events' },
+      supports: ['title', 'excerpt', 'featuredImage', 'revisions'],
+      taxonomies: ['venue'],
+      meta: { startsOn: z.iso.date().optional() },
+      // What's still to come first, and lists show the event's date.
+      archiveOrder: { by: 'upcoming', key: 'startsOn' },
+      listDate: 'startsOn',
+    })
+
+    content.registerTaxonomy({
+      slug: 'venue',
+      name: 'Venue',
+      hierarchical: true,
+      postTypes: ['event'],
+    })
+
+    // Add the date under each event on the website. `html` escapes every value put into it.
+    hooks.addFilter('post:afterRender', (rendered, { post }) =&gt; {
+      const date = (post.meta as { startsOn?: string }).startsOn
+      if (post.type !== 'event' || !date) return rendered
+      return `${rendered}${html`&lt;p class=&quot;event-date&quot;&gt;On ${date}&lt;/p&gt;`}`
+    })
+  },
+})
+
+export default eventsPlugin
+</code></pre>
+<h2 id="3-the-admin-half">3. The admin half</h2>
+<p>This adds a date box beside the editor, for events only.</p>
+<pre><code class="language-tsx">// src/admin.tsx
+import { defineAdminPlugin } from '@funa-cms/core-sdk/admin'
+
+export const eventsAdmin = defineAdminPlugin({
+  slug: 'events',
+  setup({ slots }) {
+    slots.addFill('editor:sidebar', {
+      id: 'event-date',
+      meta: { title: 'Event date' },
+      when: (props) =&gt; props.postType === 'event',
+      component: ({ document }) =&gt; (
+        &lt;input
+          type=&quot;date&quot;
+          aria-label=&quot;Event date&quot;
+          className=&quot;input input-sm w-full&quot;
+          value={typeof document.meta['startsOn'] === 'string' ? document.meta['startsOn'] : ''}
+          disabled={!document.canEdit}
+          onChange={(event) =&gt; document.setMeta('startsOn', event.target.value || undefined)}
+        /&gt;
+      ),
+    })
+  },
+})
+</code></pre>
+<h2 id="4-add-it-to-the-site">4. Add it to the site</h2>
+<p>Cloudflare Workers can't load code after deploying, so plugins that come with the site are listed in
+it:</p>
+<ol>
+<li>Add <code>&quot;@funa-cms/plugin-events&quot;: &quot;workspace:*&quot;</code> to the dependencies of <code>apps/server/package.json</code>
+and <code>apps/admin/package.json</code>.</li>
+<li>Add <code>eventsPlugin</code> to <code>installedPlugins</code> in <code>apps/server/src/plugins.ts</code>.</li>
+<li>Add <code>eventsAdmin</code> to <code>installedAdminPlugins</code> in <code>apps/admin/src/plugins.ts</code>.</li>
+<li>Run <code>bun install</code>, build the admin, restart the server, and turn the plugin on under <strong>Plugins</strong>.</li>
+</ol>
+<p>A plugin that fails to start is left off and reported on that page. The site carries on without it.</p>
+<h2 id="what-a-plugin-can-use">What a plugin can use</h2>
+<h3 id="content">Content</h3>
+<div class="scroll"><table>
+<thead>
+<tr><th>Call</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>content.registerPostType</code></td><td>A new kind of content</td></tr>
+<tr><td><code>content.registerTaxonomy</code></td><td>A way of grouping it</td></tr>
+<tr><td><code>content.extendPostMeta</code></td><td>Fields on a type the plugin doesn't own, such as <code>page</code>. Each must be optional</td></tr>
+<tr><td><code>content.registerBlock</code></td><td>A block in the page builder, drawn by your <code>render</code></td></tr>
+<tr><td><code>content.registerStarter</code></td><td>Starter pages, terms and a menu, applied only when someone asks</td></tr>
+<tr><td><code>content.registerByline</code></td><td>A field that replaces the author's name</td></tr>
+<tr><td><code>content.registerAlerts</code></td><td>A term whose recent posts are shown as breaking news</td></tr>
+</tbody>
+</table></div>
+<h3 id="filters-which-change-a-value">Filters, which change a value</h3>
+<div class="scroll"><table>
+<thead>
+<tr><th>Filter</th><th>Changes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>post:beforeSave</code></td><td>A post's content before it's saved</td></tr>
+<tr><td><code>post:beforeRender</code></td><td>The document tree before it's drawn</td></tr>
+<tr><td><code>post:afterRender</code></td><td>The finished HTML</td></tr>
+<tr><td><code>seo:metaTags</code></td><td>The page's head tags</td></tr>
+<tr><td><code>comment:beforeSave</code></td><td>A comment before it's saved</td></tr>
+<tr><td><code>media:beforeUpload</code></td><td>An upload's name, alt text and caption</td></tr>
+</tbody>
+</table></div>
+<h3 id="actions-which-tell-you-something-happened">Actions, which tell you something happened</h3>
+<p><code>post:onSave</code>, <code>post:onPublish</code>, <code>post:onSubmit</code>, <code>post:onUnpublish</code>, <code>post:onDelete</code>,
+<code>media:onUpload</code>, <code>media:onDelete</code>, <code>settings:onChange</code>, <code>comment:onCreate</code> and
+<code>comment:onStatusChange</code>.</p>
+<pre><code class="language-ts">hooks.addAction('post:onPublish', ({ post }) =&gt; {
+  console.log(`Published: ${post.title}`)
+})
+</code></pre>
+<h3 id="places-in-the-admin">Places in the admin</h3>
+<p><code>editor:sidebar</code>, <code>editor:toolbar</code>, <code>dashboard:widgets</code>, <code>settings:tabs</code> and <code>builder:blocks</code>. A
+panel that throws is contained, so the rest of the admin keeps working.</p>
+<h2 id="a-page-builder-block">A page builder block</h2>
+<pre><code class="language-ts">content.registerBlock({
+  name: 'pricing', // its type is `&lt;plugin&gt;:pricing`
+  label: 'Pricing',
+  attrs: z.strictObject({ plan: z.string().min(1).max(40), price: z.number().int().min(0) }),
+  render: ({ plan, price }) =&gt; html`&lt;p class=&quot;plan&quot;&gt;${plan} costs ${price}&lt;/p&gt;`,
+})
+</code></pre>
+<p><code>render</code> runs whenever a post is drawn, so it must not wait on anything. Offer its settings in the
+builder through the <code>builder:blocks</code> slot.</p>
+<h2 id="good-habits">Good habits</h2>
+<ul>
+<li>Check input with the <code>z</code> the SDK exports.</li>
+<li>Use <code>html</code> for output. Only use <code>raw</code> on HTML your plugin wrote itself.</li>
+<li>Never delete content when the plugin is switched off.</li>
+<li>Prefer web standard APIs over <code>node:</code> modules, so the plugin also runs on Workers.</li>
+</ul>
+<h2 id="packaging-a-plugin-for-upload">Packaging a plugin for upload</h2>
+<p>A plugin's server half can also be uploaded under <strong>Plugins</strong> as a <code>.zip</code>, without rebuilding the
+site. Turn installs on with <code>PLUGIN_UPLOADS=true</code>. Uploaded code has full access to the database and
+files, so only do this if you trust every super admin.</p>
+<pre><code>events.zip
+├── funa-plugin.json
+└── server.js
+</code></pre>
+<pre><code class="language-json">{
+  &quot;slug&quot;: &quot;events&quot;,
+  &quot;name&quot;: &quot;Events&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;apiVersion&quot;: 1,
+  &quot;server&quot;: &quot;server.js&quot;,
+  &quot;requires&quot;: { &quot;platforms&quot;: [&quot;bun&quot;], &quot;hooks&quot;: [&quot;post:afterRender&quot;] }
+}
+</code></pre>
+<p>Bundle the server code into one file, leaving out what the site provides:</p>
+<pre><code class="language-sh">bun build src/server.ts --outfile server.js --target bun \
+  --external @funa-cms/core-sdk --external @funa-cms/shared --external zod
+</code></pre>
+<p>The admin checks the package without running it, and each problem says what to change. The slug,
+version and <code>apiVersion</code> must match the code, and the code needs a default export. Limits are 5 MB
+zipped, 20 MB unpacked and 500 files. The
+<a href="https://github.com/siyamex/Funa-CMS/blob/main/docs/PLUGINS.md">packaging reference</a> lists every
+field and check.</p>
+</article>
+  </div>
+</div>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p>Funa CMS is free software under the GPL, version 3 or later.</p>
+        <p>
+          <a href="../guide/index.html">Guides</a>
+          <a href="https://github.com/siyamex/Funa-CMS/releases">Releases</a>
+          <a href="https://github.com/siyamex/Funa-CMS/issues">Report a problem</a>
+          <a href="https://github.com/siyamex/Funa-CMS/blob/main/CONTRIBUTING.md">Contribute</a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

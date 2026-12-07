@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Install Funa CMS · Funa CMS</title>
+    <meta name="description" content="Docker, your own server or Cloudflare Workers, then the first steps." />
+    <link rel="canonical" href="https://siyamex.github.io/Funa-CMS/guide/install.html" />
+    <link rel="icon" type="image/png" href="../assets/mark.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Install Funa CMS · Funa CMS" />
+    <meta property="og:description" content="Docker, your own server or Cloudflare Workers, then the first steps." />
+    <meta property="og:url" content="https://siyamex.github.io/Funa-CMS/guide/install.html" />
+    <meta property="og:image" content="https://siyamex.github.io/Funa-CMS/assets/dashboard-light.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <div class="wrap top-row">
+        <a class="brand" href="../index.html">
+          <img src="../assets/mark.png" alt="" width="36" height="36" />
+          <span>Funa <b>CMS</b></span>
+        </a>
+        <nav aria-label="Main">
+          <a href="../index.html">Home</a>
+          <a href="../features.html">Features</a>
+          <a href="../guide/index.html" aria-current="page">Guides</a>
+          <a class="button small" href="https://github.com/siyamex/Funa-CMS">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+<div class="wrap guide">
+  <nav class="tabs" aria-label="Guides"><a href="install.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg> Install</a><a href="themes.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"></path><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle></svg> Themes</a><a href="plugins.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"></path></svg> Plugins</a></nav>
+  <h1>Install Funa CMS</h1>
+  <div class="diagram"><svg viewBox="0 0 920 130" role="img" aria-labelledby="install-title">
+  <title id="install-title">Choose Docker, source or Workers, start it, then create your account with the setup token.</title>
+  <defs><marker id="install-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="d-head" /></marker></defs>
+  <g class="d-box"><rect x="10" y="25" width="260" height="80" rx="14" /></g><text x="140" y="61">1. Choose</text><g class="d-small"><text x="140" y="86">Docker, source or Workers</text></g><g class="d-line" marker-end="url(#install-arrow)"><path d="M270 65H326" /></g><g class="d-box"><rect x="330" y="25" width="260" height="80" rx="14" /></g><text x="460" y="61">2. Start it</text><g class="d-small"><text x="460" y="86">the server and the website</text></g><g class="d-line" marker-end="url(#install-arrow)"><path d="M590 65H646" /></g><g class="d-box"><rect x="650" y="25" width="260" height="80" rx="14" /></g><text x="780" y="61">3. Set up</text><g class="d-small"><text x="780" y="86">your account, with the token</text></g>
+</svg></div>
+  <div class="guide-grid">
+    <aside aria-label="On this page"><p>On this page</p><ol><li><a href="#with-docker">With Docker</a></li><li><a href="#from-the-source-on-your-own-computer">From the source, on your own computer</a></li><li><a href="#a-live-server">A live server</a></li><li><a href="#cloudflare-workers">Cloudflare Workers</a></li><li><a href="#first-steps-in-the-admin">First steps in the admin</a></li><li><a href="#settings-in-env">Settings in .env</a></li><li><a href="#backups-and-upgrades">Backups and upgrades</a></li></ol></aside>
+    <article class="prose"><p>Funa CMS is two programs. <strong>The server</strong> has the API, the admin at <code>/admin/</code>, uploads, feeds and
+sitemaps. <strong>The website</strong> draws each page with your theme. Readers and editors only ever talk to the
+server. Pick one of the three ways below.</p>
+<h2 id="with-docker">With Docker</h2>
+<p>The quickest way. You need Docker with Compose; there's nothing to clone or build.</p>
+<ol>
+<li>Make an empty folder and download
+<a href="https://github.com/siyamex/Funa-CMS/releases/latest/download/docker-compose.yml">docker-compose.yml</a>
+into it.</li>
+<li>Beside it, make a file called <code>.env</code>:</li>
+</ol>
+<pre><code class="language-sh">BASE_URL=http://localhost:3000
+AUTH_SECRET=replace-this-with-at-least-32-random-characters
+</code></pre>
+<ol start="3">
+<li>Start it, and read the one-time setup token:</li>
+</ol>
+<pre><code class="language-sh">docker compose up -d
+docker compose logs server
+</code></pre>
+<ol start="4">
+<li>Open <a href="http://localhost:3000/admin/">http://localhost:3000/admin/</a>, enter the token and create your account.</li>
+</ol>
+<p>The database and uploads are kept in a Docker volume called <code>data</code>. The ready-built images are for
+64-bit Intel and AMD machines.</p>
+<p><strong>PostgreSQL instead of SQLite:</strong> add these to <code>.env</code>, then start with
+<code>docker compose --profile postgres up -d</code>.</p>
+<pre><code class="language-sh">POSTGRES_PASSWORD=choose-a-password
+DATABASE_URL=postgres://funa_cms:choose-a-password@postgres:5432/funa_cms
+</code></pre>
+<h2 id="from-the-source-on-your-own-computer">From the source, on your own computer</h2>
+<p>You need <a href="https://bun.sh">Bun</a> 1.3 or newer and Git.</p>
+<pre><code class="language-sh">git clone https://github.com/siyamex/Funa-CMS.git
+cd Funa-CMS
+bun install
+cp .env.example .env
+</code></pre>
+<p>Open <code>.env</code> and set <code>AUTH_SECRET</code> to at least 32 random characters. This command makes some:</p>
+<pre><code class="language-sh">bun -e &quot;console.log(crypto.randomUUID() + crypto.randomUUID())&quot;
+</code></pre>
+<p>Then build, and start the two programs in two terminals:</p>
+<pre><code class="language-sh">bun run --filter @funa-cms/admin build
+bun run --filter @funa-cms/site build
+bun run --filter @funa-cms/site start      # terminal 1: the website
+bun run --filter @funa-cms/server start    # terminal 2: the server
+</code></pre>
+<p>The server creates a SQLite database at <code>data/site.db</code> and prints the setup token. Open
+<a href="http://localhost:3000/admin/">http://localhost:3000/admin/</a>.</p>
+<h2 id="a-live-server">A live server</h2>
+<p>On a Linux machine with about 1 GB of memory, follow the steps above in a folder such as
+<code>/srv/funa-cms</code>, set <code>BASE_URL</code> to your real <code>https://</code> address, and run both programs as services.
+With systemd:</p>
+<pre><code class="language-ini"># /etc/systemd/system/funa-cms.service
+[Unit]
+Description=Funa CMS server
+After=network-online.target
+
+[Service]
+User=funa-cms
+WorkingDirectory=/srv/funa-cms
+ExecStart=/usr/local/bin/bun --env-file=/srv/funa-cms/.env apps/server/src/platform/bun.ts
+Restart=always
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<pre><code class="language-ini"># /etc/systemd/system/funa-cms-site.service
+[Unit]
+Description=Funa CMS website
+After=network-online.target
+
+[Service]
+User=funa-cms
+WorkingDirectory=/srv/funa-cms
+ExecStart=/usr/local/bin/bun apps/site/dist/server/entry.mjs
+Restart=always
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=4321 API_URL=http://127.0.0.1:3000
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<pre><code class="language-sh">systemctl enable --now funa-cms funa-cms-site
+journalctl -u funa-cms     # shows the setup token
+</code></pre>
+<p>Put a reverse proxy in front for HTTPS. <a href="https://caddyserver.com">Caddy</a> gets certificates by itself:</p>
+<pre><code>example.com {
+    reverse_proxy 127.0.0.1:3000
+}
+</code></pre>
+<p>and set <code>TRUST_PROXY_HEADER=x-forwarded-for</code> in <code>.env</code>. Never set it when the server can be reached
+directly, since anyone could then fake their address.</p>
+<h2 id="cloudflare-workers">Cloudflare Workers</h2>
+<p>The server and website each become a Worker, with D1 for the database and R2 for uploads. It needs a
+paid Workers plan. The steps are in the
+<a href="https://github.com/siyamex/Funa-CMS/blob/main/DEPLOYING.md#cloudflare-workers">deployment guide</a>.</p>
+<h2 id="first-steps-in-the-admin">First steps in the admin</h2>
+<ol>
+<li><strong>Settings → General:</strong> the site's name, address, language and direction.</li>
+<li><strong>Theme:</strong> choose one of the seven, and its colours and fonts.</li>
+<li><strong>Plugins:</strong> turn on a preset (Council, School or News), SEO or social sign-in. Then reload.</li>
+<li>For a preset, open its tab under <strong>Settings</strong> and press <strong>Apply starter defaults</strong>.</li>
+<li><strong>Menus:</strong> arrange the links.</li>
+<li><strong>Users:</strong> invite your team. Invitations need email set up.</li>
+</ol>
+<h2 id="settings-in-env">Settings in <code>.env</code></h2>
+<div class="scroll"><table>
+<thead>
+<tr><th>Setting</th><th>What it is</th></tr>
+</thead>
+<tbody>
+<tr><td><code>BASE_URL</code></td><td>The site's public address. Required</td></tr>
+<tr><td><code>AUTH_SECRET</code></td><td>At least 32 random characters, kept secret. Required</td></tr>
+<tr><td><code>DATABASE_URL</code></td><td><code>file:./data/site.db</code> by default, or a <code>postgres://</code> or libSQL address</td></tr>
+<tr><td><code>MEDIA_STORAGE</code></td><td><code>s3</code> to keep uploads in a bucket, with the <code>S3_*</code> settings</td></tr>
+<tr><td><code>MAIL_PROVIDER</code>, <code>MAIL_API_KEY</code>, <code>MAIL_FROM</code></td><td>Email, for invitations, password resets and form notices</td></tr>
+<tr><td><code>ALLOW_REGISTRATION</code></td><td><code>true</code> lets readers make their own accounts</td></tr>
+<tr><td><code>REDIS_URL</code></td><td>A shared page cache for several servers</td></tr>
+</tbody>
+</table></div>
+<p>Every setting is explained in
+<a href="https://github.com/siyamex/Funa-CMS/blob/main/.env.example">.env.example</a>.</p>
+<h2 id="backups-and-upgrades">Backups and upgrades</h2>
+<p>Back up the database and the uploads, somewhere other than the server. For SQLite,
+<code>sqlite3 data/site.db &quot;.backup 'site-backup.db'&quot;</code> copies it safely while the server runs. For
+PostgreSQL use <code>pg_dump</code>.</p>
+<p>To upgrade, back up first. With Docker, set <code>FUNA_CMS_VERSION</code> in <code>.env</code> to the new version and run
+<code>docker compose up -d</code>. From the source, <code>git pull</code>, <code>bun install --frozen-lockfile</code>, build again and
+restart. Database changes are applied when the server starts.</p>
+</article>
+  </div>
+</div>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p>Funa CMS is free software under the GPL, version 3 or later.</p>
+        <p>
+          <a href="../guide/index.html">Guides</a>
+          <a href="https://github.com/siyamex/Funa-CMS/releases">Releases</a>
+          <a href="https://github.com/siyamex/Funa-CMS/issues">Report a problem</a>
+          <a href="https://github.com/siyamex/Funa-CMS/blob/main/CONTRIBUTING.md">Contribute</a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
