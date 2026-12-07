@@ -42,6 +42,7 @@ The themes that come with Funa CMS are complete examples, from plain to elaborat
 | `themes/harbor`  | Cards, a sticky header with dropdown menus, a dark footer             |
 | `themes/folio`   | Image tiles and large pictures                                        |
 | `themes/gazette` | A masthead and a lead story above a grid                              |
+| `themes/dhivehi` | A right-to-left news theme in Thaana, with its own font               |
 | `themes/store`   | A banner, picture-first product cards and a two-column product page   |
 | `themes/agency`  | A bold statement, numbered work tiles, case studies, a contact footer |
 
@@ -66,7 +67,7 @@ Install it in the website: add `"@funa-cms/theme-atelier": "workspace:*"` to the
 ```ts
 import atelier from '@funa-cms/theme-atelier'
 
-export const themes = [defaultTheme, harbor, folio, gazette, store, agency, atelier]
+export const themes = [defaultTheme, harbor, folio, gazette, dhivehi, store, agency, atelier]
 ```
 
 Run `bun install` from the repository's root, so the new package is linked.

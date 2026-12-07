@@ -1,0 +1,119 @@
+<!-- title: Funa CMS: the open-source CMS for councils, schools, newsrooms and everyone else -->
+<!-- description: A free, self-hosted CMS with a page builder, seven themes, ready-made council, school and news sites, and right-to-left Dhivehi support. -->
+<section class="hero">
+  <div class="wrap">
+    <p class="pill">Version 0.1.0, our first release</p>
+    <h1>Publish your site.<br /><span class="gradient">Keep it yours.</span></h1>
+    <p class="lead">
+      Funa CMS is a free, open-source CMS you host yourself, with a page builder, themes, plugins and a
+      modern admin. It speaks English and Dhivehi, left-to-right and right-to-left.
+    </p>
+    <p class="actions">
+      <a class="button" href="https://github.com/siyamex/Funa-CMS/releases/latest">{{icon:Download}} Download</a>
+      <a class="button ghost" href="guide/install.html">{{icon:BookOpen}} Install guide</a>
+    </p>
+    <ul class="facts">
+      <li><b>7</b> themes</li>
+      <li><b>3</b> ready-made sites</li>
+      <li><b>4</b> database options</li>
+      <li><b>GPL</b> free forever</li>
+    </ul>
+    <figure class="shot">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="assets/dashboard-dark.png" />
+        <img src="assets/dashboard-light.png" alt="The Funa CMS dashboard with counts of posts, pages, comments and messages, and an activity chart." width="1440" height="900" />
+      </picture>
+    </figure>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>What you get</h2>
+    <p class="intro">Everything below is built in. <a href="features.html">See every feature in detail</a>.</p>
+    <div class="grid three">
+      <article class="card"><span class="badge">{{icon:LayoutGrid}}</span><h3>Build pages</h3><p>Drag sections, columns, galleries, maps and forms. Style desktop, tablet and phone separately.</p></article>
+      <article class="card"><span class="badge">{{icon:Palette}}</span><h3>Themes</h3><p>Seven of them, with a full-screen editor for colours, fonts, layout and home page sections.</p></article>
+      <article class="card"><span class="badge">{{icon:Zap}}</span><h3>Fast pages</h3><p>Pages are cached, and cleared exactly when what they show changes.</p></article>
+      <article class="card"><span class="badge">{{icon:Users}}</span><h3>Team work</h3><p>Roles, invitations, drafts, revisions, scheduling and comment moderation.</p></article>
+      <article class="card"><span class="badge">{{icon:Server}}</span><h3>Host anywhere</h3><p>Your own server, Docker or Cloudflare Workers.</p></article>
+      <article class="card"><span class="badge">{{icon:Puzzle}}</span><h3>Extend it</h3><p>Plugins add content types, hooks, admin panels and blocks, all typed.</p></article>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>How it fits together</h2>
+    <p class="intro">Readers and editors talk to one server. The website draws each page with your theme.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 920 400" role="img" aria-labelledby="arch-title">
+        <title id="arch-title">Visitors and editors reach the Funa CMS server, which serves the API, the admin and a page cache, passes pages to the website, and keeps content in a database and files in storage. Plugins add to the server and admin.</title>
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="d-head" /></marker>
+        </defs>
+        <g class="d-box"><rect x="10" y="70" width="150" height="60" rx="12" /><rect x="10" y="190" width="150" height="60" rx="12" /></g>
+        <g class="d-text"><text x="85" y="106">Visitors</text><text x="85" y="226">Editors</text></g>
+        <rect class="d-main" x="260" y="30" width="250" height="260" rx="18" />
+        <text class="d-title" x="385" y="66">Funa CMS server</text>
+        <g class="d-box"><rect x="285" y="86" width="200" height="50" rx="10" /><rect x="285" y="150" width="200" height="50" rx="10" /><rect x="285" y="214" width="200" height="50" rx="10" /></g>
+        <g class="d-text"><text x="385" y="117">REST API</text><text x="385" y="181">Admin app</text><text x="385" y="245">Page cache</text></g>
+        <g class="d-box"><rect x="660" y="30" width="250" height="70" rx="12" /><rect x="660" y="125" width="250" height="70" rx="12" /><rect x="660" y="220" width="250" height="70" rx="12" /></g>
+        <g class="d-text"><text x="785" y="62">Website (Astro)</text><text x="785" y="156">Database</text><text x="785" y="251">Files</text></g>
+        <g class="d-small"><text x="785" y="84">draws pages with your theme</text><text x="785" y="178">SQLite · libSQL · D1 · Postgres</text><text x="785" y="273">disk · S3 · R2</text></g>
+        <rect class="d-plug" x="260" y="330" width="250" height="56" rx="12" />
+        <text class="d-text" x="385" y="364">Plugins</text>
+        <g class="d-line" marker-end="url(#arrow)">
+          <path d="M160 100H256" /><path d="M160 220H256" /><path d="M510 65H656" /><path d="M510 160H656" /><path d="M510 255H656" /><path d="M385 330V294" />
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="presets">
+  <div class="wrap">
+    <h2>Ready-made sites</h2>
+    <p class="intro">Don't start from an empty page. A preset adds the content types, groups, pages and menu a kind of site needs.</p>
+    <div class="grid three">
+      <article class="card preset council"><span class="badge">{{icon:Landmark}}</span><h3>Council</h3><ul><li>Notices with reference numbers and closing dates</li><li>Tenders with bid deadlines and status</li><li>Resolutions with the date decided</li><li>PDF documents to download</li><li>Updates by island or ward</li></ul></article>
+      <article class="card preset school"><span class="badge">{{icon:GraduationCap}}</span><h3>School</h3><ul><li>Circulars for students, parents or teachers</li><li>Calendar with upcoming events first</li><li>Admissions with opening and closing dates</li><li>Staff list by department</li><li>Photo galleries with a full-screen viewer</li></ul></article>
+      <article class="card preset news"><span class="badge">{{icon:Radio}}</span><h3>News</h3><ul><li>Desks for every section</li><li>Breaking news strip on every theme</li><li>Featured stories list</li><li>Bylines for agencies and guest writers</li><li>Feeds, comments and search as usual</li></ul></article>
+    </div>
+    <div class="diagram">
+      <svg viewBox="0 0 920 130" role="img" aria-labelledby="preset-title">
+        <title id="preset-title">Switch the preset on, choose a language, apply the starter, then make it yours.</title>
+        <g class="d-box"><rect x="10" y="30" width="190" height="70" rx="35" /><rect x="250" y="30" width="190" height="70" rx="35" /><rect x="490" y="30" width="190" height="70" rx="35" /><rect x="730" y="30" width="180" height="70" rx="35" /></g>
+        <g class="d-text"><text x="105" y="71">1. Switch it on</text><text x="345" y="71">2. Pick a language</text><text x="585" y="71">3. Apply starter</text><text x="820" y="71">4. Make it yours</text></g>
+        <g class="d-line" marker-end="url(#arrow)"><path d="M200 65H246" /><path d="M440 65H486" /><path d="M680 65H726" /></g>
+      </svg>
+    </div>
+    <p class="note">Applying a starter only adds. Your edits are never overwritten, deleted pages don't come back, and switching a preset off keeps all your content.</p>
+    <p class="dhivehi" lang="dv" dir="rtl">އިޢުލާނު · ބީލަން · ޚަބަރު</p>
+    <p class="note">The presets' Dhivehi wording is a first draft. Corrections from native speakers are very welcome.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>See it</h2>
+    <div class="gallery">
+      <figure><img src="assets/page-builder-light.png" alt="The page builder editing a page with headings and three columns." loading="lazy" width="1440" height="900" /><figcaption>The page builder</figcaption></figure>
+      <figure><img src="assets/appearance-light.png" alt="The theme screen with themes and colour palettes." loading="lazy" width="1440" height="900" /><figcaption>Themes and site style</figcaption></figure>
+      <figure><img src="assets/posts-dark.png" alt="The list of posts in the dark admin." loading="lazy" width="1440" height="900" /><figcaption>Posts, in dark mode</figcaption></figure>
+      <figure><img src="assets/site-home.png" alt="A public website made with Funa CMS, listing recent posts." loading="lazy" width="1440" height="900" /><figcaption>The website</figcaption></figure>
+    </div>
+    <p class="note">The screenshots show a made-up demo site.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap narrow center">
+    <h2>Try it today</h2>
+    <p class="intro">With Docker it's one file and one command.</p>
+    <pre><code>docker compose up -d
+docker compose logs server    # the one-time setup token</code></pre>
+    <p class="actions"><a class="button" href="guide/install.html">Read the install guide {{icon:ArrowRight}}</a></p>
+    <p class="note">Funa CMS is young: well tested, but expect changes before 1.0. Back up before you upgrade.</p>
+  </div>
+</section>
