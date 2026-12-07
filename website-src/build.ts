@@ -126,6 +126,19 @@ const GUIDES = [
     ),
   },
   {
+    slug: 'sites',
+    icon: 'Layers',
+    title: 'Several sites',
+    short: 'Several sites',
+    about: 'A council, school or news site with one command, and how to run more than one.',
+    source: 'docs/SITES.md',
+    diagram: flow('sites', 'One copy of the code runs several sites, each with its own folder.', [
+      ['One copy of the code', 'built once'],
+      ['A folder each', 'settings, database, uploads'],
+      ['A domain each', 'through your reverse proxy'],
+    ]),
+  },
+  {
     slug: 'themes',
     icon: 'Palette',
     title: 'Build a theme',
@@ -186,7 +199,7 @@ function guideHtml(markdown: string) {
     .replace(/\]\((?:docs\/)?THEMES\.md\)/g, '](themes.html)')
     .replace(/\]\((?:docs\/)?PLUGINS\.md\)/g, '](#packaging-a-plugin-for-upload)')
     .replace(
-      /\]\((?!https?:|#|themes\.html|plugins\.html|install\.html)([^)]+)\)/g,
+      /\]\((?!https?:|#|themes\.html|plugins\.html|install\.html|sites\.html)([^)]+)\)/g,
       `](${REPO}/blob/main/$1)`,
     )
   const contents: { id: string; text: string }[] = []

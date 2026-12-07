@@ -80,7 +80,7 @@ Self-hosting, themes, plugins and a friendly admin, built on a modern, typed fou
 - 🎨 **Seven themes included** for a blog, a business, a portfolio, news, a shop, an agency and
   Dhivehi news, shown in a gallery with live thumbnails
 - 🏛️ **Ready-made council, school and news sites**: switch on a preset, then apply its starter
-  pages, groups and menu in English or Dhivehi
+  pages, groups and menu in English or Dhivehi, or [make the whole site with one command](docs/SITES.md)
 - 🖌️ **A full-screen theme editor**: palettes, accent, fonts, text size, page width, spacing,
   corners, buttons and light or dark, previewed on the real site at desktop, tablet and phone widths,
   with undo and redo

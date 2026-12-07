@@ -15,6 +15,7 @@
     "themes/*"
   ],
   "scripts": {
+    "new-site": "bun apps/server/src/cli/new-site.ts",
     "build": "turbo run build",
     "dev": "turbo run dev",
     "typecheck": "turbo run typecheck --concurrency=1",

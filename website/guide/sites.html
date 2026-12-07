@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Several sites · Funa CMS</title>
+    <meta name="description" content="A council, school or news site with one command, and how to run more than one." />
+    <link rel="canonical" href="https://siyamex.github.io/Funa-CMS/guide/sites.html" />
+    <link rel="icon" type="image/png" href="../assets/mark.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Several sites · Funa CMS" />
+    <meta property="og:description" content="A council, school or news site with one command, and how to run more than one." />
+    <meta property="og:url" content="https://siyamex.github.io/Funa-CMS/guide/sites.html" />
+    <meta property="og:image" content="https://siyamex.github.io/Funa-CMS/assets/dashboard-light.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <div class="wrap top-row">
+        <a class="brand" href="../index.html">
+          <img src="../assets/mark.png" alt="" width="36" height="36" />
+          <span>Funa <b>CMS</b></span>
+        </a>
+        <nav aria-label="Main">
+          <a href="../index.html">Home</a>
+          <a href="../features.html">Features</a>
+          <a href="../guide/index.html" aria-current="page">Guides</a>
+          <a class="button small" href="https://github.com/siyamex/Funa-CMS">GitHub</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+<div class="wrap guide">
+  <nav class="tabs" aria-label="Guides"><a href="install.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg> Install</a><a href="sites.html" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg> Several sites</a><a href="themes.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"></path><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle></svg> Themes</a><a href="plugins.html"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"></path></svg> Plugins</a></nav>
+  <h1>Several sites</h1>
+  <div class="diagram"><svg viewBox="0 0 920 130" role="img" aria-labelledby="sites-title">
+  <title id="sites-title">One copy of the code runs several sites, each with its own folder.</title>
+  <defs><marker id="sites-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="d-head" /></marker></defs>
+  <g class="d-box"><rect x="10" y="25" width="260" height="80" rx="14" /></g><text x="140" y="61">One copy of the code</text><g class="d-small"><text x="140" y="86">built once</text></g><g class="d-line" marker-end="url(#sites-arrow)"><path d="M270 65H326" /></g><g class="d-box"><rect x="330" y="25" width="260" height="80" rx="14" /></g><text x="460" y="61">A folder each</text><g class="d-small"><text x="460" y="86">settings, database, uploads</text></g><g class="d-line" marker-end="url(#sites-arrow)"><path d="M590 65H646" /></g><g class="d-box"><rect x="650" y="25" width="260" height="80" rx="14" /></g><text x="780" y="61">A domain each</text><g class="d-small"><text x="780" y="86">through your reverse proxy</text></g>
+</svg></div>
+  <div class="guide-grid">
+    <aside aria-label="On this page"><p>On this page</p><ol><li><a href="#one-site-per-install">One site per install</a></li><li><a href="#make-a-new-site">Make a new site</a></li><li><a href="#whats-in-a-sites-folder">What's in a site's folder</a></li><li><a href="#run-it">Run it</a></li><li><a href="#on-a-live-server">On a live server</a></li><li><a href="#with-docker">With Docker</a></li><li><a href="#cloudflare-workers">Cloudflare Workers</a></li><li><a href="#backups-and-upgrades">Backups and upgrades</a></li></ol></aside>
+    <article class="prose"><p>How to set up a new council, school or news site with one command, and how to run more than one.</p>
+<h2 id="one-site-per-install">One site per install</h2>
+<p>Funa CMS has no multi-site mode: one database is one site, with its own people, content, theme and
+plugins. To run several, run several installs. They can share the machine and the code, and nothing
+else.</p>
+<div class="scroll"><table>
+<thead>
+<tr><th></th><th>Separate installs (how Funa CMS works)</th><th>Multi-site (not offered)</th></tr>
+</thead>
+<tbody>
+<tr><td>A problem on one site</td><td>Stays there</td><td>Can affect them all</td></tr>
+<tr><td>Accounts</td><td>Each site has its own</td><td>Shared</td></tr>
+<tr><td>Backups and restores</td><td>One site at a time</td><td>All together</td></tr>
+<tr><td>Moving a site elsewhere</td><td>Copy its folder or database</td><td>Pulled out of a shared one</td></tr>
+<tr><td>Memory</td><td>About 280 MB a site</td><td>Less</td></tr>
+<tr><td>Upgrades</td><td>Update the code once, restart each</td><td>Once</td></tr>
+</tbody>
+</table></div>
+<p>For councils and schools, which are separate bodies with separate staff and records, separate installs
+are usually what you'd want anyway. The memory figure is the server and website together, measured on
+Windows with three small sites; allow more as traffic and uploads grow.</p>
+<h2 id="make-a-new-site">Make a new site</h2>
+<p>From a copy of the source, after building once (see the install guide):</p>
+<pre><code class="language-sh">bun run new-site male-council --preset council --language dv \
+  --email you@example.com --title &quot;Malé Council&quot; --timezone Indian/Maldives
+</code></pre>
+<p>It makes <code>sites/male-council/</code>, creates the database and the first admin, switches the preset on and
+applies its starter pages, groups and menu. The password is shown once. To choose your own, set it in
+<code>SITE_ADMIN_PASSWORD</code> first rather than typing it as an option, which your shell would remember.</p>
+<div class="scroll"><table>
+<thead>
+<tr><th>Option</th><th>What it does</th></tr>
+</thead>
+<tbody>
+<tr><td><code>--preset</code></td><td><code>council</code>, <code>school</code> or <code>news</code></td></tr>
+<tr><td><code>--language</code></td><td><code>en</code>, or <code>dv</code> for Dhivehi, right to left, with the Dhivehi theme</td></tr>
+<tr><td><code>--email</code>, <code>--admin-name</code></td><td>The first admin</td></tr>
+<tr><td><code>--title</code>, <code>--timezone</code></td><td>The site's title and timezone</td></tr>
+<tr><td><code>--url</code></td><td>The public address, such as <code>https://male.example</code></td></tr>
+<tr><td><code>--port</code></td><td>The server's port. The website takes the one 1300 above it</td></tr>
+<tr><td><code>--database</code></td><td>A <code>postgres://</code> or libSQL address instead of a SQLite file</td></tr>
+</tbody>
+</table></div>
+<p>Running it again for the same site adds only what's missing. It never rewrites the site's settings
+file, and never overwrites a page you've edited or brings back one you've deleted. It also takes a
+second preset, such as news on a council site.</p>
+<p>The Dhivehi wording in the presets is a draft. Have a native speaker read it before going live.</p>
+<h2 id="whats-in-a-sites-folder">What's in a site's folder</h2>
+<pre><code>sites/male-council/
+├── server.env   the address, secret, database, uploads folder and ports
+├── site.env     the website's port, and where it finds the server
+├── site.db      the content, people and settings
+└── media/       uploads
+</code></pre>
+<p><code>server.env</code> holds the secret that signs this site's sessions. Keep it private. <code>sites/</code> is left out
+of Git and Docker images.</p>
+<h2 id="run-it">Run it</h2>
+<p>The command prints these. From the repository's folder, in two terminals:</p>
+<pre><code class="language-sh">bun --env-file=sites/male-council/site.env apps/site/dist/server/entry.mjs
+bun --env-file=sites/male-council/server.env apps/server/src/platform/bun.ts
+</code></pre>
+<p>A new site answers on <code>http://localhost:3101</code>, the next on 3102, and so on. On one computer,
+browsers share sign-in cookies across ports, so signing in to one local site signs you out of another.
+Sites on their own domains don't have this.</p>
+<h2 id="on-a-live-server">On a live server</h2>
+<p>Give each site its address with <code>--url</code>, and run the command as the user the services run as. One pair
+of systemd templates then serves every site:</p>
+<pre><code class="language-ini"># /etc/systemd/system/funa-cms@.service
+[Unit]
+Description=Funa CMS server for %i
+After=network-online.target
+
+[Service]
+User=funa-cms
+WorkingDirectory=/srv/funa-cms
+ExecStart=/usr/local/bin/bun --env-file=/srv/funa-cms/sites/%i/server.env apps/server/src/platform/bun.ts
+Restart=always
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<pre><code class="language-ini"># /etc/systemd/system/funa-cms-site@.service
+[Unit]
+Description=Funa CMS website for %i
+After=network-online.target
+
+[Service]
+User=funa-cms
+WorkingDirectory=/srv/funa-cms
+ExecStart=/usr/local/bin/bun --env-file=/srv/funa-cms/sites/%i/site.env apps/site/dist/server/entry.mjs
+Restart=always
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
+</code></pre>
+<pre><code class="language-sh">systemctl enable --now funa-cms@male-council funa-cms-site@male-council
+</code></pre>
+<p>The reverse proxy sends each domain to its own port. With Caddy:</p>
+<pre><code>male.example {
+    reverse_proxy 127.0.0.1:3101
+}
+
+school.example {
+    reverse_proxy 127.0.0.1:3102
+}
+</code></pre>
+<p>Then set <code>TRUST_PROXY_HEADER=x-forwarded-for</code> in each <code>server.env</code>.</p>
+<h2 id="with-docker">With Docker</h2>
+<p>Give each site its own folder with the compose file and a <code>.env</code> with its own <code>BASE_URL</code>,
+<code>AUTH_SECRET</code> and <code>PORT</code>, and start each under its own name, which keeps their data volumes apart:</p>
+<pre><code class="language-sh">docker compose -p male-council up -d
+</code></pre>
+<p>To apply a preset to a running container:</p>
+<pre><code class="language-sh">docker compose -p male-council exec server bun apps/server/src/cli/new-site.ts \
+  --current --preset council --language dv --email you@example.com
+</code></pre>
+<p>This needs a release newer than 0.1.0. With 0.1.0, finish setup in the browser, turn the preset on
+under <strong>Plugins</strong>, and press <strong>Apply starter defaults</strong> in its settings tab.</p>
+<h2 id="cloudflare-workers">Cloudflare Workers</h2>
+<p>Deploy the pair of Workers once per site, each with its own names, D1 database and R2 bucket. The
+command can't reach D1, so finish setup in the browser and apply the preset in the admin.</p>
+<h2 id="backups-and-upgrades">Backups and upgrades</h2>
+<p>For a SQLite site, back up the whole folder, copying the database with
+<code>sqlite3 sites/male-council/site.db &quot;.backup 'site-backup.db'&quot;</code> so it's safe while the server runs.
+For PostgreSQL, use one database per site and <code>pg_dump</code> each.</p>
+<p>To upgrade, back up, then <code>git pull</code>, <code>bun install --frozen-lockfile</code>, build again and restart every
+site. Each applies the database changes when it starts.</p>
+</article>
+  </div>
+</div>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p>Funa CMS is free software under the GPL, version 3 or later.</p>
+        <p>
+          <a href="../guide/index.html">Guides</a>
+          <a href="https://github.com/siyamex/Funa-CMS/releases">Releases</a>
+          <a href="https://github.com/siyamex/Funa-CMS/issues">Report a problem</a>
+          <a href="https://github.com/siyamex/Funa-CMS/blob/main/CONTRIBUTING.md">Contribute</a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

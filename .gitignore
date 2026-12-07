@@ -8,6 +8,8 @@ dist-worker/
 
 # Local databases created by the db CLI
 data/
+# Sites made with `bun run new-site`: secrets, databases and uploads
+/sites/
 *.db
 *.db-shm
 *.db-wal

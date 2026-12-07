@@ -134,7 +134,8 @@ paid Workers plan. The steps are in the
 1. **Settings → General:** the site's name, address, language and direction.
 2. **Theme:** choose one of the seven, and its colours and fonts.
 3. **Plugins:** turn on a preset (Council, School or News), SEO or social sign-in. Then reload.
-4. For a preset, open its tab under **Settings** and press **Apply starter defaults**.
+4. For a preset, open its tab under **Settings** and press **Apply starter defaults**. Or make the
+   whole site with one command: see [several sites](sites.html).
 5. **Menus:** arrange the links.
 6. **Users:** invite your team. Invitations need email set up.
 

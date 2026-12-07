@@ -9,6 +9,7 @@
 **/.wrangler
 **/.mf
 data
+sites
 *.db
 *.db-shm
 *.db-wal

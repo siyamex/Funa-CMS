@@ -39,6 +39,8 @@ const columns = [
 ]
 // With few stories, one desk of them all reads better than several almost empty ones.
 const oneDesk = section.type === 'latest' && posts.rest.length <= 4
+// On a young site every story may already be shown above, which would leave a heading over nothing.
+const allShownAbove = posts.rest.length === 0 && listing.items.length > 0 && listing.totalPages <= 1
 ---
 
 {
@@ -86,7 +88,7 @@ const oneDesk = section.type === 'latest' && posts.rest.length <= 4
   )
 }
 {
-  section.type === 'latest' && (
+  section.type === 'latest' && !allShownAbove && (
     <section class="dh-latest" aria-label={section.settings.title || words.latest} {...marks}>
       <h2 class="dh-block-title">{section.settings.title || words.latest}</h2>
       {oneDesk ? (

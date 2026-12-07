@@ -12,6 +12,7 @@
       "!**/dist-worker",
       "!**/drizzle/meta",
       "!**/data",
+      "!sites",
       "!**/.astro",
       "!**/.wrangler"
     ]
