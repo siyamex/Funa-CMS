@@ -1,0 +1,67 @@
+# A pushed tag such as v0.1.0 becomes a GitHub release: the source with the admin and website already
+# built, started once to prove it works, with the notes in docs/releases/<tag>.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  ASTRO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run --filter @funa-cms/admin build
+      - run: bun run --filter @funa-cms/site build
+
+      - name: Package
+        run: |
+          name="funa-cms-${GITHUB_REF_NAME#v}"
+          mkdir -p "out/$name"
+          git archive HEAD | tar -x -C "out/$name"
+          cp -r apps/admin/dist "out/$name/apps/admin/dist"
+          cp -r apps/site/dist "out/$name/apps/site/dist"
+          cd out
+          zip -qr "$name.zip" "$name"
+          tar -czf "$name.tar.gz" "$name"
+          sha256sum "$name.zip" "$name.tar.gz" > SHA256SUMS.txt
+          echo "PACKAGE=$name" >> "$GITHUB_ENV"
+
+      - name: Run the package as someone downloading it would
+        run: |
+          mkdir "$RUNNER_TEMP/try"
+          unzip -q "out/$PACKAGE.zip" -d "$RUNNER_TEMP/try"
+          cd "$RUNNER_TEMP/try/$PACKAGE"
+          bun install --frozen-lockfile --production
+          cp .env.example .env
+          sed -i 's/^AUTH_SECRET=.*/AUTH_SECRET=release-check-only-release-check-only-1234/' .env
+          bun run --filter @funa-cms/site start > site.log 2>&1 &
+          bun run --filter @funa-cms/server start > server.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:3000/ready; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:3000/admin/ | grep -q 'id="root"' || { cat server.log site.log; exit 1; }
+          curl -fsS http://localhost:3000/ | grep -qi '<html' || { cat server.log site.log; exit 1; }
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME"
+          "out/$PACKAGE.zip" "out/$PACKAGE.tar.gz" out/SHA256SUMS.txt
+          --title "Funa CMS ${GITHUB_REF_NAME#v}"
+          --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+          --verify-tag --latest

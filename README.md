@@ -25,7 +25,8 @@ Self-hosted, typed end to end, with a drag-and-drop page builder, themes, plugin
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](DEPLOYING.md)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](DEPLOYING.md)
 
-[Features](#-features) · [Screenshots](#-screenshots) · [Quick start](#-quick-start) ·
+[Website](https://siyamex.github.io/Funa-CMS/) ·
+[Download](https://github.com/siyamex/Funa-CMS/releases/latest) · [Features](#-features) · [Screenshots](#-screenshots) · [Quick start](#-quick-start) ·
 [How it fits together](#-how-it-fits-together) · [Deploying](DEPLOYING.md) ·
 [Plugins](#-writing-a-plugin) · [Contributing](CONTRIBUTING.md)
 
@@ -53,8 +54,7 @@ Self-hosting, themes, plugins and a friendly admin, built on a modern, typed fou
 | **Moving in**      | A WXR importer for posts, pages, media, menus and more     |
 
 > [!NOTE]
-> Funa CMS is young and hasn't had its first stable release yet. It's well tested, but expect changes
-> before 1.0. Feedback and pull requests are very welcome.
+> Funa CMS is young: 0.1.0 is its first release. It's well tested, but expect changes before 1.0. Feedback and pull requests are very welcome.
 
 ## 🧩 Features
 
@@ -77,8 +77,10 @@ Self-hosting, themes, plugins and a friendly admin, built on a modern, typed fou
 
 **🌐 The website**
 
-- 🎨 **Six themes included** for a blog, a business, a portfolio, news, a shop and an agency, shown
-  in a gallery with live thumbnails
+- 🎨 **Seven themes included** for a blog, a business, a portfolio, news, a shop, an agency and
+  Dhivehi news, shown in a gallery with live thumbnails
+- 🏛️ **Ready-made council, school and news sites**: switch on a preset, then apply its starter
+  pages, groups and menu in English or Dhivehi
 - 🖌️ **A full-screen theme editor**: palettes, accent, fonts, text size, page width, spacing,
   corners, buttons and light or dark, previewed on the real site at desktop, tablet and phone widths,
   with undo and redo

@@ -43,7 +43,20 @@ jobs:
       matrix:
         # The server and the database each run libSQL, D1 and Postgres; Postgres one file at a time.
         package:
-          [shared, core-sdk, db, wxr-import, plugin-seo, plugin-social-sign-in, server, admin, site]
+          [
+            shared,
+            core-sdk,
+            db,
+            wxr-import,
+            plugin-seo,
+            plugin-social-sign-in,
+            preset-council,
+            preset-school,
+            preset-news,
+            server,
+            admin,
+            site,
+          ]
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
