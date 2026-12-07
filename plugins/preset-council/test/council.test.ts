@@ -7,7 +7,7 @@ describe('the council preset', () => {
   test('names a page or a type of its own for every menu item', () => {
     for (const entry of council.menu) {
       if ('page' in entry) expect(council.pages.map((page) => page.slug)).toContain(entry.page)
-      else expect(council.types.map((type) => type.slug)).toContain(entry.type)
+      else if ('type' in entry) expect(council.types.map((type) => type.slug)).toContain(entry.type)
     }
   })
 

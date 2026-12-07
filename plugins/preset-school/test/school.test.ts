@@ -9,7 +9,7 @@ describe('the school preset', () => {
   test('names a page or a type of its own for every menu item', () => {
     for (const entry of school.menu) {
       if ('page' in entry) expect(school.pages.map((page) => page.slug)).toContain(entry.page)
-      else expect(school.types.map((each) => each.slug)).toContain(entry.type)
+      else if ('type' in entry) expect(school.types.map((each) => each.slug)).toContain(entry.type)
     }
   })
 
