@@ -122,7 +122,7 @@ export interface RenderPost {
   url: string | null
   publishedAt: string | null
   updatedAt: string
-  author: { name: string; path: string } | null
+  author: { name: string; path: string | null } | null
   featuredImage: ThemeImage | null
   excerpt: string | null
   /** Rendered and sanitised, with anchors on its headings. */
@@ -1319,7 +1319,7 @@ function postMetaHtml(node: AstNode, options: Context): string {
   }
   if (shows('author', true) && post.author) {
     parts.push(
-      `<a${attributes({ href: post.author.path, rel: 'author' })}>${escapeHtml(post.author.name)}</a>`,
+      `<a${attributes({ href: post.author.path ?? undefined, rel: 'author' })}>${escapeHtml(post.author.name)}</a>`,
     )
   }
   if (shows('readingTime', true)) {

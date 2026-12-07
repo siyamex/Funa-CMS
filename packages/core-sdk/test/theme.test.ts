@@ -230,6 +230,7 @@ describe('page language', () => {
     preview: null,
     customCss: null,
     recent: [],
+    alerts: null,
     topics: [],
     route,
   })

@@ -1,0 +1,27 @@
+{
+  "name": "@funa-cms/preset-kit",
+  "version": "1.0.0",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    "./shape": "./src/shape.ts",
+    "./server": "./src/server.ts",
+    "./admin": "./src/admin.tsx"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@funa-cms/core-sdk": "workspace:*",
+    "@funa-cms/shared": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "@types/react": "^19.3.0",
+    "react": "^19.3.1"
+  }
+}

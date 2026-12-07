@@ -190,6 +190,7 @@ describe('the website on Workers, beside the API Worker', () => {
       'harbor',
       'folio',
       'gazette',
+      'dhivehi',
       'store',
       'agency',
     ])

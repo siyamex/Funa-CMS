@@ -1,5 +1,6 @@
 ---
 import type { ThemePage } from '@funa-cms/core-sdk'
+import Alerts from '@funa-cms/theme-kit/Alerts.astro'
 import BackToTop from '@funa-cms/theme-kit/BackToTop.astro'
 import BlockScripts from '@funa-cms/theme-kit/BlockScripts.astro'
 import Brand from '@funa-cms/theme-kit/Brand.astro'
@@ -77,6 +78,7 @@ const { header, footer: footerShows } = page.theme.layout
         </header>
       )
     }
+    <Alerts items={page.alerts} locale={page.site.locale} />
     <main id="content" class={fullWidth ? 'ag-main ag-canvas' : 'ag-main'} tabindex="-1">
       {built !== null ? <Fragment set:html={built} /> : <slot />}
     </main>

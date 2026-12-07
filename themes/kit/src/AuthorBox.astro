@@ -20,6 +20,8 @@ const words = wordsFor(lang)
   <div class="fk-author-body">
     <p class="fk-author-kicker">{words.writtenBy}</p>
     <p class="fk-author-name"><a href={author.path}>{author.name}</a></p>
-    <a class="fk-author-more" href={author.path}>{words.moreFrom(author.name)} <span class="fk-arrow" aria-hidden="true">→</span></a>
+    {author.path && (
+      <a class="fk-author-more" href={author.path}>{words.moreFrom(author.name)} <span class="fk-arrow" aria-hidden="true">→</span></a>
+    )}
   </div>
 </aside>

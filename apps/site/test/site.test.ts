@@ -138,6 +138,7 @@ const pageWith = (route: ThemeRoute, overrides: Partial<ThemePage> = {}): ThemeP
   preview: null,
   customCss: null,
   recent: [],
+  alerts: null,
   topics: [],
   route,
   ...overrides,

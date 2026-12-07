@@ -8,10 +8,12 @@ import {
   SAVED_SECTION_TYPE,
   SITE_PART_TYPE,
   seoMetaSchema,
+  slugSchema,
 } from '@funa-cms/shared'
 import { z } from 'zod'
 import { RegistrationError } from './errors'
 import type { SafeHtml } from './html'
+import type { StarterDefinition } from './starter'
 
 export const postTypeFeatures = [
   'title',
@@ -29,6 +31,9 @@ const metaShapeSchema = z.record(
   z.custom<z.ZodType>((value) => value instanceof z.ZodType, 'Must be a Zod schema'),
 )
 
+/** A field of `posts.meta` that lists may sort or date by. */
+const metaKey = z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/)
+
 const postTypeDefinitionSchema = z.strictObject({
   slug: postTypeSchema,
   labels: z.strictObject({
@@ -43,9 +48,29 @@ const postTypeDefinitionSchema = z.strictObject({
   taxonomies: z.array(identifierSchema).default([]),
   /** Fields of `posts.meta`, each validated by its own Zod schema. */
   meta: metaShapeSchema.default({}),
+  /**
+   * The order of the type's archive, if not newest first: by title, or what's still to come first,
+   * going by a date field (and a second one for when it ends).
+   */
+  archiveOrder: z
+    .discriminatedUnion('by', [
+      z.strictObject({ by: z.literal('title') }),
+      z.strictObject({ by: z.literal('upcoming'), key: metaKey, until: metaKey.optional() }),
+    ])
+    .optional(),
+  /** A date field that lists show in place of the publishing date. */
+  listDate: metaKey.optional(),
 })
 export type PostTypeInput = z.input<typeof postTypeDefinitionSchema>
 export type PostTypeDefinition = z.output<typeof postTypeDefinitionSchema>
+
+const alertsSchema = z.strictObject({
+  taxonomy: identifierSchema,
+  term: slugSchema,
+  /** A post stops being news after this long, even if nobody unmarks it. */
+  withinHours: z.int().min(1).max(720),
+})
+export type AlertsDefinition = z.output<typeof alertsSchema>
 
 const taxonomyDefinitionSchema = z.strictObject({
   slug: identifierSchema,
@@ -99,6 +124,12 @@ export interface ContentApi {
   registerTaxonomy(definition: TaxonomyInput): void
   /** Adds a block to the page builder, and returns its type, `<plugin>:<name>`. */
   registerBlock<TSchema extends z.ZodType>(definition: BlockInput<TSchema>): string
+  /** Offers starter content for a new site. One per plugin, applied only when someone asks. */
+  registerStarter(definition: StarterDefinition): void
+  /** A meta field whose text, when a post has it, is shown as its author in place of the account. */
+  registerByline(postType: string, metaKey: string): void
+  /** Marks the posts of one term as breaking news, for themes to show above the page. */
+  registerAlerts(definition: AlertsDefinition): void
 }
 
 export interface ScopedContent {
@@ -122,6 +153,11 @@ export interface ContentRegistry extends ContentApi {
   /** Fields attached to a post type that has never been registered, likely a typo or missing plugin. */
   orphanedExtensions(): string[]
   getBlock(type: string): BlockDefinition | undefined
+  /** The starters active plugins offer, by plugin. */
+  listStarters(): { plugin: string; starter: StarterDefinition }[]
+  /** The byline field of each post type that has one. */
+  bylineFields(): ReadonlyMap<string, string>
+  getAlerts(): AlertsDefinition | undefined
   listBlocks(): BlockDefinition[]
   /** A block's settings, without `design`, checked by the plugin that registered it. */
   checkBlock(type: string, attrs: Record<string, unknown> | undefined): BlockCheck | null
@@ -203,6 +239,9 @@ export function createContentRegistry(): ContentRegistry {
   const metaSchemas = new Map<string, z.ZodType<PostMeta>>()
   const blocks = new Map<string, Owned<BlockDefinition>>()
   const postSchemas = new Map<string, PostSchemas>()
+  const starters = new Map<string, Owned<StarterDefinition>>()
+  const bylines = new Map<string, Owned<string>>()
+  const alerts = new Map<string, Owned<AlertsDefinition>>()
 
   for (const definition of BUILT_IN_POST_TYPES) {
     postTypes.set(definition.slug, { value: definition, owner: null })
@@ -396,6 +435,27 @@ export function createContentRegistry(): ContentRegistry {
         guard()
         return registerBlock(definition as BlockInput, owner)
       },
+      registerStarter(definition) {
+        guard()
+        const key = owner ?? 'core'
+        if (starters.has(key)) throw new RegistrationError(`"${key}" already offers a starter`)
+        if (!Number.isInteger(definition.version) || definition.languages.length === 0) {
+          throw new RegistrationError('A starter needs a whole version number and a language')
+        }
+        starters.set(key, { value: definition, owner })
+      },
+      registerByline(postType, field) {
+        guard()
+        const type = postTypeSchema.parse(postType)
+        if (bylines.has(type)) throw new RegistrationError(`"${type}" already has a byline field`)
+        bylines.set(type, { value: metaKey.parse(field), owner })
+      },
+      registerAlerts(definition) {
+        guard()
+        const key = owner ?? 'core'
+        if (alerts.has(key)) throw new RegistrationError(`"${key}" already has breaking news`)
+        alerts.set(key, { value: alertsSchema.parse(definition), owner })
+      },
     }
   }
 
@@ -417,6 +477,10 @@ export function createContentRegistry(): ContentRegistry {
       return schemas
     },
     getBlock: (type) => blocks.get(type)?.value,
+    bylineFields: () => new Map(Array.from(bylines, ([type, entry]) => [type, entry.value])),
+    getAlerts: () => alerts.values().next().value?.value,
+    listStarters: () =>
+      Array.from(starters, ([plugin, entry]) => ({ plugin, starter: entry.value })),
     listBlocks: () => Array.from(blocks.values(), (entry) => entry.value),
     checkBlock,
     renderBlock,
@@ -434,6 +498,9 @@ export function createContentRegistry(): ContentRegistry {
           removeOwned(postTypes, owner)
           removeOwned(taxonomies, owner)
           removeOwned(blocks, owner)
+          removeOwned(starters, owner)
+          removeOwned(bylines, owner)
+          removeOwned(alerts, owner)
           for (const fields of extensions.values()) removeOwned(fields, owner)
           invalidate()
         },

@@ -249,7 +249,9 @@ export async function headFor({
                 author: {
                   '@type': 'Person',
                   name: sitePost.author.name,
-                  url: absoluteUrl(origin, sitePost.author.path),
+                  ...(sitePost.author.path
+                    ? { url: absoluteUrl(origin, sitePost.author.path) }
+                    : {}),
                 },
               }
             : {}),

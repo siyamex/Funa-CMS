@@ -45,7 +45,8 @@ const footer = page.menus['footer'] ?? []
 const contact = findMenuLink([...primary, ...footer], /contact|ގުޅު/i)
 const now = new Date()
 const { header, footer: footerShows } = page.theme.layout
-const fresh = page.recent.filter((item) => item.path).slice(0, 3)
+// Real breaking news where the site marks it, and otherwise the latest headlines.
+const fresh = (page.alerts ?? page.recent).filter((item) => item.path).slice(0, 3)
 ---
 
 <!doctype html>

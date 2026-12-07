@@ -22,6 +22,9 @@
         "@funa-cms/core-sdk": "workspace:*",
         "@funa-cms/plugin-seo": "workspace:*",
         "@funa-cms/plugin-social-sign-in": "workspace:*",
+        "@funa-cms/preset-council": "workspace:*",
+        "@funa-cms/preset-news": "workspace:*",
+        "@funa-cms/preset-school": "workspace:*",
         "@funa-cms/server": "workspace:*",
         "@funa-cms/shared": "workspace:*",
         "@tanstack/react-query": "^5.107.1",
@@ -64,6 +67,9 @@
         "@funa-cms/db": "workspace:*",
         "@funa-cms/plugin-seo": "workspace:*",
         "@funa-cms/plugin-social-sign-in": "workspace:*",
+        "@funa-cms/preset-council": "workspace:*",
+        "@funa-cms/preset-news": "workspace:*",
+        "@funa-cms/preset-school": "workspace:*",
         "@funa-cms/shared": "workspace:*",
         "@funa-cms/wxr-import": "workspace:*",
         "@hono/zod-validator": "^0.9.1",
@@ -173,6 +179,67 @@
       "devDependencies": {
         "@funa-cms/core-sdk": "workspace:*",
         "@types/bun": "^1.4.4",
+      },
+    },
+    "plugins/preset-council": {
+      "name": "@funa-cms/preset-council",
+      "version": "1.0.0",
+      "dependencies": {
+        "@funa-cms/preset-kit": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.4",
+        "@types/react": "^19.3.0",
+        "react": "^19.3.1",
+      },
+      "peerDependencies": {
+        "react": "^19.0.0",
+      },
+    },
+    "plugins/preset-kit": {
+      "name": "@funa-cms/preset-kit",
+      "version": "1.0.0",
+      "dependencies": {
+        "@funa-cms/core-sdk": "workspace:*",
+        "@funa-cms/shared": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.4",
+        "@types/react": "^19.3.0",
+        "react": "^19.3.1",
+      },
+      "peerDependencies": {
+        "react": "^19.0.0",
+      },
+    },
+    "plugins/preset-news": {
+      "name": "@funa-cms/preset-news",
+      "version": "1.0.0",
+      "dependencies": {
+        "@funa-cms/preset-kit": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.4",
+        "@types/react": "^19.3.0",
+        "react": "^19.3.1",
+      },
+      "peerDependencies": {
+        "react": "^19.0.0",
+      },
+    },
+    "plugins/preset-school": {
+      "name": "@funa-cms/preset-school",
+      "version": "1.0.0",
+      "dependencies": {
+        "@funa-cms/preset-kit": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.4",
+        "@types/react": "^19.3.0",
+        "react": "^19.3.1",
+      },
+      "peerDependencies": {
+        "react": "^19.0.0",
       },
     },
     "plugins/seo": {
@@ -576,6 +643,14 @@
     "@funa-cms/plugin-seo": ["@funa-cms/plugin-seo@workspace:plugins/seo"],
 
     "@funa-cms/plugin-social-sign-in": ["@funa-cms/plugin-social-sign-in@workspace:plugins/social-sign-in"],
+
+    "@funa-cms/preset-council": ["@funa-cms/preset-council@workspace:plugins/preset-council"],
+
+    "@funa-cms/preset-kit": ["@funa-cms/preset-kit@workspace:plugins/preset-kit"],
+
+    "@funa-cms/preset-news": ["@funa-cms/preset-news@workspace:plugins/preset-news"],
+
+    "@funa-cms/preset-school": ["@funa-cms/preset-school@workspace:plugins/preset-school"],
 
     "@funa-cms/server": ["@funa-cms/server@workspace:apps/server"],
 

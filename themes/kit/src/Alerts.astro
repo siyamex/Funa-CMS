@@ -1,0 +1,59 @@
+---
+/** Breaking news above the page, when the site marks any. Put it just before the main content. */
+import type { ThemeListItem } from '@funa-cms/core-sdk'
+
+interface Props {
+  items: ThemeListItem[] | null | undefined
+  locale: string
+}
+
+const { items, locale } = Astro.props
+const dhivehi = locale.startsWith('dv')
+const label = dhivehi ? 'ހޫނު ޚަބަރު' : 'Breaking'
+const shown = (items ?? []).filter((item) => item.path).slice(0, 3)
+---
+
+{
+  shown.length > 0 && (
+    <aside class="fk-alerts" aria-label={label} lang={dhivehi ? 'dv' : 'en'} dir={dhivehi ? 'rtl' : 'ltr'}>
+      <strong>{label}</strong>
+      <ul>
+        {shown.map((item) => (
+          <li>
+            <a href={item.path} dir="auto">
+              {item.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  )
+}
+
+<style>
+  .fk-alerts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 1rem;
+    padding: 0.6rem clamp(1rem, 4vw, 2rem);
+    border-block: 2px solid #c8102e;
+  }
+
+  .fk-alerts strong {
+    color: #c8102e;
+  }
+
+  .fk-alerts ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fk-alerts a {
+    color: inherit;
+  }
+</style>

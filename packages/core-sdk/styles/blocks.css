@@ -2228,3 +2228,31 @@
   margin-block-start: 0.6rem;
   font-weight: 600;
 }
+
+/* The facts and documents under a notice, tender or the like. Logical properties: either direction. */
+.of-facts {
+  display: grid;
+  gap: 0.4rem;
+  margin-block: 1.5rem;
+  padding-block: 0.75rem;
+  border-block: 1px solid color-mix(in srgb, currentcolor 18%, transparent);
+}
+
+.of-facts__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.of-facts__row dt {
+  min-inline-size: 10rem;
+  font-weight: 700;
+}
+
+.of-facts__row dd {
+  margin: 0;
+}
+
+.of-files ul {
+  padding-inline-start: 1.25rem;
+}

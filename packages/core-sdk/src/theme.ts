@@ -38,7 +38,8 @@ export interface ThemeListItem {
   /** Null only for a post that has no address, which a published post always has. */
   path: string | null
   publishedAt: string | null
-  author: { id: string; name: string; path: string } | null
+  /** `path` is null for a byline that isn't an account on the site. */
+  author: { id: string; name: string; path: string | null } | null
   featuredImage: ThemeImage | null
   /**
    * The post's main category: its first in the `category` taxonomy, or else in another nested one.
@@ -260,6 +261,8 @@ export interface ThemePage {
   customCss: string | null
   /** The latest published posts, for a footer or sidebar. Leaves out the post being shown. */
   recent: ThemeListItem[]
+  /** Breaking news, newest first. Absent or null when the site has no such thing. */
+  alerts: ThemeListItem[] | null
   /** The categories with the most published posts, most first. */
   topics: ThemeTopic[]
   route: ThemeRoute

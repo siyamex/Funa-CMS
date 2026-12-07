@@ -50,6 +50,7 @@ import {
   sql,
 } from 'drizzle-orm'
 import type { Runtime } from '../runtime'
+import { archiveOrder, withListDates } from './archive-order'
 import { readCommentPolicy } from './comments'
 import { mediaUrl, publicImage } from './media'
 import { pathsFor } from './paths'
@@ -82,7 +83,7 @@ export interface SiteListItem {
   excerpt: string | null
   path: string | null
   publishedAt: Date | null
-  author: { id: string; name: string; path: string } | null
+  author: { id: string; name: string; path: string | null } | null
   featuredImage: SiteImage | null
   category: { name: string; path: string } | null
   readingMinutes: number
@@ -232,8 +233,12 @@ export async function toListItems(
     queries,
     posts.filter((post) => post.type !== 'page').map((post) => post.id),
   )
+  const bylines = runtime.content.bylineFields()
   return posts.map((post) => {
     const author = authorById.get(post.authorId)
+    const field = bylines.get(post.type)
+    const written = field ? (post.meta as Record<string, unknown>)[field] : undefined
+    const byline = typeof written === 'string' ? written.trim() : ''
     return {
       id: post.id,
       type: post.type,
@@ -241,7 +246,12 @@ export async function toListItems(
       excerpt: post.excerpt,
       path: paths.get(post.id) ?? null,
       publishedAt: post.publishedAt,
-      author: author ? { ...author, path: authorPath(author.id) } : null,
+      // A byline is a name, not an account, so it links nowhere.
+      author: !author
+        ? null
+        : byline
+          ? { id: author.id, name: byline, path: null }
+          : { ...author, path: authorPath(author.id) },
       featuredImage: post.featuredImageId
         ? imageOf(runtime, imageById.get(post.featuredImageId))
         : null,
@@ -377,6 +387,7 @@ async function listing(
   page: number,
   perPage: number,
   basePath: string,
+  order: SQL[] | null = null,
 ): Promise<Listing | null> {
   const { db, schema } = queries
   const { posts } = schema
@@ -389,11 +400,11 @@ async function listing(
     .select()
     .from(posts)
     .where(visible)
-    .orderBy(desc(posts.publishedAt), desc(posts.id))
+    .orderBy(...(order ?? [desc(posts.publishedAt), desc(posts.id)]))
     .limit(perPage)
     .offset((page - 1) * perPage)
   return {
-    items: await toListItems(runtime, queries, rows),
+    items: withListDates(runtime, rows, await toListItems(runtime, queries, rows)),
     page,
     totalPages,
     totalItems,
@@ -679,6 +690,7 @@ async function resolveRoute(
   perPage: number,
   commentPage: number,
   reading: Reading,
+  timeZone: string,
 ): Promise<SiteRoute> {
   const all = segmentsOf(rawPath)
   if (!all) return notFound()
@@ -694,8 +706,9 @@ async function resolveRoute(
     where: SQL | undefined,
     base: string,
     build: (listing: Listing) => R,
+    order: SQL[] | null = null,
   ): Promise<SiteRoute> => {
-    const result = await listing(runtime, queries, where, page, perPage, base)
+    const result = await listing(runtime, queries, where, page, perPage, base, order)
     if (!result) return notFound()
     const canonical = pagedPath(base, page)
     if (decoded(canonical) !== asked) return { kind: 'redirect', location: canonical }
@@ -837,6 +850,7 @@ async function resolveRoute(
           },
           listing: result,
         }),
+        archiveOrder(runtime, queries, postType, timeZone),
       )
     }
     if (page !== 1) return notFound()
@@ -1057,6 +1071,33 @@ async function recentPosts(
   return toListItems(runtime, queries, rows)
 }
 
+/** The posts marked as breaking news lately, or null when nothing on the site marks any. */
+async function breakingNews(
+  runtime: Runtime,
+  queries: CommonQueries,
+): Promise<SiteListItem[] | null> {
+  const wanted = runtime.content.getAlerts()
+  if (!wanted) return null
+  const { db, schema } = queries
+  const { posts, terms, taxonomies, termRelationships: links } = schema
+  const marked = db
+    .select({ id: links.postId })
+    .from(links)
+    .innerJoin(terms, eq(terms.id, links.termId))
+    .innerJoin(taxonomies, eq(taxonomies.id, terms.taxonomyId))
+    .where(and(eq(taxonomies.slug, wanted.taxonomy), eq(terms.slug, wanted.term)))
+  const since = new Date(Date.now() - wanted.withinHours * 3_600_000)
+  const rows = await db
+    .select()
+    .from(posts)
+    .where(
+      and(eq(posts.status, 'published'), gt(posts.publishedAt, since), inArray(posts.id, marked)),
+    )
+    .orderBy(desc(posts.publishedAt), desc(posts.id))
+    .limit(RECENT_POSTS)
+  return toListItems(runtime, queries, rows)
+}
+
 /** The categories with the most published posts, most first, then by name. */
 async function topTopics(
   queries: CommonQueries,
@@ -1135,6 +1176,7 @@ export async function sitePage(
             site.general.postsPerPage,
             options.commentPage ?? 1,
             site.reading,
+            site.general.timezone,
           ),
   ])
   const built = await siteParts(queries, previewing)
@@ -1215,11 +1257,12 @@ export async function sitePage(
         : null
   const theme = look ?? { slug: site.theme.slug, options: site.theme.options }
   const choice = themeStyleChoiceOf(theme.options)
-  const [fonts, logo, recent, topics] = await Promise.all([
+  const [fonts, logo, recent, topics, alerts] = await Promise.all([
     siteFonts(runtime, queries, site.fonts),
     siteLogo(runtime, queries, site.logo),
     recentPosts(runtime, queries, route.kind === 'post' ? route.post.id : null),
     topTopics(queries),
+    breakingNews(runtime, queries),
   ])
   const pageCss = route.kind === 'post' ? await pageCssFor(queries, route.post.id, draft) : ''
   const customCss = [site.css, pageCss].filter((css) => css.trim() !== '').join('\n')
@@ -1247,6 +1290,7 @@ export async function sitePage(
     preview,
     customCss: customCss === '' ? null : cssForStyleElement(customCss),
     recent,
+    alerts,
     topics,
     route,
   }

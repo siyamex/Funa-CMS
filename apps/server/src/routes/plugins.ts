@@ -7,6 +7,7 @@ import {
 } from '@funa-cms/shared'
 import { eq } from 'drizzle-orm'
 import { type Context, Hono } from 'hono'
+import { z } from 'zod'
 import { hasCredentials } from '../config'
 import { ApiError } from '../errors'
 import { type AppEnv, currentActor, requireCapability } from '../middleware'
@@ -14,6 +15,8 @@ import { checkPackage } from '../plugin-uploads/check'
 import { InstallError } from '../plugin-uploads/store'
 import type { Runtime } from '../runtime'
 import { updateSetting } from '../services/settings'
+import { applyStarter, listStarters } from '../services/starters'
+import { validate } from '../validation'
 import { waitUntilFor } from './wait-until'
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -77,6 +80,25 @@ async function contextFor(runtime: Runtime) {
  * with the site's full access, so all of it is for those who manage plugins and may write code.
  */
 export const pluginRoutes = new Hono<AppEnv>()
+  // Starter content that active plugins offer, and applying one. Applying publishes pages and changes
+  // settings, so it needs both.
+  .get('/starters', requireCapability('settings.manage'), async (c) =>
+    c.json({ items: await listStarters({ runtime: c.get('runtime') }) }),
+  )
+  .post(
+    '/:slug/starter',
+    requireCapability('plugin.manage'),
+    requireCapability('settings.manage'),
+    validate('json', z.strictObject({ language: z.string().min(2).max(35) })),
+    async (c) =>
+      c.json(
+        await applyStarter(
+          { runtime: c.get('runtime'), actor: currentActor(c), waitUntil: waitUntilFor(c) },
+          c.req.param('slug'),
+          c.req.valid('json').language,
+        ),
+      ),
+  )
   .get('/', requireCapability('plugin.manage'), async (c) => {
     const runtime = c.get('runtime')
     const store = runtime.pluginUploads
